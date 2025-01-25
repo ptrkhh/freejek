@@ -1,6 +1,6 @@
 import logging
+from typing import Literal, Tuple
 
-from gotrue import AuthResponse
 from sqlalchemy.exc import NoResultFound
 from sqlmodel import Session
 
@@ -12,7 +12,7 @@ class ServiceRiderAuth:
     def __init__(self, repository: Repository):
         self.repository = repository
 
-    def rider_email_sign_up(self, email: str, password: str, session: Session = None):
+    def rider_email_sign_up(self, email: str, password: str, session: Session = None) -> None:
         if not session:
             logging.warn("Session was not provided")
         try:
@@ -22,25 +22,20 @@ class ServiceRiderAuth:
         else:
             raise FileExistsError(f"Rider {email} already exists")
 
-        # TODO check if supabase auth already exists
-        if True:
-            data: AuthResponse = self.repository.supabase_client.auth.sign_up({
-                'email': email,
-                'password': password,
-                'options': {
-                    # 'email_redirect_to': 'https://example.com/welcome',
-                },
-            })
-        else:
-            pass
-            # supabase auth login
+        response = self.repository.supabase.auth.sign_in_with_otp({
+            'email': email,
+            'type': "email",
+            'options': {
+                # 'email_redirect_to': 'https://example.com/welcome',
+            },
+        })
         self.repository.rider.insert_one(Rider(
+            auth_id=response.user.id,
             email=email,
             password=password,  # TODO do not plaintext
         ), session=session)
-        return data.session.access_token, data.session.refresh_token
 
-    def rider_email_sign_in(self, email: str, password: str, session: Session = None):
+    def rider_email_sign_in(self, email: str, password: str, session: Session = None) -> Tuple[str, str]:
         if not session:
             logging.warn("Session was not provided")
         rider: Rider = self.repository.rider.get_by_id(email, session)
@@ -48,20 +43,25 @@ class ServiceRiderAuth:
             'email': email,
             'password': password,
         })
-        return data
+        # (example removed)
+        return data.session.access_token, data.session.refresh_token
 
-    def rider_email_otp_request(self, email: str, session: Session = None):
+    def rider_email_otp_request(self, email: str, session: Session = None) -> None:
         self._rider_otp_request(email, "email", session)
 
-    def rider_phone_otp_request(self, phone: str, session: Session = None):
+    def rider_phone_otp_request(self, phone: str, session: Session = None) -> None:
         # TODO convert to E164
         self._rider_otp_request(phone, "phone", session)
 
-    def _rider_otp_request(self, email_or_phone: str, type: Literal["email", "phone"], session: Session = None):
+    def _rider_otp_request(self, email_or_phone: str, type: Literal["email", "phone"], session: Session = None) -> None:
+        if type == "phone":
+            raise NotImplementedError("Phone OTP has not been implemented yet")
         if not session:
             logging.warn("Session was not provided")
+
         response = self.repository.supabase.auth.sign_in_with_otp({
             type: email_or_phone,
+            'type': type,
             'options': {
                 # set this to false if you do not want the user to be automatically signed up
                 'should_create_user': False,
