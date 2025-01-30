@@ -16,7 +16,7 @@ class ServiceRiderAuth:
         if not session:
             logging.warn("Session was not provided")
         try:
-            self.repository.rider.get_by_id(email, session)
+            self.repository.rider.get_by_email(email, session)
         except NoResultFound as e:
             logging.info(f"Rider {email} signing up")
         else:
@@ -38,12 +38,13 @@ class ServiceRiderAuth:
     def rider_email_sign_in(self, email: str, password: str, session: Session = None) -> Tuple[str, str]:
         if not session:
             logging.warn("Session was not provided")
-        rider: Rider = self.repository.rider.get_by_id(email, session)
+        rider: Rider = self.repository.rider.get_by_email(email, session)
         data = self.repository.supabase.auth.sign_in_with_password({
             'email': email,
             'password': password,
         })
         # (example removed)
+        # TODO INSERT AUTH ID
         return data.session.access_token, data.session.refresh_token
 
     def rider_email_otp_request(self, email: str, session: Session = None) -> None:
@@ -85,4 +86,5 @@ class ServiceRiderAuth:
             'token': otp,
             'type': type,
         })
+        # TODO INSERT AUTH ID
         return response
