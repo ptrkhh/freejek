@@ -17,7 +17,7 @@ class ServiceRiderAuth:
             logging.warn("Session was not provided")
         try:
             self.repository.rider.get_by_email(email, session)
-        except NoResultFound as e:
+        except NoResultFound:
             logging.info(f"Rider {email} signing up")
         else:
             raise FileExistsError(f"Rider {email} already exists")
@@ -29,23 +29,24 @@ class ServiceRiderAuth:
                 # 'email_redirect_to': 'https://example.com/welcome',
             },
         })
+        print("THE RESPONSE", response)
         self.repository.rider.insert_one(Rider(
             auth_id=response.user.id,
             email=email,
             password=password,  # TODO do not plaintext
         ), session=session)
 
-    def rider_email_sign_in(self, email: str, password: str, session: Session = None) -> Tuple[str, str]:
-        if not session:
-            logging.warn("Session was not provided")
-        rider: Rider = self.repository.rider.get_by_email(email, session)
-        data = self.repository.supabase.auth.sign_in_with_password({
-            'email': email,
-            'password': password,
-        })
-        # (example removed)
-        # TODO INSERT AUTH ID
-        return data.session.access_token, data.session.refresh_token
+    # def rider_email_sign_in(self, email: str, password: str, session: Session = None) -> Tuple[str, str]:
+    #     if not session:
+    #         logging.warn("Session was not provided")
+    #     rider: Rider = self.repository.rider.get_by_email(email, session)
+    #     data = self.repository.supabase.auth.sign_in_with_password({
+    #         'email': email,
+    #         'password': password,
+    #     })
+    #     # (example removed)
+    #     # TODO INSERT AUTH ID
+    #     return data.session.access_token, data.session.refresh_token
 
     def rider_email_otp_request(self, email: str, session: Session = None) -> None:
         self._rider_otp_request(email, "email", session)
@@ -87,4 +88,4 @@ class ServiceRiderAuth:
             'type': type,
         })
         # TODO INSERT AUTH ID
-        return response
+        return response.session.access_token, response.session.refresh_token
