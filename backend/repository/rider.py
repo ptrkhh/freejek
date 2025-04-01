@@ -10,6 +10,7 @@ from backend.entities.rider import Rider
 class RepositoryRider:
     def __init__(self, engine: Engine):
         self.engine = engine
+        self.cache = {} # TODO
 
     def get_by_email(self, email: str, session: Session = None) -> Rider:
         sess = session if session else Session(self.engine)
