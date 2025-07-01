@@ -22,7 +22,7 @@ class LatLon(BaseModel):
         return (self.lat, self.lon) == (other.lat, other.lon)
 
 
-def latlon_distance(loc1: LatLon, loc2: LatLon) -> float:
+def latlon_distance_meter(loc1: LatLon, loc2: LatLon) -> float:
     # Convert latitude and longitude from degrees to radians
     lat1, lon1, lat2, lon2 = radians(loc1.lat), radians(loc1.lon), radians(loc2.lat), radians(loc2.lon)
     dlat, dlon = lat2 - lat1, lon2 - lon1
