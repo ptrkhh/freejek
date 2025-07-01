@@ -5,9 +5,9 @@ import streamlit as st
 
 from frontend.utils.init import init
 
-c, t, l, tr = init()
+controller, token_handler, location_handler, trip_handler = init()
 
-if t.is_signed_in():
+if token_handler.is_signed_in():
     st.switch_page("main.py")
 # Session state initialization
 if 'step' not in st.session_state:
@@ -19,7 +19,7 @@ if 'email' not in st.session_state:
 def submit_email():
     email = st.session_state.email_input
     try:
-        c.rider_otp_request(email)
+        controller.rider_otp_request(email)
         st.session_state.email = email
         st.session_state.step = 2
     except FileExistsError:
@@ -34,10 +34,10 @@ def verify_otp():
     otp = st.session_state.otp_input
     password = st.session_state.password_input
     try:
-        access_token, refresh_token = c.rider_otp_verify(st.session_state.email, otp, password)
+        access_token, refresh_token = controller.rider_otp_verify(st.session_state.email, otp, password)
         print("THE ACCESS TOKEN", type(access_token), access_token)
         print("THE REFRESH TOKEN", type(refresh_token), refresh_token)
-        t.store_token(access_token, refresh_token, "rider")
+        token_handler.store_token(access_token, refresh_token, "rider")
         st.success("Sign-up successful! Redirecting...")
         time.sleep(2)
         st.switch_page("main.py")

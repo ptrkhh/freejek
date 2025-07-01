@@ -1,1 +1,1 @@
-PYTHONPATH=$(pwd) streamlit run frontend/main.py
+source .env && PYTHONPATH=$(pwd) streamlit run frontend/main.py
