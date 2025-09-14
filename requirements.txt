@@ -1,11 +1,9 @@
-streamlit
-supabase
-sqlmodel
-PyJWT
-streamlit-local-storage
-python-dotenv
-psycopg2-binary  # needed for sqlmodel
-streamlit-folium
-streamlit-autorefresh
-streamlit-js-eval
-requests
+streamlit==1.29.0
+supabase==2.0.2
+sqlmodel==0.0.14
+python-dotenv==1.0.0
+psycopg2-binary==2.9.9
+streamlit-folium==0.15.0
+folium==0.15.1
+pydantic==2.5.0
+pytest==7.4.0
