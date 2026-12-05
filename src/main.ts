@@ -254,8 +254,21 @@ function tripView(t: Trip, asDriver: boolean): Kid[] {
   ];
 }
 
+// A working driver's screen stays on: once a phone sleeps, a web app's GPS and timers stop and riders lose the driver.
+let wake: WakeLockSentinel | null = null;
+let waking = false;
+function keepAwake(on: boolean) {
+  if (!on) return void (wake?.release(), (wake = null));
+  if (waking || (wake && !wake.released) || !navigator.wakeLock) return;
+  waking = true;
+  navigator.wakeLock.request("screen").then((w) => (wake = w), () => {}).finally(() => (waking = false));
+}
+document.addEventListener("visibilitychange", () => render()); // the browser drops the wake lock whenever the app is hidden
+
 function render() {
   const user = pb.authStore.record;
+  const locked = !!trip && ACTIVE.includes(trip.status);
+  keepAwake(!!user && mode === "drive" && (online || locked));
   $("auth").hidden = !!user;
   $("panel").hidden = !user;
   mark("pickup", trip?.pickup ?? (mode === "ride" ? pickup : null));
@@ -263,7 +276,6 @@ function render() {
   mark("driver", trip?.driver_location);
   mark("me", me);
   if (!user) return;
-  const locked = !!trip && ACTIVE.includes(trip.status);
   const tab = (m: typeof mode, label: string) => h("button", {
     className: mode === m ? "tab on" : "tab",
     disabled: locked && mode !== m,

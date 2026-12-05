@@ -135,3 +135,8 @@ test("driver shares location, then completes the trip", async () => {
   assert.equal((await post(`/api/fj/trips/${tripId}/complete`, winner)).body.status, "completed");
   assert.equal((await post("/api/fj/trips", rider, { pickup: A, dropoff: B })).status, 200); // free to ride again
 });
+
+test("the web app gets a CSP; the API doesn't", async () => {
+  assert.match((await fetch(base + "/")).headers.get("content-security-policy") ?? "", /^default-src 'self';.*frame-ancestors 'none'$/);
+  assert.equal((await fetch(base + "/api/health")).headers.get("content-security-policy"), null);
+});

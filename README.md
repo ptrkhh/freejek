@@ -6,7 +6,7 @@
 - Food delivery comes later on the same principle: 100% of what the buyer pays goes to the driver and the merchant.
 - Running costs (servers, maps, SMS) are paid by donations and grants, never by the people doing the work.
 
-Status: MVP for motorbike rides, tested end to end in the browser; the Tauri desktop app compiles. Not launched. Research on similar projects: [docs/landscape.md](docs/landscape.md).
+Status: MVP for motorbike rides. Riders and drivers use it as an installable web app (PWA), tested end to end; the Tauri desktop app compiles. Not launched. Research on similar projects: [docs/landscape.md](docs/landscape.md).
 
 ## What works today
 
@@ -30,6 +30,7 @@ Status: MVP for motorbike rides, tested end to end in the browser; the Tauri des
 | WhatsApp for contact, Google Maps for navigation, OpenFreeMap for the map | Everyone already has them; no API keys or bills | — |
 | PocketBase (one Go binary + SQLite) instead of a hosted backend | A non-profit must be cheap to run (one small VPS), easy to audit and to self-host | Thousands of concurrent trips (SQLite has one writer) |
 | Tauri 2 | One TypeScript UI for desktop now and Android/iOS later | — |
+| PWA first, for riders and drivers; Android app later | No accounts or fees, works on iPhones too, and a fix reaches every phone at once. An APK still installs in Indonesia, but since 30 Sep 2026 Google blocks store installs of apps from unverified developers, and in 2027 direct APK installs too | Drivers need GPS while the screen is off or Google Maps is open: ship the Tauri Android build, registered to the yayasan |
 | Indonesian UI | The users | — |
 | Launch in one city with a driver community or union | Rider and driver liquidity is what kills these projects (see research) | — |
 | Yayasan (foundation), funded by donations, grants and impact funding | Non-profit by law. Investors can lend or grant, but a yayasan has no shareholders to pay returns to | A lawyer says otherwise |
@@ -76,11 +77,25 @@ npm test                                       # API tests
 - **No GPS on a desktop?** In driver mode, tap the map to set your position.
 - **Another server:** `VITE_PB_URL=https://api.example.org npm run build`. The CSP already allows any `https:` API.
 
+## Put it online
+
+PocketBase serves the API and the web app together on one domain:
+
+```sh
+npm run build:web                                         # web app that calls the API on its own origin
+sudo setcap cap_net_bind_service=+ep server/pocketbase    # once: lets it use ports 80 and 443 without root
+server/pocketbase serve freejek.dpdns.org --publicDir dist   # gets an HTTPS certificate from Let's Encrypt
+```
+
+- **Install:** riders and drivers open the address in Chrome and tap ⋮ → *Instal aplikasi* (or *Tambahkan ke layar utama*). On iPhone: Safari → Bagikan → *Tambahkan ke Layar Utama*. Location only works over HTTPS.
+- **Web app limits:** the driver's position only updates while Freejek is open on screen (it keeps the screen on), so it freezes while the driver uses Google Maps. New orders show only while the app is open.
+
 ## Before launch
 
 - Real road routing (OSRM/Valhalla) instead of straight line x 1.3.
 - Phone number verification (OTP), rate limiting, driver document upload and an admin review flow.
 - Android build, background location and push notifications.
+- A service worker, for the browser's install prompt and push alerts for new orders.
 - Safety: SOS, trip sharing, ratings or reports.
 - Terms of service and a privacy policy under UU PDP (Law 27/2022).
 
@@ -89,8 +104,8 @@ npm test                                       # API tests
 These involve signing, paying, registering or speaking for Freejek:
 
 1. Register the Yayasan and get legal advice on PSE registration (Komdigi), Permenhub 12/2019 and Perpres 27/2026.
-2. Bank account, domain (`freejek.org`, matching the app id `org.freejek.app`), VPS, Google Play and Apple developer accounts.
-3. Trademark check for the name "Freejek".
+2. A small VPS for the pilot. The free `freejek.dpdns.org` will do as the domain; `freejek.org` (matching the app id `org.freejek.app`) is still unregistered. Later: bank account, Android developer verification (US$25; organisations need a D-U-N-S number) and an Apple developer account.
+3. Trademark: no app or company named Freejek turned up on the web, but `freejek.com` was registered on 5 Nov 2026 (Hostinger, "Coming soon" page, owner hidden), and the official register at [PDKI](https://pdki-indonesia.dgip.go.id) blocks automated searches. Search it by hand before filing the mark.
 4. Approve outreach to driver communities, donors and grant makers.
 
 The old Python/Streamlit prototype was removed in this rewrite; it remains in git history.
