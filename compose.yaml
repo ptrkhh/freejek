@@ -1,0 +1,32 @@
+# Runs Freejek on this machine and puts it online through a Cloudflare tunnel (no open ports):
+#   server/get-pocketbase.sh && npm run build:web   # once: the server binary and dist/
+#   docker compose up -d
+# .env holds TUNNEL_TOKEN (the tunnel's public hostname points at http://pocketbase:8090)
+# and PB_ADMIN_EMAIL / PB_ADMIN_PASSWORD for the dashboard at /_/.
+services:
+  pocketbase:
+    image: alpine:3
+    # Code is read live from this folder: a new dist/ is served at once, and editing pb_hooks
+    # restarts PocketBase, which also applies new migrations.
+    command: >-
+      sh -c '/pb/pocketbase superuser upsert "$$PB_ADMIN_EMAIL" "$$PB_ADMIN_PASSWORD" --dir=/data &&
+      exec /pb/pocketbase serve --http=0.0.0.0:8090 --dir=/data --publicDir=/dist
+      --hooksDir=/pb/pb_hooks --migrationsDir=/pb/pb_migrations --automigrate=false'
+    environment:
+      PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:?set PB_ADMIN_EMAIL in .env}
+      PB_ADMIN_PASSWORD: ${PB_ADMIN_PASSWORD:?set PB_ADMIN_PASSWORD in .env}
+    volumes:
+      - ./server:/pb:ro
+      - ./dist:/dist:ro
+      - pb_data:/data
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+    restart: unless-stopped
+
+volumes:
+  pb_data:

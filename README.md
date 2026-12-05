@@ -79,13 +79,14 @@ npm test                                       # API tests
 
 ## Put it online
 
-PocketBase serves the API and the web app together on one domain:
+PocketBase serves the API and the web app together on one domain. It runs in Docker on any always-on Linux machine, and a Cloudflare Tunnel connects it to the internet, so no ports are opened:
 
 ```sh
-npm run build:web                                         # web app that calls the API on its own origin
-sudo setcap cap_net_bind_service=+ep server/pocketbase    # once: lets it use ports 80 and 443 without root
-server/pocketbase serve freejek.dpdns.org --publicDir dist   # gets an HTTPS certificate from Let's Encrypt
+server/get-pocketbase.sh && npm run build:web   # server binary, and a web app that calls the API on its own origin
+docker compose up -d                            # PocketBase + cloudflared, restarted on boot
 ```
+
+`.env` (never committed) holds `TUNNEL_TOKEN` from Cloudflare → Networking → Tunnels, plus `PB_ADMIN_EMAIL` and `PB_ADMIN_PASSWORD` for the admin UI at `/_/`. In the tunnel, publish the domain to `http://pocketbase:8090`. The containers read the code from this folder: a new `npm run build:web` is live at once, and editing `server/pb_hooks` restarts PocketBase, which also applies new migrations.
 
 - **Install:** riders and drivers open the address in Chrome and tap ⋮ → *Instal aplikasi* (or *Tambahkan ke layar utama*). On iPhone: Safari → Bagikan → *Tambahkan ke Layar Utama*. Location only works over HTTPS.
 - **Web app limits:** the driver's position only updates while Freejek is open on screen (it keeps the screen on), so it freezes while the driver uses Google Maps. New orders show only while the app is open.
@@ -104,7 +105,7 @@ server/pocketbase serve freejek.dpdns.org --publicDir dist   # gets an HTTPS cer
 These involve signing, paying, registering or speaking for Freejek:
 
 1. Register the Yayasan and get legal advice on PSE registration (Komdigi), Permenhub 12/2019 and Perpres 27/2026.
-2. A small VPS for the pilot. The free `freejek.dpdns.org` will do as the domain; `freejek.org` (matching the app id `org.freejek.app`) is still unregistered. Later: bank account, Android developer verification (US$25; organisations need a D-U-N-S number) and an Apple developer account.
+2. A domain for the pilot server: the free `freejek.dpdns.org`, or `freejek.org` (matches the app id `org.freejek.app`; unregistered, US$8.50 the first year and US$11.20/year after at Cloudflare on 5 Dec 2026). Later: bank account, Android developer verification (US$25; organisations need a D-U-N-S number) and an Apple developer account.
 3. Trademark: [PDKI](https://pdki-indonesia.dgip.go.id) has no mark "freejek" (searched 5 Dec 2026) and no app or company of that name turned up on the web, so file the mark along with the yayasan's other paperwork. `freejek.com` was registered on 5 Nov 2026 by an unknown owner (Hostinger, "Coming soon" page).
 4. Approve outreach to driver communities, donors and grant makers.
 
