@@ -105,7 +105,7 @@ These involve signing, paying, registering or speaking for Freejek:
 
 1. Register the Yayasan and get legal advice on PSE registration (Komdigi), Permenhub 12/2019 and Perpres 27/2026.
 2. A small VPS for the pilot. The free `freejek.dpdns.org` will do as the domain; `freejek.org` (matching the app id `org.freejek.app`) is still unregistered. Later: bank account, Android developer verification (US$25; organisations need a D-U-N-S number) and an Apple developer account.
-3. Trademark: no app or company named Freejek turned up on the web, but `freejek.com` was registered on 5 Nov 2026 (Hostinger, "Coming soon" page, owner hidden), and the official register at [PDKI](https://pdki-indonesia.dgip.go.id) blocks automated searches. Search it by hand before filing the mark.
+3. Trademark: [PDKI](https://pdki-indonesia.dgip.go.id) has no mark "freejek" (searched 5 Dec 2026) and no app or company of that name turned up on the web, so file the mark along with the yayasan's other paperwork. `freejek.com` was registered on 5 Nov 2026 by an unknown owner (Hostinger, "Coming soon" page).
 4. Approve outreach to driver communities, donors and grant makers.
 
 The old Python/Streamlit prototype was removed in this rewrite; it remains in git history.
