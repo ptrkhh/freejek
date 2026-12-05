@@ -1,1 +1,97 @@
-PYTHONPATH=$(pwd) streamlit run frontend/main.py
+# Freejek
+
+**Ojek online tanpa potongan.** A non-profit, zero-commission alternative to Gojek and Grab for Indonesia.
+
+- Riders pay the driver directly (cash or the driver's own QRIS). Freejek never touches the fare, so **100% goes to the driver**.
+- Food delivery comes later on the same principle: 100% of what the buyer pays goes to the driver and the merchant.
+- Running costs (servers, maps, SMS) are paid by donations and grants, never by the people doing the work.
+
+Status: MVP for motorbike rides, tested end to end in the browser; the Tauri desktop app compiles. Not launched. Research on similar projects: [docs/landscape.md](docs/landscape.md).
+
+## What works today
+
+| Rider | Driver |
+| --- | --- |
+| Tap pickup and destination on the map, see the fare up front | Verified by an admin (KTP, SIM C, STNK) before the driver tab appears |
+| Order; see "searching", then the driver's name, plate and live position | Go online and see requests within 10 km, nearest first |
+| WhatsApp the driver; cancel until the trip starts | Accept (first driver wins); WhatsApp the rider; open Google Maps navigation |
+| Pay the driver at the end | Arrived, start, complete; or release the order back to other drivers |
+
+## Decisions
+
+| Decision | Why | Revisit when |
+| --- | --- | --- |
+| Rides first, food later | Food needs merchants, menus and three-party payouts; rides prove we can get riders and drivers in one place first | Rides are stable in the launch city |
+| No money handling: rider pays driver directly | 0% commission needs no escrow or payment licence; nothing to skim, nothing to audit | Riders demand in-app payment |
+| Fare = Kepmenhub KP 667/2022 zone II lower bound (Rp13,000 for the first 4 km, then Rp2,600/km), rounded up to Rp500 | The lowest fare the law allows, and the driver keeps all of it; computed on the server, shown before ordering | **Re-check against the current Kepmenhub before launch**; zones I and III differ |
+| Distance = straight line x 1.3 | No routing server yet | Before launch: self-host OSRM or Valhalla |
+| Broadcast matching: every verified driver within 10 km sees the request, first to accept wins | Simple, transparent, no hidden algorithm | Many drivers per area |
+| Phone numbers shared only after a match, wiped if the driver releases | Drivers can browse open requests; riders' numbers must not leak | — |
+| WhatsApp for contact, Google Maps for navigation, OpenFreeMap for the map | Everyone already has them; no API keys or bills | — |
+| PocketBase (one Go binary + SQLite) instead of a hosted backend | A non-profit must be cheap to run (one small VPS), easy to audit and to self-host | Thousands of concurrent trips (SQLite has one writer) |
+| Tauri 2 | One TypeScript UI for desktop now and Android/iOS later | — |
+| Indonesian UI | The users | — |
+| Launch in one city with a driver community or union | Rider and driver liquidity is what kills these projects (see research) | — |
+| Yayasan (foundation), funded by donations, grants and impact funding | Non-profit by law. Investors can lend or grant, but a yayasan has no shareholders to pay returns to | A lawyer says otherwise |
+| Licence: not chosen yet (proposal: AGPL-3.0, like Namma Yatri) | Keeps forks open | Founders decide |
+
+## Architecture
+
+```
+src/            App UI: TypeScript, MapLibre GL, PocketBase JS SDK (shared by desktop and, later, mobile)
+src-tauri/      Tauri 2 shell (Rust); opens WhatsApp/Maps links; strict CSP
+server/
+  get-pocketbase.sh   Downloads PocketBase 0.40.6 and verifies its SHA-256
+  pb_migrations/      Schema and access rules (users, trips)
+  pb_hooks/           Trip API: fare quote, ride request, trip actions
+  test/               End-to-end API tests against a throwaway PocketBase
+```
+
+Clients can read trips (their own, or open requests if they are a verified driver) but can never write them. Every write goes through `server/pb_hooks/trips.pb.js`, which checks who is calling, checks the current status, and computes the fare itself. Users cannot make themselves drivers.
+
+```
+requested --accept--> accepted --arrive--> arrived --start--> ongoing --complete--> completed
+    ^                    |                    |
+    +------release-------+--------------------+        (driver hands the order back)
+requested / accepted / arrived --cancel--> cancelled   (rider)
+```
+
+One active trip per person. Accepting is atomic: two drivers tapping at once get one winner.
+
+## Run it locally
+
+Needs Node 22+ and, for the desktop app, Rust plus the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+
+```sh
+npm install
+server/get-pocketbase.sh                       # downloads server/pocketbase
+server/pocketbase superuser upsert you@example.com 'a-long-password'
+npm run server                                 # API on http://127.0.0.1:8090, admin UI at /_/
+npm run dev                                    # app in the browser: http://localhost:1420
+npm run tauri dev                              # or as a desktop app
+npm test                                       # API tests
+```
+
+- **Make a driver:** sign up in the app, then in the admin UI open `users`, set `driver` to true and fill in `vehicle` (e.g. `Honda Beat B 1234 XYZ`). The driver reopens the app to see the "Narik" tab.
+- **No GPS on a desktop?** In driver mode, tap the map to set your position.
+- **Another server:** `VITE_PB_URL=https://api.example.org npm run build`. The CSP already allows any `https:` API.
+
+## Before launch
+
+- Real road routing (OSRM/Valhalla) instead of straight line x 1.3.
+- Phone number verification (OTP), rate limiting, driver document upload and an admin review flow.
+- Android build, background location and push notifications.
+- Safety: SOS, trip sharing, ratings or reports.
+- Terms of service and a privacy policy under UU PDP (Law 27/2022).
+
+## Needs a human
+
+These involve signing, paying, registering or speaking for Freejek:
+
+1. Register the Yayasan and get legal advice on PSE registration (Komdigi), Permenhub 12/2019 and Perpres 27/2026.
+2. Bank account, domain (`freejek.org`, matching the app id `org.freejek.app`), VPS, Google Play and Apple developer accounts.
+3. Trademark check for the name "Freejek".
+4. Choose the licence.
+5. Approve outreach to driver communities, donors and grant makers.
+
+The old Python/Streamlit prototype was removed in this rewrite; it remains in git history.
