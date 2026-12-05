@@ -33,7 +33,7 @@ Status: MVP for motorbike rides, tested end to end in the browser; the Tauri des
 | Indonesian UI | The users | — |
 | Launch in one city with a driver community or union | Rider and driver liquidity is what kills these projects (see research) | — |
 | Yayasan (foundation), funded by donations, grants and impact funding | Non-profit by law. Investors can lend or grant, but a yayasan has no shareholders to pay returns to | A lawyer says otherwise |
-| Licence: not chosen yet (proposal: AGPL-3.0, like Namma Yatri) | Keeps forks open | Founders decide |
+| Licence: [AGPL-3.0-or-later](LICENSE) | Anyone who runs a modified Freejek, even only as a website, must publish their changes. Same choice as Namma Yatri | — |
 
 ## Architecture
 
@@ -91,7 +91,6 @@ These involve signing, paying, registering or speaking for Freejek:
 1. Register the Yayasan and get legal advice on PSE registration (Komdigi), Permenhub 12/2019 and Perpres 27/2026.
 2. Bank account, domain (`freejek.org`, matching the app id `org.freejek.app`), VPS, Google Play and Apple developer accounts.
 3. Trademark check for the name "Freejek".
-4. Choose the licence.
-5. Approve outreach to driver communities, donors and grant makers.
+4. Approve outreach to driver communities, donors and grant makers.
 
 The old Python/Streamlit prototype was removed in this rewrite; it remains in git history.
