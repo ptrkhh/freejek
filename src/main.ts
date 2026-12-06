@@ -76,12 +76,21 @@ async function post<T>(path: string, body?: object): Promise<T | undefined> {
 }
 
 maplibregl.setWorkerUrl(mapWorkerUrl);
-const map = new maplibregl.Map({
-  container: "map",
-  style: "https://tiles.openfreemap.org/styles/liberty",
-  center: [106.8272, -6.1754], // Jakarta
-  zoom: 12,
-});
+const map = (() => {
+  try {
+    return new maplibregl.Map({
+      container: "map",
+      style: "https://tiles.openfreemap.org/styles/liberty",
+      center: [106.8272, -6.1754], // Jakarta
+      zoom: 12,
+    });
+  } catch (e) {
+    // MapLibre needs WebGL2 (missing on some old phones and blocklisted GPUs); without this the page stays blank.
+    $("panel").hidden = false;
+    $("panel").textContent = "Peta tidak bisa tampil di HP atau browser ini. Coba buka di Chrome atau Safari versi terbaru.";
+    throw e;
+  }
+})();
 const COLOR = { pickup: "#16a34a", dropoff: "#dc2626", driver: "#2563eb", me: "#111827" };
 const markers: Partial<Record<keyof typeof COLOR, maplibregl.Marker>> = {};
 function mark(key: keyof typeof COLOR, p: Pt | null | undefined) {
