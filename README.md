@@ -107,7 +107,7 @@ docker compose up -d                            # PocketBase + cloudflared, rest
 These involve signing, paying, registering or speaking for Freejek:
 
 1. Register the Yayasan and get legal advice on PSE registration (Komdigi), Permenhub 12/2019 and Perpres 27/2026.
-2. A domain for the pilot server: the free `freejek.dpdns.org`, or `freejek.org` (matches the app id `org.freejek.app`; unregistered, US$8.50 the first year and US$11.20/year after at Cloudflare on 5 Dec 2026). Later: bank account, Android developer verification (US$25; organisations need a D-U-N-S number) and an Apple developer account.
+2. Renew `freejek.org` before 6 Dec 2027: it is registered at Rumahweb with auto-renew off, and its DNS is at Cloudflare. Or transfer it to Cloudflare, which charges cost price. Later: bank account, Android developer verification (US$25; organisations need a D-U-N-S number) and an Apple developer account.
 3. Trademark: [PDKI](https://pdki-indonesia.dgip.go.id) has no mark "freejek" (searched 5 Dec 2026) and no app or company of that name turned up on the web, so file the mark along with the yayasan's other paperwork. `freejek.com` was registered on 5 Nov 2026 by an unknown owner (Hostinger, "Coming soon" page).
 4. Approve outreach to driver communities, donors and grant makers.
 
