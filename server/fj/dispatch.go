@@ -1,0 +1,289 @@
+package fj
+
+import (
+	"sort"
+	"time"
+
+	"github.com/pocketbase/dbx"
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/types"
+)
+
+// A driver can get offers while approved, online and sending their location (the app pings every 10 s).
+const available = "status = 'approved' && online = true && location_at > {:since}"
+
+func fresh() string { return types.NowDateTime().Add(-2 * time.Minute).String() }
+
+const liveStatuses = "(status = 'accepted' || status = 'arrived' || status = 'ongoing')"
+
+// radii are how far each wave looks, in km: nearest drivers first, then further out.
+var radii = []float64{1, 2, 3.5, 5, 7, 10}
+
+const perWave = 3
+
+// dispatch starts looking for a driver for a requested trip, or nudges the search already running.
+func (f *fj) dispatch(id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if ch, ok := f.kicks[id]; ok {
+		select {
+		case ch <- struct{}{}:
+		default:
+		}
+		return
+	}
+	ch := make(chan struct{}, 1)
+	f.kicks[id] = ch
+	go func() {
+		for {
+			f.search(id, ch)
+			f.mu.Lock()
+			select {
+			case <-ch: // dispatched again while the search was ending, e.g. the driver just cancelled: look again
+				f.mu.Unlock()
+				continue
+			default:
+				delete(f.kicks, id)
+				f.mu.Unlock()
+				return
+			}
+		}
+	}()
+}
+
+// kick wakes a running search, e.g. when a driver declines, so it moves on without waiting out the wave.
+func (f *fj) kick(id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if ch, ok := f.kicks[id]; ok {
+		select {
+		case ch <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// resume restarts the searches a restart interrupted. Offers sent before it are expired, so the
+// drivers who had them are not asked again for those trips.
+func (f *fj) resume() {
+	pending, _ := f.app.FindRecordsByFilter("offers", "status = 'pending'", "", 0, 0)
+	for _, o := range pending {
+		o.Set("status", "expired")
+		_ = f.app.Save(o)
+	}
+	trips, _ := f.app.FindRecordsByFilter("trips", "status = 'requested'", "", 0, 0)
+	for _, t := range trips {
+		f.dispatch(t.Id)
+	}
+}
+
+// search offers the trip in waves: the rider's favorite driver alone first if they asked for one, then up to
+// three of the nearest free drivers per wave, each wave looking further out, until someone accepts or time runs out.
+func (f *fj) search(id string, kick <-chan struct{}) {
+	deadline := time.Now().Add(f.cfg.SearchTimeout)
+	for wave := -1; ; wave++ {
+		trip, err := f.app.FindRecordById("trips", id)
+		if err != nil || trip.GetString("status") != "requested" {
+			return
+		}
+		if time.Now().After(deadline) {
+			f.expire(id)
+			return
+		}
+		var offers []string
+		if wave < 0 {
+			if pd := trip.GetString("preferred_driver"); pd != "" {
+				offers = f.offer(trip, radii[len(radii)-1], pd)
+			}
+			if len(offers) == 0 {
+				continue
+			}
+		} else {
+			offers = f.offer(trip, radii[min(wave, len(radii)-1)], "")
+			if len(offers) == 0 && wave < len(radii)-1 {
+				continue // nobody this close: look further at once
+			}
+		}
+		f.wait(id, offers, kick, deadline)
+		for _, o := range offers {
+			f.setOffer(o, "pending", "expired")
+		}
+	}
+}
+
+// wait returns when the wave is over: its time is up, the trip was taken or cancelled, or every driver answered.
+func (f *fj) wait(id string, offers []string, kick <-chan struct{}, deadline time.Time) {
+	timer := time.NewTimer(min(f.cfg.Wave, time.Until(deadline)))
+	defer timer.Stop()
+	for {
+		select {
+		case <-timer.C:
+			return
+		case <-kick:
+			if !f.waiting(id, offers) {
+				return
+			}
+		}
+	}
+}
+
+func (f *fj) waiting(id string, offers []string) bool {
+	if t, err := f.app.FindRecordById("trips", id); err != nil || t.GetString("status") != "requested" {
+		return false
+	}
+	for _, o := range offers {
+		if r, err := f.app.FindRecordById("offers", o); err == nil && r.GetString("status") == "pending" {
+			return true
+		}
+	}
+	return false
+}
+
+// offer sends the trip to up to perWave of the nearest free drivers within km (or only to `only`) and returns the offer ids.
+func (f *fj) offer(trip *core.Record, km float64, only string) []string {
+	pickup := trip.GetGeoPoint("pickup")
+	filter := available + " && vehicle_type = {:service} && user != {:rider} && geoDistance(location.lon, location.lat, {:lon}, {:lat}) <= {:km}"
+	params := dbx.Params{"since": fresh(), "service": trip.GetString("service"), "rider": trip.GetString("rider"),
+		"lon": pickup.Lon, "lat": pickup.Lat, "km": km, "only": only}
+	if only != "" {
+		filter += " && user = {:only}"
+	}
+	drivers, err := f.app.FindRecordsByFilter("drivers", filter, "", 500, 0, params)
+	if err != nil || len(drivers) == 0 {
+		return nil
+	}
+	skip := f.unavailable(trip)
+	sort.Slice(drivers, func(i, j int) bool {
+		return haversine(drivers[i].GetGeoPoint("location"), pickup) < haversine(drivers[j].GetGeoPoint("location"), pickup)
+	})
+	rider, _ := f.app.FindRecordById("users", trip.GetString("rider"))
+	var ids, notify []string
+	var pickups []int
+	err = f.app.RunInTransaction(func(tx core.App) error {
+		t, err := tx.FindRecordById("trips", trip.Id)
+		if err != nil || t.GetString("status") != "requested" {
+			return err
+		}
+		col, err := tx.FindCachedCollectionByNameOrId("offers")
+		if err != nil {
+			return err
+		}
+		for _, d := range drivers {
+			if len(ids) == perWave {
+				break
+			}
+			user := d.GetString("user")
+			if skip[user] {
+				continue
+			}
+			o := core.NewRecord(col)
+			o.Set("trip", t.Id)
+			o.Set("driver", user)
+			o.Set("status", "pending")
+			o.Set("expires_at", types.NowDateTime().Add(f.cfg.Wave))
+			o.Set("pickup_m", int(haversine(d.GetGeoPoint("location"), pickup)))
+			o.Set("favorite", only != "")
+			for _, k := range []string{"service", "pickup", "pickup_address", "pickup_note", "dropoff", "dropoff_address", "distance_m", "fare", "payment", "pay_with"} {
+				o.Set(k, t.Get(k))
+			}
+			if rider != nil {
+				o.Set("rider_rating", percent(rider.GetInt("rating_up"), rider.GetInt("rating_count")))
+				o.Set("rider_rating_count", rider.GetInt("rating_count"))
+			}
+			if err := tx.Save(o); err != nil {
+				return err
+			}
+			ids = append(ids, o.Id)
+			notify = append(notify, user)
+			pickups = append(pickups, o.GetInt("pickup_m"))
+		}
+		if len(ids) == 0 {
+			return nil
+		}
+		t.Set("offered", t.GetInt("offered")+len(ids))
+		return tx.Save(t)
+	})
+	if err != nil {
+		f.app.Logger().Error("dispatch: offering failed", "trip", trip.Id, "error", err)
+		return nil
+	}
+	for i, user := range notify {
+		f.notify(user, "offer", "/driver", f.cfg.Wave, rupiah(trip.GetInt("fare")), distance(pickups[i]), cut(trip.GetString("pickup_address"), 60))
+	}
+	return ids
+}
+
+// unavailable lists drivers who must not get this trip: asked already (unless their offer was withdrawn),
+// answering another offer, on a trip, or blocked by or blocking the rider.
+// shortcut: loads every pending offer and live trip; index or cache them once there are thousands of drivers.
+func (f *fj) unavailable(trip *core.Record) map[string]bool {
+	skip := f.busyDrivers()
+	offers, _ := f.app.FindRecordsByFilter("offers", "(trip = {:t} && status != 'withdrawn') || status = 'pending'", "", 0, 0, dbx.Params{"t": trip.Id})
+	for _, o := range offers {
+		skip[o.GetString("driver")] = true
+	}
+	blocks, _ := f.app.FindRecordsByFilter("ratings", "block = true && (author = {:r} || subject = {:r})", "", 0, 0, dbx.Params{"r": trip.GetString("rider")})
+	for _, b := range blocks {
+		skip[b.GetString("author")], skip[b.GetString("subject")] = true, true
+	}
+	return skip
+}
+
+func (f *fj) busyDrivers() map[string]bool {
+	busy := map[string]bool{}
+	trips, _ := f.app.FindRecordsByFilter("trips", liveStatuses, "", 0, 0)
+	for _, t := range trips {
+		busy[t.GetString("driver")] = true
+	}
+	return busy
+}
+
+// expire gives up on a trip nobody accepted in time.
+func (f *fj) expire(id string) {
+	var rider string
+	err := f.app.RunInTransaction(func(tx core.App) error {
+		t, err := tx.FindRecordById("trips", id)
+		if err != nil || t.GetString("status") != "requested" {
+			return err
+		}
+		t.Set("status", "expired")
+		t.Set("cancelled_at", types.NowDateTime())
+		t.Set("cancelled_by", "system")
+		rider = t.GetString("rider")
+		if err := withdrawOffers(tx, id); err != nil {
+			return err
+		}
+		return tx.Save(t)
+	})
+	if err != nil {
+		f.app.Logger().Error("dispatch: expiring failed", "trip", id, "error", err)
+	} else if rider != "" {
+		f.notify(rider, "expired", "/", time.Hour)
+	}
+}
+
+// setOffer moves an offer from one status to another, if nobody changed it meanwhile.
+func (f *fj) setOffer(id, from, to string) {
+	_ = f.app.RunInTransaction(func(tx core.App) error {
+		o, err := tx.FindRecordById("offers", id)
+		if err != nil || o.GetString("status") != from {
+			return err
+		}
+		o.Set("status", to)
+		return tx.Save(o)
+	})
+}
+
+func withdrawOffers(tx core.App, trip string) error {
+	offers, err := tx.FindRecordsByFilter("offers", "trip = {:t} && status = 'pending'", "", 0, 0, dbx.Params{"t": trip})
+	if err != nil {
+		return err
+	}
+	for _, o := range offers {
+		o.Set("status", "withdrawn")
+		if err := tx.Save(o); err != nil {
+			return err
+		}
+	}
+	return nil
+}

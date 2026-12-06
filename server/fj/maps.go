@@ -1,0 +1,276 @@
+package fj
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"github.com/pocketbase/dbx"
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/types"
+)
+
+type route struct {
+	Meters    int
+	Seconds   int
+	Shape     string // polyline6
+	Estimated bool
+}
+
+// route asks Valhalla for the motorbike route and falls back to an estimate, so ordering never depends on it.
+func (f *fj) route(ctx context.Context, a, b types.GeoPoint) route {
+	if f.cfg.ValhallaURL != "" {
+		r, err := f.valhalla(ctx, a, b)
+		if err == nil {
+			return r
+		}
+		f.app.Logger().Warn("valhalla failed; estimating the distance", "error", err)
+	}
+	m := haversine(a, b) * 1.3                                              // typical detour of city roads
+	return route{Meters: int(m), Seconds: int(m/6) + 60, Estimated: true} // about 22 km/h in traffic
+}
+
+func (f *fj) valhalla(ctx context.Context, a, b types.GeoPoint) (route, error) {
+	body, _ := json.Marshal(map[string]any{
+		"locations":       []map[string]float64{{"lat": a.Lat, "lon": a.Lon}, {"lat": b.Lat, "lon": b.Lon}},
+		"costing":         "motor_scooter", // keeps off toll roads, where motorbikes are banned
+		"costing_options": map[string]any{"motor_scooter": map[string]any{"top_speed": 50}},
+		"directions_type": "none",
+	})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, f.cfg.ValhallaURL+"/route", bytes.NewReader(body))
+	if err != nil {
+		return route{}, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, err := f.web.Do(req)
+	if err != nil {
+		return route{}, err
+	}
+	defer res.Body.Close()
+	var out struct {
+		Trip struct {
+			Legs    []struct{ Shape string } `json:"legs"`
+			Summary struct{ Length, Time float64 }
+		} `json:"trip"`
+	}
+	if res.StatusCode != http.StatusOK {
+		return route{}, fmt.Errorf("valhalla: %s", res.Status)
+	}
+	if err := json.NewDecoder(res.Body).Decode(&out); err != nil || len(out.Trip.Legs) == 0 {
+		return route{}, fmt.Errorf("valhalla: bad response: %v", err)
+	}
+	return route{Meters: int(out.Trip.Summary.Length * 1000), Seconds: int(out.Trip.Summary.Time), Shape: out.Trip.Legs[0].Shape}, nil
+}
+
+type place struct {
+	Name    string  `json:"name"`
+	Address string  `json:"address"`
+	Lat     float64 `json:"lat"`
+	Lon     float64 `json:"lon"`
+}
+
+func (f *fj) placeSearch(e *core.RequestEvent) error {
+	q := strings.TrimSpace(e.Request.URL.Query().Get("q"))
+	if len([]rune(q)) < 2 || len(q) > 100 {
+		return e.JSON(http.StatusOK, []place{})
+	}
+	v := url.Values{"q": {q}, "limit": {"8"}, "bbox": {"94.5,-11.5,141.5,6.5"}}
+	if p, ok := queryPoint(e); ok {
+		v.Set("lat", strconv.FormatFloat(p.Lat, 'f', 5, 64))
+		v.Set("lon", strconv.FormatFloat(p.Lon, 'f', 5, 64))
+	}
+	return f.photon(e, "/api?"+v.Encode())
+}
+
+func (f *fj) placeReverse(e *core.RequestEvent) error {
+	p, ok := queryPoint(e)
+	if !ok {
+		return reply(e, fail(http.StatusBadRequest, "outside_area"))
+	}
+	v := url.Values{"lat": {strconv.FormatFloat(p.Lat, 'f', 6, 64)}, "lon": {strconv.FormatFloat(p.Lon, 'f', 6, 64)}, "limit": {"1"}}
+	return f.photon(e, "/reverse?"+v.Encode())
+}
+
+func queryPoint(e *core.RequestEvent) (types.GeoPoint, bool) {
+	q := e.Request.URL.Query()
+	lat, err1 := strconv.ParseFloat(q.Get("lat"), 64)
+	lon, err2 := strconv.ParseFloat(q.Get("lon"), 64)
+	p := types.GeoPoint{Lat: lat, Lon: lon}
+	return p, err1 == nil && err2 == nil && inIndonesia(p)
+}
+
+// photon proxies a Photon (OpenStreetMap) search, so riders' devices never talk to the geocoder directly.
+func (f *fj) photon(e *core.RequestEvent, path string) error {
+	if f.cfg.PhotonURL == "" {
+		return reply(e, fail(http.StatusServiceUnavailable, "search_off"))
+	}
+	req, err := http.NewRequestWithContext(e.Request.Context(), http.MethodGet, f.cfg.PhotonURL+path, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "Freejek (https://freejek.org)")
+	res, err := f.web.Do(req)
+	if err != nil {
+		return reply(e, fail(http.StatusBadGateway, "search_failed"))
+	}
+	defer res.Body.Close()
+	var fc struct {
+		Features []struct {
+			Geometry   struct{ Coordinates []float64 }
+			Properties map[string]any
+		}
+	}
+	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&fc) != nil {
+		return reply(e, fail(http.StatusBadGateway, "search_failed"))
+	}
+	out := []place{}
+	for _, ft := range fc.Features {
+		if len(ft.Geometry.Coordinates) != 2 {
+			continue
+		}
+		s := func(k string) string { v, _ := ft.Properties[k].(string); return v }
+		name, street := s("name"), strings.TrimSpace(s("street")+" "+s("housenumber"))
+		if name == "" {
+			name, street = street, ""
+		}
+		var parts []string
+		for _, p := range []string{street, first(s("district"), s("locality")), first(s("city"), s("county")), s("state")} {
+			if p != "" && p != name && !contains(parts, p) {
+				parts = append(parts, p)
+			}
+		}
+		if name == "" && len(parts) > 0 {
+			name, parts = parts[0], parts[1:]
+		}
+		out = append(out, place{Name: name, Address: strings.Join(parts, ", "), Lat: ft.Geometry.Coordinates[1], Lon: ft.Geometry.Coordinates[0]})
+	}
+	return e.JSON(http.StatusOK, out)
+}
+
+func first(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+func contains(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
+			return true
+		}
+	}
+	return false
+}
+
+type tripReq struct {
+	Pickup         types.GeoPoint `json:"pickup"`
+	Dropoff        types.GeoPoint `json:"dropoff"`
+	PickupAddress  string         `json:"pickup_address"`
+	PickupNote     string         `json:"pickup_note"`
+	DropoffAddress string         `json:"dropoff_address"`
+	Payment        string         `json:"payment"`
+	PayWith        int            `json:"pay_with"`
+	Driver         string         `json:"driver"` // a favorite driver to ask first
+}
+
+type priced struct {
+	route
+	Zone        string
+	Fare        int
+	PickupPoint *core.Record
+}
+
+// price checks a ride and computes its fare. Quote and ordering share it, so riders pay what they were shown.
+func (f *fj) price(ctx context.Context, r tripReq) (*priced, error) {
+	if !inIndonesia(r.Pickup) || !inIndonesia(r.Dropoff) {
+		return nil, fail(http.StatusBadRequest, "outside_area")
+	}
+	if haversine(r.Pickup, r.Dropoff) < 300 {
+		return nil, fail(http.StatusBadRequest, "too_close")
+	}
+	zones, err := f.app.FindRecordsByFilter("zones", "active = true", "", 0, 0)
+	if err != nil {
+		return nil, err
+	}
+	var point *core.Record
+	for _, z := range zones {
+		if haversine(z.GetGeoPoint("center"), r.Pickup) > z.GetFloat("radius_m") {
+			continue
+		}
+		if z.GetString("kind") == "no_pickup" {
+			p := fail(http.StatusBadRequest, "no_pickup_zone")
+			p.data = map[string]any{"zone": z.GetString("name"), "note": z.GetString("note"), "suggestion": nearestPoint(zones, r.Pickup)}
+			return nil, p
+		}
+		point = z
+	}
+	rt := f.route(ctx, r.Pickup, r.Dropoff)
+	if rt.Meters > 50000 {
+		return nil, fail(http.StatusBadRequest, "too_far")
+	}
+	zone := zoneOf(r.Pickup)
+	return &priced{route: rt, Zone: zone, Fare: fareFor(zone, rt.Meters), PickupPoint: point}, nil
+}
+
+func nearestPoint(zones []*core.Record, p types.GeoPoint) map[string]any {
+	var best *core.Record
+	for _, z := range zones {
+		if z.GetString("kind") == "pickup_point" && (best == nil || haversine(z.GetGeoPoint("center"), p) < haversine(best.GetGeoPoint("center"), p)) {
+			best = z
+		}
+	}
+	if best == nil {
+		return nil
+	}
+	return map[string]any{"name": best.GetString("name"), "note": best.GetString("note"), "center": best.GetGeoPoint("center")}
+}
+
+// quote prices a ride without an account, so people can see the fare before signing up.
+func (f *fj) quote(e *core.RequestEvent) error {
+	var r tripReq
+	if err := e.BindBody(&r); err != nil {
+		return reply(e, fail(http.StatusBadRequest, "bad_request"))
+	}
+	q, err := f.price(e.Request.Context(), r)
+	if err != nil {
+		return reply(e, err)
+	}
+	n, eta := f.nearby(r.Pickup)
+	out := map[string]any{
+		"distance_m": q.Meters, "duration_s": q.Seconds, "route": q.Shape, "estimated": q.Estimated,
+		"zone": q.Zone, "fare": q.Fare, "drivers_nearby": n, "pickup_eta_s": eta, "pickup_point": nil,
+	}
+	if q.PickupPoint != nil {
+		out["pickup_point"] = map[string]any{"name": q.PickupPoint.GetString("name"), "note": q.PickupPoint.GetString("note")}
+	}
+	return e.JSON(http.StatusOK, out)
+}
+
+// nearby counts free drivers within 3 km of p and estimates when the nearest could arrive.
+func (f *fj) nearby(p types.GeoPoint) (n int, etaS int) {
+	drivers, err := f.app.FindRecordsByFilter("drivers", available+" && geoDistance(location.lon, location.lat, {:lon}, {:lat}) <= 3",
+		"", 200, 0, dbx.Params{"since": fresh(), "lon": p.Lon, "lat": p.Lat})
+	if err != nil {
+		return 0, 0
+	}
+	busy := f.busyDrivers()
+	best := math.Inf(1)
+	for _, d := range drivers {
+		if busy[d.GetString("user")] {
+			continue
+		}
+		n++
+		best = math.Min(best, haversine(d.GetGeoPoint("location"), p))
+	}
+	if n == 0 {
+		return 0, 0
+	}
+	return n, int(best*1.3/6) + 60
+}

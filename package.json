@@ -9,8 +9,8 @@
     "build": "tsc && vite build",
     "build:web": "VITE_PB_URL=/ npm run build",
     "tauri": "tauri",
-    "server": "server/pocketbase serve",
-    "test": "node --test 'server/test/*.test.mjs'"
+    "server": "cd server && go run . serve --publicDir=../build",
+    "test": "cd server && go test ./..."
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

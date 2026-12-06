@@ -1,0 +1,525 @@
+package fj
+
+import (
+	"bytes"
+	"crypto/ecdh"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/pocketbase/dbx"
+	"github.com/pocketbase/pocketbase/apis"
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tests"
+	"github.com/pocketbase/pocketbase/tools/types"
+
+	_ "github.com/ptrkhh/freejek/server/migrations"
+)
+
+func TestFareAndZones(t *testing.T) {
+	for _, c := range []struct {
+		zone   string
+		meters int
+		want   int
+	}{
+		{"II", 1000, 10500}, // minimum charge, rounded up to Rp 500
+		{"II", 11564, 29500},
+		{"I", 10000, 20000},
+		{"III", 4000, 9500},
+	} {
+		if got := fareFor(c.zone, c.meters); got != c.want {
+			t.Errorf("fareFor(%s, %d) = %d, want %d", c.zone, c.meters, got, c.want)
+		}
+	}
+	for _, c := range []struct {
+		name     string
+		lat, lon float64
+		want     string
+	}{
+		{"Jakarta", -6.2, 106.82, "II"}, {"Bogor", -6.6, 106.8, "II"}, {"Bandung", -6.91, 107.6, "I"},
+		{"Semarang", -6.97, 110.42, "I"}, {"Denpasar", -8.65, 115.22, "I"}, {"Mataram", -8.58, 116.1, "III"},
+		{"Pontianak", -0.03, 109.33, "III"}, {"Makassar", -5.14, 119.42, "III"}, {"Medan", 3.6, 98.67, "I"},
+	} {
+		if got := zoneOf(types.GeoPoint{Lat: c.lat, Lon: c.lon}); got != c.want {
+			t.Errorf("zoneOf(%s) = %s, want %s", c.name, got, c.want)
+		}
+	}
+	if rupiah(1250000) != "Rp 1.250.000" || rupiah(500) != "Rp 500" || distance(856) != "850 m" || distance(1260) != "1.3 km" {
+		t.Error("formatting is off:", rupiah(1250000), rupiah(500), distance(856), distance(1260))
+	}
+}
+
+type server struct {
+	t   *testing.T
+	app *tests.TestApp
+	h   http.Handler
+}
+
+func serve(t *testing.T, cfg Config) *server {
+	app, err := tests.NewTestApp(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(app.Cleanup)
+	app.Settings().RateLimits.Enabled = false
+	Register(app, cfg)
+	r, err := apis.NewRouter(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &server{t: t, app: app}
+	err = app.OnServe().Trigger(&core.ServeEvent{App: app, Router: r}, func(e *core.ServeEvent) error {
+		mux, err := e.Router.BuildMux()
+		s.h = mux
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+type res struct {
+	code int
+	body map[string]any
+	raw  *httptest.ResponseRecorder
+}
+
+func (s *server) do(method, path, token string, body any) res {
+	var r io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		r = bytes.NewReader(b)
+	}
+	req := httptest.NewRequest(method, path, r)
+	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", token)
+	}
+	rec := httptest.NewRecorder()
+	s.h.ServeHTTP(rec, req)
+	out := map[string]any{}
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	return res{rec.Code, out, rec}
+}
+
+func (s *server) post(path, token string, body any) res { return s.do(http.MethodPost, path, token, body) }
+
+func (s *server) user(name, phone string) (*core.Record, string) {
+	col, _ := s.app.FindCollectionByNameOrId("users")
+	u := core.NewRecord(col)
+	u.SetEmail(strings.ReplaceAll(strings.ToLower(name), " ", ".") + "@test.local")
+	u.SetPassword("password-123")
+	u.Set("name", name)
+	u.Set("phone", phone)
+	u.Set("share_phone", true)
+	if err := s.app.Save(u); err != nil {
+		s.t.Fatal(err)
+	}
+	token, _ := u.NewAuthToken()
+	return u, token
+}
+
+func (s *server) staff() string {
+	col, _ := s.app.FindCollectionByNameOrId(core.CollectionNameSuperusers)
+	su := core.NewRecord(col)
+	su.SetEmail("staff@test.local")
+	su.SetPassword("password-123")
+	if err := s.app.Save(su); err != nil {
+		s.t.Fatal(err)
+	}
+	token, _ := su.NewAuthToken()
+	return token
+}
+
+func (s *server) record(col, id string) *core.Record {
+	r, err := s.app.FindRecordById(col, id)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return r
+}
+
+// pending waits until the driver has a pending offer and returns its id, or "" if none came within d.
+func (s *server) pending(driver string, d time.Duration) string {
+	for end := time.Now().Add(d); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		if o, err := s.app.FindFirstRecordByFilter("offers", "driver = {:d} && status = 'pending'", dbx.Params{"d": driver}); err == nil {
+			return o.Id
+		}
+	}
+	return ""
+}
+
+func (s *server) want(r res, code int, what string) {
+	s.t.Helper()
+	if r.code != code {
+		s.t.Fatalf("%s: got %d %v, want %d", what, r.code, r.body, code)
+	}
+}
+
+var (
+	A = map[string]float64{"lat": -6.2, "lon": 106.82}  // Jakarta
+	B = map[string]float64{"lat": -6.28, "lon": 106.82} // 8.9 km south: 11.6 km by the estimate, Rp 29.500
+)
+
+func TestRide(t *testing.T) {
+	s := serve(t, Config{Wave: time.Second, SearchTimeout: 4 * time.Second})
+	staff := s.staff()
+	rider, rt := s.user("Rina", "+6281234567890")
+	_, nophone := s.user("Nophone", "")
+
+	// Drivers sign up; whatever they claim about themselves, they start pending with no stats.
+	drivers := map[string]string{} // user id -> token
+	var ids []string
+	for i, name := range []string{"Budi Santoso", "Agus"} {
+		u, tok := s.user(name, "+628111111111"+string(rune('0'+i)))
+		r := s.post("/api/collections/drivers/records", tok, map[string]any{
+			"user": u.Id, "status": "approved", "rating_up": 99, "rating_count": 99, "online": true,
+			"vehicle_type": "bike", "vehicle_brand": "Honda", "vehicle_model": "Beat", "vehicle_color": "Hitam", "plate": "B 123" + string(rune('0'+i)) + " XYZ",
+		})
+		s.want(r, 200, "driver signup")
+		if r.body["status"] != "pending" || r.body["rating_up"] != 0.0 || r.body["online"] != false {
+			t.Fatalf("driver set their own status or stats: %v", r.body)
+		}
+		s.want(s.post("/api/fj/driver/online", tok, map[string]any{"online": true, "lat": -6.201, "lon": 106.82}), 403, "unapproved driver going online")
+		s.want(s.do("PATCH", "/api/collections/drivers/records/"+r.body["id"].(string), staff, map[string]any{"status": "approved"}), 200, "staff approval")
+		drivers[u.Id] = tok
+		ids = append(ids, u.Id)
+	}
+	// A changed plate goes back to staff.
+	d0, _ := s.app.FindFirstRecordByFilter("drivers", "user = {:u}", dbx.Params{"u": ids[0]})
+	s.want(s.do("PATCH", "/api/collections/drivers/records/"+d0.Id, drivers[ids[0]], map[string]any{"plate": "B 999 ZZZ"}), 200, "plate change")
+	if st := s.record("drivers", d0.Id).GetString("status"); st != "pending" {
+		t.Fatalf("plate change kept status %q", st)
+	}
+	s.want(s.do("PATCH", "/api/collections/drivers/records/"+d0.Id, staff, map[string]any{"status": "approved"}), 200, "re-approval")
+	// Riders can't award themselves ratings.
+	if r := s.do("PATCH", "/api/collections/users/records/"+rider.Id, rt, map[string]any{"rating_up": 5, "rating_count": 5}); r.code == 200 {
+		t.Fatal("rider set their own rating")
+	}
+
+	for i, id := range ids {
+		s.want(s.post("/api/fj/driver/online", drivers[id], map[string]any{"online": true, "lat": -6.201 - 0.002*float64(i), "lon": 106.82}), 200, "going online")
+	}
+
+	q := s.post("/api/fj/quote", "", map[string]any{"pickup": A, "dropoff": B})
+	s.want(q, 200, "public quote")
+	if q.body["fare"] != 29500.0 || q.body["zone"] != "II" || q.body["drivers_nearby"] != 2.0 || q.body["estimated"] != true {
+		t.Fatalf("quote: %v", q.body)
+	}
+	s.want(s.post("/api/fj/quote", "", map[string]any{"pickup": A, "dropoff": map[string]float64{"lat": -6.201, "lon": 106.82}}), 400, "too close")
+	s.want(s.post("/api/fj/quote", "", map[string]any{"pickup": A, "dropoff": map[string]float64{"lat": -33.87, "lon": 151.21}}), 400, "Sydney")
+	s.want(s.post("/api/fj/trips", "", map[string]any{"pickup": A, "dropoff": B}), 401, "ordering signed out")
+	s.want(s.post("/api/fj/trips", nophone, map[string]any{"pickup": A, "dropoff": B}), 400, "ordering without a phone")
+	s.want(s.post("/api/collections/trips/records", rt, map[string]any{"rider": rider.Id, "status": "requested", "pickup": A, "dropoff": B, "fare": 1, "service": "bike", "payment": "cash"}), 403, "direct trip insert")
+
+	// Trip 1: both drivers are offered it; exactly one of two racing accepts wins.
+	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 1, "status": "completed", "pickup_address": "Jl. Sudirman", "pay_with": 50000})
+	s.want(r, 200, "ordering")
+	trip := r.body["id"].(string)
+	if r.body["fare"] != 29500.0 || r.body["status"] != "requested" || r.body["driver"] != "" {
+		t.Fatalf("client-sent fare or status was used: %v", r.body)
+	}
+	s.want(s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B}), 409, "second active trip")
+	offers := map[string]string{}
+	for _, id := range ids {
+		if offers[id] = s.pending(id, 3*time.Second); offers[id] == "" {
+			t.Fatal("no offer for a nearby driver")
+		}
+	}
+	if o := s.record("offers", offers[ids[0]]); o.GetInt("fare") != 29500 || o.GetInt("pay_with") != 50000 || o.GetInt("pickup_m") == 0 {
+		t.Fatalf("offer is missing what the driver needs: %v", o)
+	}
+	s.want(s.post("/api/fj/offers/"+offers[ids[0]]+"/accept", rt, nil), 404, "rider accepting a driver's offer")
+	var wg sync.WaitGroup
+	codes := map[string]int{}
+	var mu sync.Mutex
+	for _, id := range ids {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c := s.post("/api/fj/offers/"+offers[id]+"/accept", drivers[id], nil).code
+			mu.Lock()
+			codes[id] = c
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+	winner, loser := ids[0], ids[1]
+	if codes[winner] != 200 {
+		winner, loser = loser, winner
+	}
+	if codes[winner] != 200 || codes[loser] != 409 {
+		t.Fatalf("racing accepts: %v", codes)
+	}
+	tr := s.record("trips", trip)
+	if tr.GetString("driver") != winner || tr.GetString("status") != "accepted" || tr.GetString("rider_phone") != "+6281234567890" || tr.GetString("plate") == "" {
+		t.Fatalf("accepted trip: %v", tr)
+	}
+	s.want(s.do("GET", "/api/collections/trips/records/"+trip, drivers[loser], nil), 404, "the other driver reading the trip")
+	s.want(s.post("/api/fj/trips/"+trip+"/complete", drivers[winner], nil), 409, "completing before the ride")
+	s.want(s.post("/api/fj/trips/"+trip+"/arrive", rt, nil), 403, "rider marking arrival")
+	s.want(s.post("/api/fj/trips/"+trip+"/fly", drivers[winner], nil), 404, "unknown action")
+
+	// The winner cancels before arrival: the trip goes back to the search, and the loser, whose offer was only
+	// withdrawn, is asked again.
+	r = s.post("/api/fj/trips/"+trip+"/cancel", drivers[winner], nil)
+	s.want(r, 200, "driver cancel")
+	if r.body["status"] != "requested" || r.body["driver"] != "" || r.body["rider_phone"] != "" {
+		t.Fatalf("requeued trip kept the driver: %v", r.body)
+	}
+	again := s.pending(loser, 3*time.Second)
+	if again == "" {
+		t.Fatal("the withdrawn driver was not asked again")
+	}
+	if o := s.pending(winner, 300*time.Millisecond); o != "" {
+		t.Fatal("the driver who cancelled was asked again")
+	}
+	s.want(s.post("/api/fj/offers/"+again+"/accept", drivers[loser], nil), 200, "second accept")
+
+	s.want(s.post("/api/fj/driver/ping", drivers[loser], map[string]float64{"lat": -6.21, "lon": 106.83}), 200, "ping")
+	if p := s.record("trips", trip).GetGeoPoint("driver_location"); p.Lat != -6.21 {
+		t.Fatalf("ping didn't move the driver on the trip: %v", p)
+	}
+	for _, a := range []string{"arrive", "start"} {
+		s.want(s.post("/api/fj/trips/"+trip+"/"+a, drivers[loser], nil), 200, a)
+	}
+	s.want(s.post("/api/fj/trips/"+trip+"/cancel", rt, nil), 409, "rider cancelling mid-ride")
+	r = s.post("/api/fj/trips/"+trip+"/complete", drivers[loser], nil)
+	s.want(r, 200, "complete")
+	if r.body["status"] != "completed" || r.body["rider_phone"] != "" || r.body["driver_phone"] != "" {
+		t.Fatalf("completed trip kept phone numbers: %v", r.body)
+	}
+
+	// Anyone with the link can follow the trip for an hour after it ends; they see the driver's first name only.
+	sh := s.do("GET", "/api/fj/share/"+tr.GetString("share_token"), "", nil)
+	s.want(sh, 200, "share link")
+	if sh.body["status"] != "completed" || sh.body["rider_phone"] != nil || (sh.body["driver_name"] != "Budi" && sh.body["driver_name"] != "Agus") {
+		t.Fatalf("share page: %v", sh.body)
+	}
+	s.want(s.do("GET", "/api/fj/share/not-a-real-token-at-all", "", nil), 404, "unknown share link")
+
+	// Ratings: once each, counted for completed trips; the rider keeps the driver as a favorite.
+	s.want(s.post("/api/fj/trips/"+trip+"/rate", rt, map[string]any{"good": true, "favorite": true, "tags": []string{"ramah"}}), 204, "rider rating")
+	s.want(s.post("/api/fj/trips/"+trip+"/rate", rt, map[string]any{"good": false}), 409, "rating twice")
+	s.want(s.post("/api/fj/trips/"+trip+"/rate", drivers[loser], map[string]any{"good": true}), 204, "driver rating")
+	s.want(s.post("/api/fj/trips/"+trip+"/rate", drivers[winner], map[string]any{"good": false}), 404, "ex-driver rating")
+	d, _ := s.app.FindFirstRecordByFilter("drivers", "user = {:u}", dbx.Params{"u": loser})
+	if d.GetInt("rating_up") != 1 || d.GetInt("rating_count") != 1 || d.GetInt("trip_count") != 1 {
+		t.Fatalf("driver stats: %v", d)
+	}
+	if u := s.record("users", rider.Id); u.GetInt("rating_up") != 1 || u.GetInt("rating_count") != 1 {
+		t.Fatalf("rider stats: %v", u)
+	}
+	if _, err := s.app.FindFirstRecordByFilter("favorites", "user = {:u} && driver = {:d}", dbx.Params{"u": rider.Id, "d": loser}); err != nil {
+		t.Fatal("favorite not saved")
+	}
+
+	// Trip 2 asks the favorite first and alone; when they decline, the others are asked.
+	r = s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "driver": loser})
+	s.want(r, 200, "ordering a favorite")
+	trip2 := r.body["id"].(string)
+	fav := s.pending(loser, 3*time.Second)
+	if fav == "" || !s.record("offers", fav).GetBool("favorite") {
+		t.Fatal("the favorite was not asked first")
+	}
+	if s.pending(winner, 300*time.Millisecond) != "" {
+		t.Fatal("another driver was asked alongside the favorite")
+	}
+	s.want(s.post("/api/fj/offers/"+fav+"/decline", drivers[loser], nil), 200, "decline")
+	next := s.pending(winner, 3*time.Second)
+	if next == "" {
+		t.Fatal("declining didn't move the search on")
+	}
+	s.want(s.post("/api/fj/offers/"+next+"/accept", drivers[winner], nil), 200, "accept trip 2")
+	s.want(s.post("/api/fj/trips/"+trip2+"/arrive", drivers[winner], nil), 200, "arrive trip 2")
+	r = s.post("/api/fj/trips/"+trip2+"/cancel", drivers[winner], map[string]any{"reason": "penumpang tidak datang"})
+	if r.code != 200 || r.body["status"] != "cancelled" || r.body["cancelled_by"] != "driver" {
+		t.Fatalf("no-show: %d %v", r.code, r.body)
+	}
+	s.want(s.post("/api/fj/trips/"+trip2+"/rate", drivers[winner], map[string]any{"good": false, "block": true}), 204, "block")
+	if u := s.record("users", rider.Id); u.GetInt("rating_count") != 1 {
+		t.Fatal("a cancelled trip counted towards the rating")
+	}
+
+	// Trip 3: the driver who blocked the rider is never asked.
+	r = s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B})
+	s.want(r, 200, "trip 3")
+	trip3 := r.body["id"].(string)
+	if s.pending(loser, 3*time.Second) == "" {
+		t.Fatal("trip 3 not offered")
+	}
+	if s.pending(winner, 200*time.Millisecond) != "" {
+		t.Fatal("a blocked pair was matched")
+	}
+	s.want(s.do("DELETE", "/api/collections/users/records/"+rider.Id, rt, nil), 409, "deleting an account mid-trip")
+	s.want(s.post("/api/fj/trips/"+trip3+"/cancel", rt, nil), 200, "rider cancel")
+	if s.pending(loser, 100*time.Millisecond) != "" {
+		t.Fatal("offers outlived the cancelled trip")
+	}
+
+	// Deleting the account keeps the drivers' history, without the rider's name.
+	s.want(s.do("DELETE", "/api/collections/users/records/"+rider.Id, rt, nil), 204, "account deletion")
+	if t1 := s.record("trips", trip); t1.GetString("rider") != "" || t1.GetString("rider_name") != "" || t1.GetString("driver") != loser {
+		t.Fatalf("history after deletion: %v", t1)
+	}
+}
+
+func TestExpireAndZones(t *testing.T) {
+	s := serve(t, Config{Wave: 200 * time.Millisecond, SearchTimeout: 600 * time.Millisecond})
+	_, rt := s.user("Rina", "+6281234567890")
+	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B})
+	s.want(r, 200, "ordering")
+	id := r.body["id"].(string)
+	for end := time.Now().Add(3 * time.Second); s.record("trips", id).GetString("status") != "expired"; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("a trip nobody took never expired")
+		}
+	}
+
+	col, _ := s.app.FindCollectionByNameOrId("zones")
+	for _, z := range []map[string]any{
+		{"kind": "no_pickup", "name": "Stasiun", "center": A, "radius_m": 200, "active": true},
+		{"kind": "pickup_point", "name": "Gerbang Timur", "center": map[string]float64{"lat": -6.203, "lon": 106.82}, "radius_m": 50, "active": true},
+	} {
+		rec := core.NewRecord(col)
+		rec.Load(z)
+		if err := s.app.Save(rec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	q := s.post("/api/fj/quote", "", map[string]any{"pickup": A, "dropoff": B})
+	s.want(q, 400, "pickup in a no-pickup zone")
+	if sug, _ := q.body["data"].(map[string]any)["suggestion"].(map[string]any); q.body["code"] != "no_pickup_zone" || sug["name"] != "Gerbang Timur" {
+		t.Fatalf("no-pickup answer: %v", q.body)
+	}
+	s.want(s.do("GET", "/api/fj/places/search?q=monas", "", nil), 503, "search without Photon")
+}
+
+func TestCountsAndConfig(t *testing.T) {
+	s := serve(t, Config{})
+	for range 2 {
+		s.want(s.post("/api/fj/count", "", map[string]string{"name": "shown"}), 204, "count")
+	}
+	s.want(s.post("/api/fj/count", "", map[string]string{"name": "../etc"}), 400, "unknown counter")
+	c, err := s.app.FindFirstRecordByFilter("counters", "name = 'shown'")
+	if err != nil || c.GetInt("count") != 2 {
+		t.Fatalf("counter: %v %v", c, err)
+	}
+	r := s.do("GET", "/api/fj/config", "", nil)
+	if r.code != 200 || r.body["push_key"] == "" || r.body["donation"] != nil {
+		t.Fatalf("config: %v", r.body)
+	}
+}
+
+func TestPush(t *testing.T) {
+	s := serve(t, Config{})
+	u, tok := s.user("Rina", "+6281234567890")
+	s.want(s.post("/api/fj/push", tok, map[string]any{"endpoint": "https://169.254.169.254/latest", "keys": map[string]string{"p256dh": "x", "auth": "y"}}), 400, "push to a non-push host")
+	s.want(s.post("/api/fj/push", tok, map[string]any{"endpoint": "http://fcm.googleapis.com/fcm/send/a", "keys": map[string]string{"p256dh": "x", "auth": "y"}}), 400, "push over http")
+
+	// A fake push service; it says "gone" once told to.
+	var hits atomic.Int32
+	var gone atomic.Bool
+	var got http.Header
+	var mu sync.Mutex
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		got = r.Header.Clone()
+		mu.Unlock()
+		hits.Add(1)
+		if gone.Load() {
+			w.WriteHeader(http.StatusGone)
+			return
+		}
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer fake.Close()
+	// A browser's subscription keys: a P-256 public key and a 16-byte secret.
+	key, _ := ecdh.P256().GenerateKey(rand.Reader)
+	secret := make([]byte, 16)
+	_, _ = rand.Read(secret)
+	b64 := base64.RawURLEncoding.EncodeToString
+	keys := map[string]string{"p256dh": b64(key.PublicKey().Bytes()), "auth": b64(secret)}
+
+	// Subscribing keeps each user's newest 5 browsers. (Another user, so nothing is sent to Google below.)
+	_, other := s.user("Other", "")
+	for i := range 7 {
+		s.want(s.post("/api/fj/push", other, map[string]any{"endpoint": "https://fcm.googleapis.com/fcm/send/" + string(rune('a'+i)), "keys": keys}), 204, "subscribe")
+	}
+	if n, _ := s.app.CountRecords("devices"); n != 5 {
+		t.Fatalf("%d subscriptions kept, want 5", n)
+	}
+
+	col, _ := s.app.FindCollectionByNameOrId("devices")
+	dev := core.NewRecord(col)
+	dev.Load(map[string]any{"user": u.Id, "endpoint": fake.URL + "/push/1", "p256dh": keys["p256dh"], "auth": keys["auth"]})
+	if err := s.app.Save(dev); err != nil {
+		t.Fatal(err)
+	}
+	f := &fj{app: s.app, web: http.DefaultClient}
+	if err := f.loadVAPID(); err != nil {
+		t.Fatal(err)
+	}
+	f.notify(u.Id, "arrived", "/", time.Minute, "Budi", "B 1234 XYZ")
+	for end := time.Now().Add(3 * time.Second); hits.Load() == 0; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("no push sent")
+		}
+	}
+	mu.Lock()
+	if got.Get("TTL") != "60" || got.Get("Urgency") != "high" || !strings.HasPrefix(got.Get("Authorization"), "vapid t=") || got.Get("Content-Encoding") != "aes128gcm" {
+		t.Fatalf("push headers: %v", got)
+	}
+	mu.Unlock()
+	gone.Store(true)
+	f.notify(u.Id, "arrived", "/", time.Minute, "Budi", "B 1234 XYZ")
+	for end := time.Now().Add(3 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if _, err := s.app.FindRecordById("devices", dev.Id); err != nil {
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatal("a gone subscription was kept")
+		}
+	}
+	if fill(notices["offer"]["id"].body, []string{"Rp 9.500", "300 m", "Jl. Sudirman"}) != "Jemput 300 m dari Anda · Jl. Sudirman" {
+		t.Fatal("notice placeholders")
+	}
+}
+
+func TestWeb(t *testing.T) {
+	dir := t.TempDir()
+	boot := "\n\t__sveltekit = {};\n"
+	_ = os.WriteFile(filepath.Join(dir, "index.html"), []byte("<!doctype html><script>"+boot+"</script>"), 0o644)
+	_ = os.MkdirAll(filepath.Join(dir, "_app", "immutable"), 0o755)
+	_ = os.WriteFile(filepath.Join(dir, "_app", "immutable", "app.abc.js"), []byte("x"), 0o644)
+	s := serve(t, Config{PublicDir: dir})
+
+	r := s.do("GET", "/driver/history", "", nil)
+	h := r.raw.Header()
+	if r.code != 200 || !strings.Contains(r.raw.Body.String(), "__sveltekit") || h.Get("Cache-Control") != "no-cache" {
+		t.Fatalf("app route: %d %v", r.code, h)
+	}
+	if p := h.Get("Content-Security-Policy"); !strings.Contains(p, "script-src 'self' 'sha256-") || !strings.HasSuffix(p, "frame-ancestors 'none'") || p != csp([]byte("<script>"+boot+"</script>")) {
+		t.Fatalf("csp: %s", p)
+	}
+	if r := s.do("GET", "/_app/immutable/app.abc.js", "", nil); r.code != 200 || r.raw.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" {
+		t.Fatalf("hashed file: %d %v", r.code, r.raw.Header())
+	}
+	if r := s.do("GET", "/_app/immutable/gone.js", "", nil); r.code != 404 || r.raw.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatalf("missing hashed file: %d %v", r.code, r.raw.Header())
+	}
+	if r := s.do("GET", "/api/health", "", nil); r.raw.Header().Get("Content-Security-Policy") != "" {
+		t.Fatal("the API got the web app's headers")
+	}
+}
