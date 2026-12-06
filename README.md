@@ -2,113 +2,123 @@
 
 **Ojek online tanpa potongan.** A non-profit, zero-commission alternative to Gojek and Grab for Indonesia.
 
-- Riders pay the driver directly (cash or the driver's own QRIS). Freejek never touches the fare, so **100% goes to the driver**.
-- Food delivery comes later on the same principle: 100% of what the buyer pays goes to the driver and the merchant.
-- Running costs (servers, maps, SMS) are paid by donations and grants, never by the people doing the work.
+- Riders pay the driver directly, in cash or to the driver's own QRIS. Freejek never touches the fare, so **100% goes to the driver**.
+- Running costs (servers, maps, staff) are paid by donations and grants, never by the people doing the work. Riders are asked Wikipedia-style: rarely, honestly, and never while they are ordering or riding.
+- Food delivery may come later on the same principle.
 
-Status: MVP for motorbike rides. Riders and drivers use it as an installable web app (PWA), tested end to end; the Tauri desktop app compiles. Not launched. Research on similar projects: [docs/landscape.md](docs/landscape.md).
+Status: motorbike rides work end to end as an installable web app (PWA), checked with two-sided browser runs: a rider and a driver on separate phones. Not launched. What comes next, and why it waits: [docs/roadmap.md](docs/roadmap.md). Similar projects: [docs/landscape.md](docs/landscape.md).
 
-## What works today
+## What works
 
 | Rider | Driver |
 | --- | --- |
-| Tap pickup and destination on the map, see the fare up front | Verified by an admin (KTP, SIM C, STNK) before the driver tab appears |
-| Order; see "searching", then the driver's name, plate and live position | Go online and see requests within 10 km, nearest first |
-| WhatsApp the driver; cancel until the trip starts | Accept (first driver wins); WhatsApp the rider; open Google Maps navigation |
-| Pay the driver at the end | Arrived, start, complete; or release the order back to other drivers |
+| Search places (OpenStreetMap), save Rumah, Kantor and others, or tap the map | Sign up in the app: vehicle, plate, SIM, STNK, KTP and a selfie. Staff approve; the KTP and selfie are then deleted |
+| See the fare, road distance and route before ordering. Pay cash (say which note, so the driver brings change) or to the driver's QRIS | Go online. Offers come one wave at a time, with push notifications even when the app is in the background |
+| A pickup note for the driver ("depan gerbang"). Where ojol pickups are banned (stations, some malls), the app moves you to the nearest allowed pickup point | Each offer shows the fare (all of it is yours), the distance to the pickup, the route, and the rider's rating, or "Penumpang baru" |
+| Searching: the nearest drivers get the order first, your favourite driver before anyone | 15 seconds to answer. Declining or missing an offer costs nothing |
+| The driver's name, photo, vehicle, plate and rating; their live position on the map | Navigate with Google Maps; chat with quick replies; call the rider |
+| Chat with the driver, or call them if they share their number; numbers disappear when the trip ends | Hand an order back before arrival (it goes to another driver), or cancel as a no-show after waiting at the pickup |
+| Share the live trip with family: a link that opens without an account | Confirm payment, then rate the rider |
+| SOS: call 112, or send your live location and the plate to your emergency contact on WhatsApp | SOS, as for riders |
+| Cancel with a reason, until the ride starts | Earnings today, this week and this month, and what an 8% cut would have taken |
+| Rate the driver (thumbs up or down, with tags), make them your favourite, or never be matched with them again. A receipt, and a way to report a problem | Trip history and reports, as for riders |
+
+Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help and your reports), `/donasi`, `/transparansi` (every cost and donation), `/tentang`, `/privasi`, `/syarat`. Staff use the PocketBase admin UI at `/_/` to approve drivers and read reports.
 
 ## Decisions
 
 | Decision | Why | Revisit when |
 | --- | --- | --- |
-| Rides first, food later | Food needs merchants, menus and three-party payouts; rides prove we can get riders and drivers in one place first | Rides are stable in the launch city |
-| No money handling: rider pays driver directly | 0% commission needs no escrow or payment licence; nothing to skim, nothing to audit | Riders demand in-app payment |
-| Fare = Kepmenhub KP 667/2022 zone II lower bound (Rp13,000 for the first 4 km, then Rp2,600/km), rounded up to Rp500 | The lowest fare the law allows, and the driver keeps all of it; computed on the server, shown before ordering | **Re-check against the current Kepmenhub before launch**; zones I and III differ |
-| Distance = straight line x 1.3 | No routing server yet | Before launch: self-host OSRM or Valhalla |
-| Broadcast matching: every verified driver within 10 km sees the request, first to accept wins | Simple, transparent, no hidden algorithm | Many drivers per area |
-| Phone numbers shared only after a match, wiped if the driver releases | Drivers can browse open requests; riders' numbers must not leak | — |
-| WhatsApp for contact, Google Maps for navigation, OpenFreeMap for the map | Everyone already has them; no API keys or bills | — |
-| PocketBase (one Go binary + SQLite) instead of a hosted backend | A non-profit must be cheap to run (one small VPS), easy to audit and to self-host | Thousands of concurrent trips (SQLite has one writer) |
-| Tauri 2 | One TypeScript UI for desktop now and Android/iOS later | — |
-| PWA first, for riders and drivers; Android app later | No accounts or fees, works on iPhones too, and a fix reaches every phone at once. An APK still installs in Indonesia, but since 30 Sep 2026 Google blocks store installs of apps from unverified developers, and in 2027 direct APK installs too | Drivers need GPS while the screen is off or Google Maps is open: ship the Tauri Android build, registered to the yayasan |
-| Indonesian UI | The users | — |
-| Launch in one city with a driver community or union | Rider and driver liquidity is what kills these projects (see research) | — |
-| Yayasan (foundation), funded by donations, grants and impact funding | Non-profit by law. Investors can lend or grant, but a yayasan has no shareholders to pay returns to | A lawyer says otherwise |
-| Licence: [AGPL-3.0-or-later](LICENSE) | Anyone who runs a modified Freejek, even only as a website, must publish their changes. Same choice as Namma Yatri | — |
+| Motorbike rides first; cars and food later | Rides prove we can get riders and drivers into one place; food needs merchants and three-party payouts | Rides are stable in the launch city |
+| No money handling: the rider pays the driver directly | 0% commission needs no escrow or payment licence, and there is nothing to skim | Riders demand in-app payment |
+| Fare = the lower bound of Kepmenhub KP 667/2022 for the pickup's zone, rounded up to Rp500: zone I Rp8,000 for the first 4 km then Rp2,000/km, zone II Rp10,200 then Rp2,550/km, zone III Rp9,200 then Rp2,300/km | The lowest fare the law allows, and the driver keeps all of it. The server computes it and shows it before ordering | **A lawyer checks the current tariff before launch** |
+| Road distance from Valhalla; straight line × 1.3 if routing is down | Fair fares need real roads | Self-host Valhalla before launch (see roadmap) |
+| Offers in waves: up to 3 of the nearest free drivers at a time, 1 km out, then up to 10 km; the rider's favourite driver alone first. No acceptance rates, no penalties | Riders get the closest driver; drivers stay free to say no | Many drivers per area |
+| Two-way ratings: thumbs up or down with tags, shown as a percent after 5 ratings ("Penumpang baru" before that). Either side can block the other. No automatic suspension | One bad first rating shouldn't define anyone, and a person, not a formula, decides who leaves | Enough trips to see patterns |
+| Phone numbers only with consent and only during the trip; chat stays in the app | Neither side should keep the other's number | — |
+| Donations: riders only, on the receipt, at most once a month, from their 3rd trip that month, with that month's real numbers. "Nanti saja" snoozes 30 days, "Jangan tampilkan lagi" stops it. Drivers are never asked | Ask the people who save money, when they have just seen the savings, and never block a trip | The anonymous daily counts in `counters` (shown, tapped, snoozed, never, done) show it annoys people |
+| Safety reports outlive account deletion, without name or number | A report about a driver must stay actionable even if the rider leaves | A lawyer says otherwise |
+| PocketBase as a Go library: one binary with SQLite | A non-profit must be cheap to run, easy to audit and to self-host | Thousands of trips at once (SQLite has one writer) |
+| PWA first; Tauri 2 for Android and iOS later | No store fees, works on iPhones, and a fix reaches every phone at once | Drivers need GPS with the screen off: ship the Android build, registered to the yayasan |
+| Yayasan (foundation), funded by donations, grants and impact funding | Non-profit by law, no shareholders | A lawyer says otherwise |
+| Licence: [AGPL-3.0-or-later](LICENSE) | Anyone who runs a modified Freejek, even only as a website, must publish their changes. Same as Namma Yatri | — |
+
+Brand: Nila `#2F3BD9` on ink `#16181D`; danger `#B42318`, success `#0E7A4B`. Riders are addressed as *kamu*, drivers as *Anda*. A driver is a "driver", never a "mitra".
 
 ## Architecture
 
 ```
-src/            App UI: TypeScript, MapLibre GL, PocketBase JS SDK (shared by desktop and, later, mobile)
-src-tauri/      Tauri 2 shell (Rust); opens WhatsApp/Maps links; strict CSP
-server/
-  get-pocketbase.sh   Downloads PocketBase 0.40.6 and verifies its SHA-256
-  pb_migrations/      Schema and access rules (users, trips)
-  pb_hooks/           Trip API: fare quote, ride request, trip actions
-  test/               End-to-end API tests against a throwaway PocketBase
+server/                 One Go binary: PocketBase plus Freejek's API
+  main.go               Starts PocketBase; --publicDir serves the web app
+  fj/                   /api/fj/*: fares, quotes, dispatch, the trip lifecycle, offers, push, place search, stats
+  migrations/           Schema, access rules, backups and rate limits
+src/                    SvelteKit app (static SPA): MapLibre GL with OpenFreeMap tiles, the PocketBase JS SDK
+  routes/               One folder per screen: / (rider), /driver, /riwayat, /akun, /s/[token] (shared trip) …
+  lib/                  Shared components; i18n/en.json holds the English for the Indonesian strings
+  service-worker/       Push notifications only: no offline cache, so every load gets the current version
+src-tauri/              Tauri 2 shell for desktop and, later, Android and iOS
+static/                 Icons, manifest, the transparansi CSVs
 ```
 
-Clients can read trips (their own, or open requests if they are a verified driver) but can never write them. Every write goes through `server/pb_hooks/trips.pb.js`, which checks who is calling, checks the current status, and computes the fare itself. Users cannot make themselves drivers.
+Clients read their own records through PocketBase's API and realtime subscriptions, but every write to a trip, offer or rating goes through `server/fj`. It checks who is calling and the trip's state, computes the fare itself, and keeps one active trip per person. Accepting is atomic: two drivers tapping at once get one winner.
 
 ```
 requested --accept--> accepted --arrive--> arrived --start--> ongoing --complete--> completed
     ^                    |                    |
-    +------release-------+--------------------+        (driver hands the order back)
-requested / accepted / arrived --cancel--> cancelled   (rider)
+    +----driver cancels--+                    +--driver cancels after waiting: no-show--> cancelled
+requested / accepted / arrived --rider cancels--> cancelled
+requested --nobody accepts in 2 minutes--> expired
 ```
 
-One active trip per person. Accepting is atomic: two drivers tapping at once get one winner.
+Public numbers: `GET /api/fj/stats` returns completed trips, the fares paid to drivers, and active drivers.
 
 ## Run it locally
 
-Needs Node 22+ and, for the desktop app, Rust plus the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+Needs Node 22+, Go 1.27+, and for the desktop app Rust plus the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```sh
 npm install
-server/get-pocketbase.sh                       # downloads server/pocketbase
-server/pocketbase superuser upsert you@example.com 'a-long-password'
-npm run server                                 # API on http://127.0.0.1:8090, admin UI at /_/
-npm run dev                                    # app in the browser: http://localhost:1420
-npm run tauri dev                              # or as a desktop app
-npm test                                       # API tests
+npm run build                       # the web app, into build/
+(cd server && go run . superuser upsert you@example.com 'a-long-password')
+FJ_PHOTON_URL=https://photon.komoot.io FJ_VALHALLA_URL=https://valhalla1.openstreetmap.de npm run server
+                                    # app and API on http://127.0.0.1:8090, admin UI at /_/, data in server/pb_data
+npm run dev                         # or: a live-reloading app on http://localhost:1420, API proxied to :8090
+npm test                            # server tests
+npm run check                       # type check
 ```
 
-- **Make a driver:** sign up in the app, then in the admin UI open `users`, set `driver` to true and fill in `vehicle` (e.g. `Honda Beat B 1234 XYZ`). The driver reopens the app to see the "Narik" tab.
-- **No GPS on a desktop?** In driver mode, tap the map to set your position.
-- **Another server:** `VITE_PB_URL=https://api.example.org npm run build`. The CSP already allows any `https:` API.
+- **Make a driver:** sign up, open *Daftar jadi driver*, fill in the form, then approve the record in the admin UI (`drivers` → status `approved`).
+- **No GPS on a desktop?** Chrome DevTools → Sensors sets a location.
+
+| Setting | What it does |
+| --- | --- |
+| `FJ_PHOTON_URL` | Place search ([Photon](https://github.com/komoot/photon)). Empty: search is off, riders tap the map |
+| `FJ_VALHALLA_URL` | Road routing ([Valhalla](https://github.com/valhalla/valhalla)). Empty: straight line × 1.3 |
+| `FJ_DONATION_QRIS`, `FJ_DONATION_BANK` | The yayasan's QRIS image URL and bank line. Both empty: no donation asks anywhere |
+| `FJ_SUPPORT_WHATSAPP`, `FJ_SUPPORT_HOURS` | The support number (E.164) and hours shown in `/bantuan` |
 
 ## Put it online
 
-PocketBase serves the API and the web app together on one domain. It runs in Docker on any always-on Linux machine, and a Cloudflare Tunnel connects it to the internet, so no ports are opened:
+The server serves the API and the web app on one domain. It runs in Docker on any always-on Linux machine, and a Cloudflare Tunnel connects it to the internet, so no ports are opened:
 
 ```sh
-server/get-pocketbase.sh && npm run build:web   # server binary, and a web app that calls the API on its own origin
-docker compose up -d                            # PocketBase + cloudflared, restarted on boot
+docker compose up -d --build    # builds the app and server, then runs them with cloudflared; restarted on boot
 ```
 
-`.env` (never committed) holds `TUNNEL_TOKEN` from Cloudflare → Networking → Tunnels, plus `PB_ADMIN_EMAIL` and `PB_ADMIN_PASSWORD` for the admin UI at `/_/`. In the tunnel, publish the domain to `http://pocketbase:8090`. The containers read the code from this folder: a new `npm run build:web` is live at once, and editing `server/pb_hooks` restarts PocketBase, which also applies new migrations.
+`.env` (never committed) holds `TUNNEL_TOKEN` from Cloudflare → Networking → Tunnels, plus `PB_ADMIN_EMAIL` and `PB_ADMIN_PASSWORD` for the admin UI, and optionally the `FJ_*` settings above. In the tunnel, publish the domain to `http://pocketbase:8090`. To deploy a change: `git pull && docker compose up -d --build`. Migrations run on start.
 
-- **Install:** riders and drivers open the address in Chrome and tap ⋮ → *Instal aplikasi* (or *Tambahkan ke layar utama*). On iPhone: Safari → Bagikan → *Tambahkan ke Layar Utama*. Location only works over HTTPS.
-- **Web app limits:** the driver's position only updates while Freejek is open on screen (it keeps the screen on), so it freezes while the driver uses Google Maps. New orders show only while the app is open.
-- **Backups and rate limits** are set by a migration. The database is backed up daily at 02:00 WIB, and the last 7 backups stay in the `pb_data` volume (admin UI → Settings → Backups). Requests are rate-limited per visitor IP, which PocketBase takes from Cloudflare's `CF-Connecting-IP` header, so never expose port 8090 directly: anyone could fake that header.
-
-## Before launch
-
-- Real road routing (OSRM/Valhalla) instead of straight line x 1.3.
-- Phone number verification (OTP), driver document upload and an admin review flow.
-- Off-site backups: PocketBase can store them in S3 or Cloudflare R2.
-- Android build, background location and push notifications.
-- A service worker, for the browser's install prompt and push alerts for new orders.
-- Safety: SOS, trip sharing, ratings or reports.
-- Terms of service and a privacy policy under UU PDP (Law 27/2022).
+- **Install:** riders and drivers open the address in Chrome and tap ⋮ → *Instal aplikasi*. On iPhone: Safari → Bagikan → *Tambahkan ke Layar Utama*. Location needs HTTPS.
+- **Web app limits:** the driver's position updates only while Freejek is open (it keeps the screen on). A driver who switches to another app gets offers as push notifications for 2 minutes, then none until they come back, and riders see their position freeze while they navigate in Google Maps. The Android build fixes this (see roadmap).
+- **Backups and rate limits** are set by a migration: the database is backed up daily at 02:00 WIB and the last 7 backups stay in the data volume (admin UI → Settings → Backups). Requests are rate-limited per visitor IP, which PocketBase takes from Cloudflare's `CF-Connecting-IP` header, so never expose port 8090 directly: anyone could fake that header.
 
 ## Needs a human
 
 These involve signing, paying, registering or speaking for Freejek:
 
-1. Register the Yayasan and get legal advice on PSE registration (Komdigi), Permenhub 12/2019 and Perpres 27/2026.
-2. Renew `freejek.org` before 6 Dec 2027: it is registered at Rumahweb with auto-renew off, and its DNS is at Cloudflare. Or transfer it to Cloudflare, which charges cost price. Later: bank account, Android developer verification (US$25; organisations need a D-U-N-S number) and an Apple developer account.
+1. Register the Yayasan and get legal advice on PSE registration (Komdigi), Permenhub 12/2019, Perpres 27/2026, the tariff, and the `/syarat` and `/privasi` drafts.
+2. Renew `freejek.org` before 6 Dec 2027: it is registered at Rumahweb with auto-renew off, and its DNS is at Cloudflare. Or transfer it to Cloudflare, which charges cost price. Later: bank account and QRIS for donations, Android developer verification (US$25; organisations need a D-U-N-S number) and an Apple developer account.
 3. Trademark: [PDKI](https://pdki-indonesia.dgip.go.id) has no mark "freejek" (searched 5 Dec 2026) and no app or company of that name turned up on the web, so file the mark along with the yayasan's other paperwork. `freejek.com` was registered on 5 Nov 2026 by an unknown owner (Hostinger, "Coming soon" page).
-4. Approve outreach to driver communities, donors and grant makers.
+4. A support WhatsApp number and a 24/7 safety contact, and people to staff them.
+5. Approve outreach to driver communities, donors and grant makers.
 
-The old Python/Streamlit prototype was removed in this rewrite; it remains in git history.
+Earlier versions (a Python/Streamlit prototype, then a vanilla TypeScript app with JavaScript server hooks) remain in git history.

@@ -1,24 +1,23 @@
 # Runs Freejek on this machine and puts it online through a Cloudflare tunnel (no open ports):
-#   server/get-pocketbase.sh && npm run build:web   # once: the server binary and dist/
-#   docker compose up -d
-# .env holds TUNNEL_TOKEN (the tunnel's public hostname points at http://pocketbase:8090)
-# and PB_ADMIN_EMAIL / PB_ADMIN_PASSWORD for the dashboard at /_/.
+#   docker compose up -d --build        # also how to deploy a change, after git pull
+# .env holds TUNNEL_TOKEN (the tunnel's public hostname points at http://pocketbase:8090),
+# PB_ADMIN_EMAIL / PB_ADMIN_PASSWORD for the admin UI at /_/, and optionally the FJ_* settings (see README).
 services:
   pocketbase:
-    image: alpine:3
-    # Code is read live from this folder: a new dist/ is served at once, and editing pb_hooks
-    # restarts PocketBase, which also applies new migrations.
-    command: >-
-      sh -c '/pb/pocketbase superuser upsert "$$PB_ADMIN_EMAIL" "$$PB_ADMIN_PASSWORD" --dir=/data &&
-      exec /pb/pocketbase serve --http=0.0.0.0:8090 --dir=/data --publicDir=/dist
-      --hooksDir=/pb/pb_hooks --migrationsDir=/pb/pb_migrations --automigrate=false'
+    build: .
     environment:
       PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:?set PB_ADMIN_EMAIL in .env}
       PB_ADMIN_PASSWORD: ${PB_ADMIN_PASSWORD:?set PB_ADMIN_PASSWORD in .env}
+      # shortcut: the public servers are for light use only; self-host both before launch (docs/roadmap.md).
+      FJ_PHOTON_URL: ${FJ_PHOTON_URL:-https://photon.komoot.io}
+      FJ_VALHALLA_URL: ${FJ_VALHALLA_URL:-https://valhalla1.openstreetmap.de}
+      FJ_DONATION_QRIS: ${FJ_DONATION_QRIS:-}
+      FJ_DONATION_BANK: ${FJ_DONATION_BANK:-}
+      FJ_SUPPORT_WHATSAPP: ${FJ_SUPPORT_WHATSAPP:-}
+      FJ_SUPPORT_HOURS: ${FJ_SUPPORT_HOURS:-}
     volumes:
-      - ./server:/pb:ro
-      - ./dist:/dist:ro
-      - pb_data:/data
+      # v2's own database; the v1 one stays untouched in the old pb_data volume.
+      - data:/data
     restart: unless-stopped
 
   cloudflared:
@@ -29,4 +28,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  pb_data:
+  data:
