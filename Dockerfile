@@ -5,7 +5,8 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build
+# The server runs as a non-root user, so the files must be world-readable whatever the checkout's umask was.
+RUN npm run build && chmod -R a+rX build
 
 FROM golang:1.27-alpine AS server
 WORKDIR /src
