@@ -12,8 +12,15 @@ export type QuoteOption = {
   duration_s: number;
   route: string;
   estimated: boolean;
+  /** What the rider pays: the legal floor, plus surge. */
   fare: number;
+  /** The extra while riders nearby outnumber free drivers; all of it goes to the driver. */
+  surge: number;
+  /** The legal maximum for this trip. */
+  ceiling: number;
   drivers_nearby: number;
+  /** Other riders within 3 km still waiting for a driver of this service. */
+  riders_waiting: number;
   pickup_eta_s: number;
 };
 
@@ -39,6 +46,8 @@ export interface Trip extends RecordModel {
   distance_m: number;
   duration_s: number;
   fare: number;
+  /** The part of fare that came from surge. */
+  surge: number;
   payment: "cash" | "qris";
   pay_with: number;
   offered: number;
@@ -82,6 +91,8 @@ export interface Offer extends RecordModel {
   route: string;
   distance_m: number;
   fare: number;
+  /** The part of fare that came from surge. */
+  surge: number;
   payment: "cash" | "qris";
   pay_with: number;
   rider_rating: number;

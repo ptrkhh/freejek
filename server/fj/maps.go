@@ -184,14 +184,19 @@ type tripReq struct {
 	PayWith        int            `json:"pay_with"`
 	Driver         string         `json:"driver"`  // a favorite driver to ask first
 	Service        string         `json:"service"` // bike or car; empty means bike
+	Fare           int            `json:"fare"`    // the fare the rider was shown; never what they are charged
 }
 
 type priced struct {
 	route
-	Service     string
-	Zone        string
-	Fare        int
-	PickupPoint *core.Record
+	Service       string
+	Zone          string
+	Fare          int // what the rider pays: the floor plus Surge
+	Surge         int // the extra while riders nearby outnumber free drivers; all of it is the driver's
+	Ceiling       int // the legal maximum for this trip
+	Free, Waiting int // free drivers and waiting riders within 3 km of the pickup
+	EtaS          int // when the nearest free driver could arrive
+	PickupPoint   *core.Record
 }
 
 // price checks a ride and computes its fare. Quote and ordering share it, so riders pay what they were shown.
@@ -232,7 +237,12 @@ func (f *fj) price(ctx context.Context, r tripReq) (*priced, error) {
 	if rt.Meters > 50000 {
 		return nil, fail(http.StatusBadRequest, "too_far")
 	}
-	return &priced{route: rt, Service: r.Service, Zone: zone, Fare: fareFor(r.Service, zone, rt.Meters), PickupPoint: point}, nil
+	floor, ceiling := fareFor(r.Service, zone, rt.Meters)
+	free, eta := f.nearby(r.Pickup, r.Service)
+	waiting := f.waitingRiders(r.Pickup, r.Service)
+	extra := int(surge(waiting, free)*float64(ceiling-floor)) / 500 * 500
+	return &priced{route: rt, Service: r.Service, Zone: zone, Fare: floor + extra, Surge: extra, Ceiling: ceiling,
+		Free: free, Waiting: waiting, EtaS: eta, PickupPoint: point}, nil
 }
 
 func nearestPoint(zones []*core.Record, p types.GeoPoint) map[string]any {
@@ -274,10 +284,9 @@ func (f *fj) quote(e *core.RequestEvent) error {
 		if q == nil {
 			continue // e.g. the car route is over the limit while the motorbike one isn't
 		}
-		n, eta := f.nearby(r.Pickup, q.Service)
 		options = append(options, map[string]any{
 			"service": q.Service, "distance_m": q.Meters, "duration_s": q.Seconds, "route": q.Shape, "estimated": q.Estimated,
-			"fare": q.Fare, "drivers_nearby": n, "pickup_eta_s": eta,
+			"fare": q.Fare, "surge": q.Surge, "ceiling": q.Ceiling, "drivers_nearby": q.Free, "riders_waiting": q.Waiting, "pickup_eta_s": q.EtaS,
 		})
 		out["zone"] = q.Zone
 		if q.PickupPoint != nil {
@@ -311,4 +320,15 @@ func (f *fj) nearby(p types.GeoPoint, service string) (n int, etaS int) {
 		return 0, 0
 	}
 	return n, int(best*1.3/6) + 60
+}
+
+// waitingRiders counts riders still waiting for a driver of a service within 3 km of p.
+// shortcut: loads whole trips to count them; use a COUNT query once requested trips nearby number in the hundreds.
+func (f *fj) waitingRiders(p types.GeoPoint, service string) int {
+	trips, err := f.app.FindRecordsByFilter("trips", "status = 'requested' && service = {:service} && geoDistance(pickup.lon, pickup.lat, {:lon}, {:lat}) <= 3",
+		"", 500, 0, dbx.Params{"service": service, "lon": p.Lon, "lat": p.Lat})
+	if err != nil {
+		return 0
+	}
+	return len(trips)
 }

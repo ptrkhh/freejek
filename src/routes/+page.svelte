@@ -249,6 +249,7 @@
           pay_with: order.payment === "cash" ? order.pay_with : 0,
           driver: order.driver,
           service: order.service,
+          fare: quote.options.find((o) => o.service === order.service)?.fare ?? 0,
         }),
       );
     } catch (e) {
@@ -256,7 +257,7 @@
       if (code === "active_trip") return load();
       if (code === "phone_required") return void (askPhone = true);
       toast(message(e));
-      if (["outside_area", "too_close", "too_far", "no_pickup_zone"].includes(code)) getQuote();
+      if (["outside_area", "too_close", "too_far", "no_pickup_zone", "fare_changed"].includes(code)) getQuote();
     } finally {
       ordering = false;
     }

@@ -1,7 +1,7 @@
 import { lang } from "./i18n.svelte";
 
-/** Exact Rupiah, as on a receipt: "Rp 29.500". */
-export const rupiah = (n: number) => "Rp " + Math.round(n).toLocaleString("id-ID");
+/** Exact Rupiah, as on a receipt: "Rp 29.500", with a no-break space so "Rp" never wraps away from its amount. */
+export const rupiah = (n: number) => "Rp\u00a0" + Math.round(n).toLocaleString("id-ID");
 
 export const km = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString(lang.locale === "id" ? "id-ID" : "en-US", { maximumFractionDigits: 1 })} km`);
 

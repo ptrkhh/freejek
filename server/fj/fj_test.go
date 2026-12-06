@@ -28,20 +28,28 @@ import (
 
 func TestFareAndZones(t *testing.T) {
 	for _, c := range []struct {
-		service, zone string
-		meters, want  int
+		service, zone       string
+		meters, want, limit int
 	}{
-		{"bike", "II", 1000, 10500}, // minimum charge, rounded up to Rp 500
-		{"bike", "II", 11564, 29500},
-		{"bike", "I", 10000, 20000},
-		{"bike", "III", 4000, 9500},
-		{"car", "II", 300, 1500},    // the ceiling, Rp 6,000/km, rounded down
-		{"car", "II", 2100, 12500},  // still under the 4 km minimum's Rp 14,000
-		{"car", "II", 3000, 14000},  // the minimum
-		{"car", "II", 10100, 35500}, // Rp 3,500/km, rounded up
+		{"bike", "II", 1000, 10500, 11000}, // minimum charge, rounded up to Rp 500; its ceiling Rp 11,200 rounded down
+		{"bike", "II", 11564, 29500, 32000},
+		{"bike", "I", 10000, 20000, 25000},
+		{"bike", "III", 4000, 9500, 11000},
+		{"car", "II", 300, 1500, 1500},     // the ceiling, Rp 6,000/km, rounded down
+		{"car", "II", 2100, 12500, 12500},  // still under the 4 km minimum's Rp 14,000
+		{"car", "II", 3000, 14000, 18000},  // the minimum
+		{"car", "II", 10100, 35500, 60500}, // Rp 3,500/km, rounded up
 	} {
-		if got := fareFor(c.service, c.zone, c.meters); got != c.want {
-			t.Errorf("fareFor(%s, %s, %d) = %d, want %d", c.service, c.zone, c.meters, got, c.want)
+		if floor, ceiling := fareFor(c.service, c.zone, c.meters); floor != c.want || ceiling != c.limit {
+			t.Errorf("fareFor(%s, %s, %d) = %d, %d, want %d, %d", c.service, c.zone, c.meters, floor, ceiling, c.want, c.limit)
+		}
+	}
+	for _, c := range []struct {
+		waiting, free int
+		want          float64
+	}{{0, 0, 0}, {1, 0, 0.5}, {2, 0, 1}, {9, 0, 1}, {2, 2, 0}, {1, 3, 0}, {3, 1, 2.0 / 3}, {4, 1, 1}, {16, 10, 0.5}} {
+		if got := surge(c.waiting, c.free); got != c.want {
+			t.Errorf("surge(%d waiting, %d free) = %v, want %v", c.waiting, c.free, got, c.want)
 		}
 	}
 	for _, c := range []struct {
@@ -223,7 +231,7 @@ func TestRide(t *testing.T) {
 		t.Fatalf("quote: %v", q.body)
 	} else if bike, car := opts[0].(map[string]any), opts[1].(map[string]any); bike["service"] != "bike" || bike["fare"] != 29500.0 ||
 		bike["drivers_nearby"] != 2.0 || bike["estimated"] != true || car["service"] != "car" || car["drivers_nearby"] != 0.0 ||
-		car["fare"] != float64(fareFor("car", "II", int(car["distance_m"].(float64)))) {
+		car["fare"] != floorOf("car", car["distance_m"]) || bike["surge"] != 0.0 || bike["riders_waiting"] != 0.0 {
 		t.Fatalf("quote options: %v", opts)
 	}
 	s.want(s.post("/api/fj/quote", "", map[string]any{"pickup": A, "dropoff": map[string]float64{"lat": -6.201, "lon": 106.82}}), 400, "too close")
@@ -232,8 +240,9 @@ func TestRide(t *testing.T) {
 	s.want(s.post("/api/fj/trips", nophone, map[string]any{"pickup": A, "dropoff": B}), 400, "ordering without a phone")
 	s.want(s.post("/api/collections/trips/records", rt, map[string]any{"rider": rider.Id, "status": "requested", "pickup": A, "dropoff": B, "fare": 1, "service": "bike", "payment": "cash"}), 403, "direct trip insert")
 
+	s.want(s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 1}), 409, "ordering at a fare never quoted")
 	// Trip 1: both drivers are offered it; exactly one of two racing accepts wins.
-	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 1, "status": "completed", "pickup_address": "Jl. Sudirman", "pay_with": 50000})
+	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 29500, "status": "completed", "pickup_address": "Jl. Sudirman", "pay_with": 50000})
 	s.want(r, 200, "ordering")
 	trip := r.body["id"].(string)
 	if r.body["fare"] != 29500.0 || r.body["status"] != "requested" || r.body["driver"] != "" {
@@ -432,7 +441,7 @@ func TestCar(t *testing.T) {
 	s.want(s.post("/api/fj/trips", rt, map[string]any{"pickup": bandung, "dropoff": bandung2, "service": "car"}), 400, "a car outside Jabodetabek")
 	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "service": "car"})
 	s.want(r, 200, "ordering a car")
-	if r.body["service"] != "car" || r.body["fare"] != float64(fareFor("car", "II", int(r.body["distance_m"].(float64)))) {
+	if r.body["service"] != "car" || r.body["fare"] != floorOf("car", r.body["distance_m"]) {
 		t.Fatalf("car trip: %v", r.body)
 	}
 	if s.pending(ids["car"], 3*time.Second) == "" {
@@ -444,6 +453,53 @@ func TestCar(t *testing.T) {
 	s.want(s.post("/api/fj/trips/"+r.body["id"].(string)+"/cancel", rt, nil), 200, "rider cancel") // ends the search before the app closes
 	if s.pending(ids["car"], 100*time.Millisecond) != "" {
 		t.Fatal("offers outlived the cancelled trip")
+	}
+}
+
+// floorOf is the Jabodetabek floor fare for a distance from a JSON reply.
+func floorOf(service string, meters any) float64 {
+	floor, _ := fareFor(service, "II", int(meters.(float64)))
+	return float64(floor)
+}
+
+// Riders waiting with no driver free raise the next fare toward the legal ceiling, for that vehicle only, and
+// ordering never charges more than the rider was shown.
+func TestSurge(t *testing.T) {
+	s := serve(t, Config{Wave: time.Second, SearchTimeout: 30 * time.Second})
+	trips := map[string]string{} // trip id -> its rider's token
+	for i := range 2 {
+		_, tok := s.user("Waiting "+string(rune('A'+i)), "+62812000000"+string(rune('0'+i)))
+		// A fare above any quote: the rider accepts whatever it is now, and the server charges its own.
+		r := s.post("/api/fj/trips", tok, map[string]any{"pickup": A, "dropoff": B, "fare": 99999})
+		s.want(r, 200, "a rider waiting")
+		if i == 0 && r.body["fare"] != floorOf("bike", r.body["distance_m"]) {
+			t.Fatalf("the first rider, with nobody else waiting, should pay the floor: %v", r.body["fare"])
+		}
+		trips[r.body["id"].(string)] = tok
+	}
+	q := s.post("/api/fj/quote", "", map[string]any{"pickup": A, "dropoff": B})
+	s.want(q, 200, "quote")
+	bike, car := q.body["options"].([]any)[0].(map[string]any), q.body["options"].([]any)[1].(map[string]any)
+	floor, ceiling := fareFor("bike", "II", int(bike["distance_m"].(float64)))
+	if bike["riders_waiting"] != 2.0 || bike["fare"] != float64(ceiling) || bike["surge"] != float64(ceiling-floor) ||
+		bike["ceiling"] != float64(ceiling) || car["surge"] != 0.0 || car["riders_waiting"] != 0.0 {
+		t.Fatalf("two riders waiting and no driver free should take motorbikes, not cars, to the ceiling: %v", q.body["options"])
+	}
+	_, rt := s.user("Rina", "+6281234567890")
+	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": floor})
+	s.want(r, 409, "ordering after the fare rose")
+	if r.body["code"] != "fare_changed" || r.body["data"].(map[string]any)["fare"] != float64(ceiling) {
+		t.Fatalf("fare change: %v", r.body)
+	}
+	s.want(s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B}), 409, "an app that showed the floor")
+	r = s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": ceiling})
+	s.want(r, 200, "ordering at the fare shown")
+	if r.body["fare"] != float64(ceiling) || r.body["surge"] != float64(ceiling-floor) {
+		t.Fatalf("surged trip: %v", r.body)
+	}
+	trips[r.body["id"].(string)] = rt
+	for id, tok := range trips { // ends the searches before the app closes
+		s.want(s.post("/api/fj/trips/"+id+"/cancel", tok, nil), 200, "rider cancel")
 	}
 }
 

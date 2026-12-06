@@ -183,7 +183,7 @@ func (f *fj) offer(trip *core.Record, km float64, only string) []string {
 			o.Set("expires_at", types.NowDateTime().Add(f.cfg.Wave))
 			o.Set("pickup_m", int(haversine(d.GetGeoPoint("location"), pickup)))
 			o.Set("favorite", only != "")
-			for _, k := range []string{"service", "pickup", "pickup_address", "pickup_note", "dropoff", "dropoff_address", "route", "distance_m", "fare", "payment", "pay_with"} {
+			for _, k := range []string{"service", "pickup", "pickup_address", "pickup_note", "dropoff", "dropoff_address", "route", "distance_m", "fare", "surge", "payment", "pay_with"} {
 				o.Set(k, t.Get(k))
 			}
 			if rider != nil {

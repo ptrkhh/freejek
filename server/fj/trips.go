@@ -36,6 +36,17 @@ func (f *fj) createTrip(e *core.RequestEvent) error {
 	if err != nil {
 		return reply(e, err)
 	}
+	// Never more than the rider was shown (older apps send nothing and show the floor): if the area got busier or the
+	// route changed since the quote, the app shows the new fare before anyone pays it. Once ordered, the fare stays.
+	shown := r.Fare
+	if shown == 0 {
+		shown = q.Fare - q.Surge
+	}
+	if q.Fare > shown {
+		p := fail(http.StatusConflict, "fare_changed")
+		p.data = map[string]any{"fare": q.Fare}
+		return reply(e, p)
+	}
 	if r.PayWith != 0 && (r.Payment != "cash" || r.PayWith < q.Fare || r.PayWith > 1000000) {
 		return reply(e, fail(http.StatusBadRequest, "bad_pay_with"))
 	}
@@ -58,7 +69,7 @@ func (f *fj) createTrip(e *core.RequestEvent) error {
 			"rider": me.Id, "preferred_driver": r.Driver, "service": q.Service, "status": "requested",
 			"pickup": r.Pickup, "pickup_address": cut(r.PickupAddress, 200), "pickup_note": cut(r.PickupNote, 140),
 			"dropoff": r.Dropoff, "dropoff_address": cut(r.DropoffAddress, 200),
-			"route": q.Shape, "distance_m": q.Meters, "duration_s": q.Seconds, "fare": q.Fare, "zone": q.Zone,
+			"route": q.Shape, "distance_m": q.Meters, "duration_s": q.Seconds, "fare": q.Fare, "surge": q.Surge, "zone": q.Zone,
 			"payment": r.Payment, "pay_with": r.PayWith, "share_token": security.RandomString(24),
 		})
 		return tx.Save(trip)

@@ -7,23 +7,25 @@ import (
 	"github.com/pocketbase/pocketbase/tools/types"
 )
 
-// tariff is a fare rule: a minimum charge that covers the first MinKm, then a price per km. MaxPerKm, when set, is
-// the legal ceiling per km, which short trips must stay under.
+// tariff is a fare rule from the legal bounds: a minimum charge that covers the first MinKm, then a price per km.
+// Min and PerKm are the lower bounds, which Freejek normally charges; MaxMin and MaxPerKm the upper bounds, which a
+// fare never exceeds. The law sets cars no minimum charge (MaxMin 0), so every km of a car trip counts at most MaxPerKm.
 type tariff struct {
 	Min      int `json:"min"`
 	MinKm    int `json:"min_km"`
 	PerKm    int `json:"per_km"`
-	MaxPerKm int `json:"max_per_km,omitempty"`
+	MaxMin   int `json:"max_min,omitempty"`
+	MaxPerKm int `json:"max_per_km"`
 }
 
-// Lower bounds per service and zone. Freejek charges the lowest legal fare, and the driver keeps all of it.
+// Freejek charges the lower bounds, and the driver keeps all of it; only a shortage of drivers raises a fare (surge).
 var tariffs = map[string]map[string]tariff{
-	// Kepmenhub KP 667/2022, rounded up to Rp 500.
+	// Kepmenhub KP 667/2022, Lampiran II.
 	// shortcut: re-check against the current Kepmenhub before launch; a 2026 revision was announced but not yet published.
 	"bike": {
-		"I":   {Min: 8000, MinKm: 4, PerKm: 2000},  // Sumatra, Java outside Jabodetabek, Bali
-		"II":  {Min: 10200, MinKm: 4, PerKm: 2550}, // Jabodetabek
-		"III": {Min: 9200, MinKm: 4, PerKm: 2300},  // Kalimantan, Sulawesi, Nusa Tenggara, Maluku, Papua
+		"I":   {Min: 8000, MinKm: 4, PerKm: 2000, MaxMin: 10000, MaxPerKm: 2500},  // Sumatra, Java outside Jabodetabek, Bali
+		"II":  {Min: 10200, MinKm: 4, PerKm: 2550, MaxMin: 11200, MaxPerKm: 2800}, // Jabodetabek
+		"III": {Min: 9200, MinKm: 4, PerKm: 2300, MaxMin: 11000, MaxPerKm: 2750},  // Kalimantan, Sulawesi, Nusa Tenggara, Maluku, Papua
 	},
 	// Taksi online: the Kemenhub bounds for Wilayah I (Sumatra, Java, Bali), Rp 3,500-6,000 per km, unchanged since 2017;
 	// the Minister sets them for areas across provinces, such as Jabodetabek (PM 118/2018). They set no minimum fare, so
@@ -47,21 +49,26 @@ func zoneOf(p types.GeoPoint) string {
 	return "I"
 }
 
-// fareFor prices a trip of the given road distance, rounded up to Rp 500 so cash is easy.
-// Rounding up stays inside the legal band: each upper bound is well over Rp 500 above its lower bound.
-// The ceiling is rounded down instead, so a capped short trip stays legal too (trips are at least 300 m).
-func fareFor(service, zone string, meters int) int {
+// fareFor prices a trip of the given road distance: floor at the lower bounds, rounded up to Rp 500 so cash is easy,
+// and ceiling at the upper bounds, rounded down so it stays legal. Rounding up stays inside the legal band: each upper
+// bound is well over Rp 500 above its lower bound, except on short car trips, which cost the ceiling.
+// Integer rupiah per 1,000 m, so no float rounding can push a fare past a bound.
+func fareFor(service, zone string, meters int) (floor, ceiling int) {
 	t := tariffs[service][zone]
-	km := float64(meters) / 1000
-	fare := float64(t.Min)
-	if km > float64(t.MinKm) {
-		fare += (km - float64(t.MinKm)) * float64(t.PerKm)
+	over := max(0, meters-t.MinKm*1000) // meters past those the minimum charge covers
+	top := meters * t.MaxPerKm
+	if t.MaxMin > 0 {
+		top = t.MaxMin*1000 + over*t.MaxPerKm
 	}
-	rounded := int(math.Ceil(fare/500)) * 500
-	if t.MaxPerKm > 0 {
-		rounded = min(rounded, int(km*float64(t.MaxPerKm))/500*500)
-	}
-	return rounded
+	ceiling = top / 500000 * 500
+	return min((t.Min*1000+over*t.PerKm+499999)/500000*500, ceiling), ceiling
+}
+
+// surge is how far a fare rises from its floor toward its ceiling, 0 to 1, when riders waiting for a driver within
+// 3 km of the pickup outnumber the free drivers there: the shortfall over free drivers plus two. One rider waiting
+// with no driver free goes halfway; waiting riders at twice the free drivers plus two reach the ceiling.
+func surge(waiting, free int) float64 {
+	return min(1, max(0, float64(waiting-free)/float64(free+2)))
 }
 
 func inIndonesia(p types.GeoPoint) bool {

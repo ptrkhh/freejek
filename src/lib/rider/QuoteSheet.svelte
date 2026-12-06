@@ -90,6 +90,7 @@
           <span class="grow">
             <strong>{t(label[o.service])}</strong>
             <span class="muted small num">{km(o.distance_m)}{o.estimated ? "*" : ""} · ± {minutes(o.duration_s)}</span>
+            {#if o.surge}<span class="small surge">{t("Ramai: +{1} untuk driver", rupiah(o.surge))}</span>{/if}
           </span>
           <strong class="num price">{rupiah(o.fare)}</strong>
         </button>
@@ -152,10 +153,18 @@
 </div>
 
 <Dialog bind:open={why} title={t("Kenapa ongkosnya segini?")}>
-  {#if tariff?.max_per_km}
+  {#if option?.service === "car" && tariff}
     <p>{t("Kementerian Perhubungan membolehkan taksi online memungut {1} sampai {2} per km di wilayah ini. Freejek memakai yang terendah, {1} per km. Perjalanan di bawah {3} km dikenai minimal {4}, tapi tidak pernah lebih dari {2} per km. Dibulatkan ke Rp 500.", rupiah(tariff.per_km), rupiah(tariff.max_per_km), tariff.min_km, rupiah(tariff.min))}</p>
   {:else if quote && tariff}
-    <p>{t("Ini tarif terendah yang diizinkan Kementerian Perhubungan untuk zona {1}: {2} untuk 4 km pertama, lalu {3} per km, dibulatkan ke atas ke Rp 500.", quote.zone, rupiah(tariff.min), rupiah(tariff.per_km))}</p>
+    <p>{t("Kementerian Perhubungan membolehkan ojek online memungut {1} sampai {2} untuk 4 km pertama di wilayah ini, lalu {3} sampai {4} per km. Freejek memakai yang terendah, dibulatkan ke atas ke Rp 500.", rupiah(tariff.min), rupiah(tariff.max_min ?? tariff.min), rupiah(tariff.per_km), rupiah(tariff.max_per_km))}</p>
+  {/if}
+  {#if option?.surge}
+    <p>
+      {option.drivers_nearby
+        ? t("Sekarang sedang ramai: {1} penumpang menunggu driver dalam 3 km dari titik jemputmu, dan hanya {2} driver yang kosong.", option.riders_waiting, option.drivers_nearby)
+        : t("Sekarang sedang ramai: {1} penumpang menunggu driver dalam 3 km dari titik jemputmu, dan belum ada driver yang kosong.", option.riders_waiting)}
+      {t("Supaya lebih banyak driver datang, ongkosnya naik {1}, dan seluruh kenaikan itu untuk driver. Batas atas resmi untuk perjalanan ini {2}. Setelah kamu memesan, ongkosnya tidak berubah lagi.", rupiah(option.surge), rupiah(option.ceiling))}
+    </p>
   {/if}
   <p>{t("Freejek tidak mengambil potongan sama sekali. Kamu bayar langsung ke driver, dan driver menerima seluruhnya.")}</p>
   <p>{t("Biaya server Freejek ditanggung donasi, bukan oleh driver atau penumpang.")} <a href="/tentang">{t("Baca selengkapnya")}</a></p>
@@ -243,6 +252,9 @@
   }
   .price {
     font-size: 1.3rem;
+  }
+  .surge {
+    font-weight: 700;
   }
   .why {
     padding: 4px 0;

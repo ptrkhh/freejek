@@ -11,6 +11,7 @@ const messages: Record<string, string> = {
   too_close: "Tujuan terlalu dekat, kurang dari 300 m.",
   too_far: "Tujuan terlalu jauh. Maksimal 50 km.",
   no_pickup_zone: "Driver tidak boleh menjemput di sini.",
+  fare_changed: "Ongkosnya baru saja berubah. Cek ongkos barunya, lalu pesan lagi.",
   phone_required: "Tambahkan nomor WhatsApp di akunmu dulu.",
   bad_service: "Pilih Motor atau Mobil dulu.",
   service_not_here: "Mobil baru tersedia di Jabodetabek.",

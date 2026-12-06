@@ -32,7 +32,8 @@
 
   <details>
     <summary>{t("Bagaimana ongkos dihitung?")}</summary>
-    <p>{t("Dari jarak perjalanan, memakai tarif batas bawah resmi Kementerian Perhubungan untuk wilayahmu: ongkos minimum untuk 4 km pertama, lalu tarif per km. Motor mengikuti KP 667/2022. Mobil mengikuti tarif taksi online, dan perjalanan pendek naik mobil tidak pernah melebihi batas atas per km. Mobil baru tersedia di Jabodetabek. Dibulatkan ke Rp 500. Tidak ada tarif naik saat ramai dan tidak ada biaya jasa aplikasi.")}</p>
+    <p>{t("Dari jarak perjalanan, memakai tarif batas bawah resmi Kementerian Perhubungan untuk wilayahmu: ongkos minimum untuk 4 km pertama, lalu tarif per km. Motor mengikuti KP 667/2022. Mobil mengikuti tarif taksi online, dan perjalanan pendek naik mobil tidak pernah melebihi batas atas per km. Mobil baru tersedia di Jabodetabek. Dibulatkan ke Rp 500. Tidak ada biaya jasa aplikasi.")}</p>
+    <p>{t("Saat penumpang yang menunggu dalam 3 km dari titik jemput lebih banyak dari driver yang kosong, misalnya waktu hujan, ongkos naik bertahap ke arah batas atas resmi, supaya lebih banyak driver datang. Seluruh kenaikan itu untuk driver. Kenaikannya selalu tertulis sebelum kamu memesan, dan setelah memesan, ongkosnya tidak berubah lagi.")}</p>
     {#each Object.entries(tariffs) as [service, zones] (service)}
       <table>
         <caption>{t(label[service as Service] ?? service)}</caption>
@@ -40,7 +41,8 @@
         <tbody>
           {#each ZONES as [z, where] (z)}
             {#if zones[z]}
-              <tr><td>{t(where)}</td><td class="num">{rupiah(zones[z].min)}</td><td class="num">{rupiah(zones[z].per_km)}</td></tr>
+              {@const r = zones[z]}
+              <tr><td>{t(where)}</td><td class="num">{rupiah(r.min)} – {rupiah(r.max_min || r.max_per_km * r.min_km)}</td><td class="num">{rupiah(r.per_km)} – {rupiah(r.max_per_km)}</td></tr>
             {/if}
           {/each}
         </tbody>

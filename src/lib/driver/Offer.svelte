@@ -61,6 +61,7 @@
     <span class="grow"></span>
     <span class="pay"><Icon name={offer.payment === "cash" ? "cash" : "qr"} size={18} />{offer.payment === "cash" ? t("Tunai") : t("QRIS")}</span>
   </div>
+  {#if offer.surge}<p class="small">{t("Termasuk {1} tambahan karena sedang ramai.", rupiah(offer.surge))}</p>{/if}
   {#if offer.payment === "cash" && offer.pay_with > offer.fare}
     <p class="small change">{t("Penumpang bayar {1}. Siapkan kembalian {2}.", rupiah(offer.pay_with), rupiah(offer.pay_with - offer.fare))}</p>
   {/if}

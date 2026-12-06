@@ -32,7 +32,7 @@ Freejek does motorbike and car rides in one city first, with as little to run an
 ## Never
 
 - **Commission, subscriptions or driver fees.** The driver keeps the whole fare.
-- **Surge pricing.** Fares follow one published rule and never change with demand.
+- **Surge that pays the platform, passes the legal maximum, or changes a fare after ordering.** Only a shortage of drivers raises a fare, by one published rule, and all of the extra goes to the driver.
 - **Penalties for declining, acceptance rates, or hidden dispatch rules.** Offers go to the nearest drivers, favourites first, and drivers may say no.
 - **Ads, selling data, or promos paid by someone's cut.**
 - **Pop-up donation asks, or asking drivers.**
