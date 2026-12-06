@@ -429,3 +429,19 @@ func (f *fj) count(e *core.RequestEvent) error {
 	}
 	return e.NoContent(http.StatusNoContent)
 }
+
+// A crash in someone's browser, logged with its stack (admin UI → Logs) so it can be found and fixed.
+func (f *fj) clientError(e *core.RequestEvent) error {
+	var b struct {
+		Message string `json:"message"`
+		Stack   string `json:"stack"`
+		Path    string `json:"path"`
+		Version string `json:"version"`
+	}
+	if err := e.BindBody(&b); err != nil || b.Message == "" {
+		return reply(e, fail(http.StatusBadRequest, "bad_request"))
+	}
+	f.app.Logger().Warn("client error", "message", cut(b.Message, 500), "stack", cut(b.Stack, 4000),
+		"path", cut(b.Path, 200), "version", cut(b.Version, 40), "userAgent", cut(e.Request.UserAgent(), 300))
+	return e.NoContent(http.StatusNoContent)
+}

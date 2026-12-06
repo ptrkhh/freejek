@@ -484,6 +484,8 @@ func TestCountsAndConfig(t *testing.T) {
 		s.want(s.post("/api/fj/count", "", map[string]string{"name": "shown"}), 204, "count")
 	}
 	s.want(s.post("/api/fj/count", "", map[string]string{"name": "../etc"}), 400, "unknown counter")
+	s.want(s.post("/api/fj/error", "", map[string]string{"message": "x is undefined", "stack": "at y", "path": "/"}), 204, "client error")
+	s.want(s.post("/api/fj/error", "", map[string]string{"message": strings.Repeat("x", 20<<10)}), 413, "oversized client error")
 	c, err := s.app.FindFirstRecordByFilter("counters", "name = 'shown'")
 	if err != nil || c.GetInt("count") != 2 {
 		t.Fatalf("counter: %v %v", c, err)

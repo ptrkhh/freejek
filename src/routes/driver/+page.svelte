@@ -41,7 +41,6 @@
   const stops: (() => void)[] = [];
 
   onMount(() => {
-    localStorage.setItem("mode", "driver");
     start();
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
@@ -64,6 +63,8 @@
       .getFirstListItem(pb.filter("user = {:me}", { me: session.user.id }))
       .catch(() => null);
     if (!driver) return void (view = "none");
+    // Only real drivers land here when they open the app, not a rider or guest who peeked at this screen.
+    localStorage.setItem("mode", "driver");
     if (driver.status !== "approved") return void (view = "review");
     view = "work";
     me = await position(8000);

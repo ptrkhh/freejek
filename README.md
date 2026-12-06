@@ -110,6 +110,7 @@ docker compose up -d --build    # builds the app and server, then runs them with
 - **Install:** riders and drivers open the address in Chrome and tap ⋮ → *Instal aplikasi*. On iPhone: Safari → Bagikan → *Tambahkan ke Layar Utama*. Location needs HTTPS.
 - **Web app limits:** the driver's position updates only while Freejek is open (it keeps the screen on). A driver who switches to another app gets offers as push notifications for 2 minutes, then none until they come back, and riders see their position freeze while they navigate in Google Maps. The Android build fixes this (see roadmap).
 - **Backups and rate limits** are set by a migration: the database is backed up daily at 02:00 WIB and the last 7 backups stay in the data volume (admin UI → Settings → Backups). Requests are rate-limited per visitor IP, which PocketBase takes from Cloudflare's `CF-Connecting-IP` header, so never expose port 8090 directly: anyone could fake that header.
+- **Crashes** in riders' and drivers' browsers are sent to `POST /api/fj/error` and logged as `client error` with their stack (admin UI → Logs); the app shows a reload button instead of a bare "500".
 
 ## Needs a human
 

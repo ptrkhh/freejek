@@ -20,7 +20,7 @@
     <li>{t("Lokasi driver: dikirim kira-kira setiap 15 detik selama online, supaya bisa ditawari order terdekat dan diikuti penumpang saat menjemput.")}</li>
     <li>{t("Data driver: foto wajah, merek, model, warna, dan nomor polisi kendaraan, SIM, STNK, QRIS bila diunggah, serta KTP dan swafoto. KTP dan swafoto dihapus begitu pendaftaran disetujui.")}</li>
     <li>{t("Laporan yang kamu kirim, termasuk lokasi saat menekan tombol Darurat.")}</li>
-    <li>{t("Catatan teknis server, seperti alamat IP dan waktu akses, untuk keamanan. Disimpan beberapa hari.")}</li>
+    <li>{t("Catatan teknis server, seperti alamat IP, waktu akses, dan laporan error dari aplikasi, untuk keamanan dan memperbaiki masalah. Disimpan beberapa hari.")}</li>
   </ul>
 
   <h2>{t("Siapa melihat apa")}</h2>
