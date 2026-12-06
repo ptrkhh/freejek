@@ -12,6 +12,9 @@ routerUse((e) => {
       "child-src 'self' blob:",
       "frame-ancestors 'none'",
     ].join("; "));
+    // Without it, browsers guess a cache lifetime from the file's age and keep an old index.html after a deploy; rechecking costs a 304.
+    // shortcut: hashed /assets/ files could be cached forever, but a request during a rebuild gets index.html back, which Cloudflare would then keep.
+    e.response.header().set("Cache-Control", "no-cache");
   }
   return e.next();
 });

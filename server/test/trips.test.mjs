@@ -150,7 +150,9 @@ test("logins are rate limited per client IP, taken from Cloudflare's header", as
   assert.equal(await login("10.9.9.8"), 200);
 });
 
-test("the web app gets a CSP; the API doesn't", async () => {
-  assert.match((await fetch(base + "/")).headers.get("content-security-policy") ?? "", /^default-src 'self';.*frame-ancestors 'none'$/);
+test("the web app gets a CSP and is rechecked on every load; the API doesn't get the CSP", async () => {
+  const web = (await fetch(base + "/")).headers;
+  assert.match(web.get("content-security-policy") ?? "", /^default-src 'self';.*frame-ancestors 'none'$/);
+  assert.equal(web.get("cache-control"), "no-cache");
   assert.equal((await fetch(base + "/api/health")).headers.get("content-security-policy"), null);
 });
