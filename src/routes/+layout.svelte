@@ -1,0 +1,39 @@
+<script lang="ts">
+  import "../app.css";
+  import { beforeNavigate } from "$app/navigation";
+  import { updated } from "$app/state";
+  import Toasts from "#lib/Toasts.svelte";
+  import { boot } from "#lib/session.svelte.ts";
+  import { lang, t } from "#lib/i18n.svelte.ts";
+
+  let { children } = $props();
+  let online = $state(navigator.onLine);
+  boot();
+  // After a deploy, the next navigation loads the new version instead of mixing old and new code.
+  beforeNavigate(({ willUnload, to }) => {
+    if (updated.current && !willUnload && to?.url) location.href = to.url.href;
+  });
+  $effect(() => {
+    document.documentElement.lang = lang.locale;
+  });
+</script>
+
+<svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
+{#if !online}<p class="offline" role="alert">{t("Kamu sedang offline. Kami coba sambungkan lagi…")}</p>{/if}
+{@render children()}
+<Toasts />
+
+<style>
+  .offline {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 90;
+    padding: calc(6px + var(--safe-top)) 16px 6px;
+    background: var(--ink);
+    color: var(--bg);
+    text-align: center;
+    font-size: 0.9rem;
+  }
+</style>

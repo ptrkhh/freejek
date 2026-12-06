@@ -5,3 +5,5 @@ server/pb_data/
 .env
 .env.*
 .DS_Store
+.svelte-kit/
+build/

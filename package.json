@@ -1,26 +1,33 @@
 {
   "name": "freejek",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "build:web": "VITE_PB_URL=/ npm run build",
+    "dev": "vite dev",
+    "build": "vite build",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "tauri": "tauri",
     "server": "cd server && go run . serve --publicDir=../build",
     "test": "cd server && go test ./..."
   },
   "dependencies": {
-    "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",
     "maplibre-gl": "^6.21.0",
     "pocketbase": "^0.29.0"
   },
   "devDependencies": {
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tauri-apps/cli": "^2",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
     "typescript": "~6.0.3",
-    "vite": "^8.0.16"
+    "vite": "^8.4.1"
+  },
+  "imports": {
+    "#lib/*": "./src/lib/*"
   }
 }

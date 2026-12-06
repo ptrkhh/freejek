@@ -1,0 +1,87 @@
+import type { RecordModel } from "pocketbase";
+import type { Point } from "./Map.svelte";
+
+export type Place = { name: string; address: string; lat: number; lon: number };
+
+export type Quote = {
+  distance_m: number;
+  duration_s: number;
+  route: string;
+  estimated: boolean;
+  zone: string;
+  fare: number;
+  drivers_nearby: number;
+  pickup_eta_s: number;
+  pickup_point: { name: string; note: string } | null;
+};
+
+export type TripStatus = "requested" | "accepted" | "arrived" | "ongoing" | "completed" | "cancelled" | "expired";
+
+export interface Trip extends RecordModel {
+  rider: string;
+  driver: string;
+  status: TripStatus;
+  pickup: Point;
+  pickup_address: string;
+  pickup_note: string;
+  dropoff: Point;
+  dropoff_address: string;
+  route: string;
+  distance_m: number;
+  duration_s: number;
+  fare: number;
+  payment: "cash" | "qris";
+  pay_with: number;
+  offered: number;
+  share_token: string;
+  driver_location: Point;
+  driver_location_at: string;
+  zone: string;
+  accepted_at: string;
+  arrived_at: string;
+  started_at: string;
+  completed_at: string;
+  cancelled_at: string;
+  cancelled_by: "" | "rider" | "driver" | "system";
+  cancel_reason: string;
+  rider_name: string;
+  rider_phone: string;
+  rider_rating: number;
+  rider_rating_count: number;
+  driver_name: string;
+  driver_phone: string;
+  driver_photo: string;
+  driver_rating: number;
+  driver_rating_count: number;
+  driver_trips: number;
+  vehicle: string;
+  plate: string;
+  driver_qris: string;
+}
+
+export interface Offer extends RecordModel {
+  trip: string;
+  status: "pending" | "accepted" | "declined" | "expired" | "withdrawn";
+  expires_at: string;
+  pickup_m: number;
+  favorite: boolean;
+  pickup: Point;
+  pickup_address: string;
+  pickup_note: string;
+  dropoff: Point;
+  dropoff_address: string;
+  route: string;
+  distance_m: number;
+  fare: number;
+  payment: "cash" | "qris";
+  pay_with: number;
+  rider_rating: number;
+  rider_rating_count: number;
+}
+
+export const live = (s: TripStatus) => s === "accepted" || s === "arrived" || s === "ongoing";
+export const active = (s: TripStatus) => s === "requested" || live(s);
+export const activeFilter = "(status = 'requested' || status = 'accepted' || status = 'arrived' || status = 'ongoing')";
+
+/** A GeoPoint field that was never set comes back as 0,0. */
+export const located = (p: Point | null | undefined): Point | null => (p && (p.lat || p.lon) ? p : null);

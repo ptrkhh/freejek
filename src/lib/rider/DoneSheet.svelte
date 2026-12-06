@@ -1,0 +1,158 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import Icon from "../Icon.svelte";
+  import Dialog from "../Dialog.svelte";
+  import Rating from "../Rating.svelte";
+  import { fileUrl, pb } from "../pb";
+  import { session } from "../session.svelte";
+  import { t } from "../i18n.svelte";
+  import { dateTime, firstName, km, rupiah } from "../fmt";
+  import { asked, count, mayAsk, never, snooze } from "../donate";
+  import type { Trip } from "../types";
+
+  let { trip, rated = false, onclose, onretry }: { trip: Trip; rated?: boolean; onclose: () => void; onretry: () => void } = $props();
+  let why = $state(false);
+  let qris = $state(false);
+  let ask = $state<{ trips: number; total: number } | null>(null);
+  const name = $derived(firstName(trip.driver_name));
+
+  // The monthly donation ask (T1): on a receipt, never before or during a ride, only once donations can be received.
+  onMount(async () => {
+    if (trip.status !== "completed" || !session.config?.donation || !session.user) return;
+    const start = new Date();
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+    const month = await pb
+      .collection("trips")
+      .getFullList({ filter: pb.filter("rider = {:me} && status = 'completed' && completed_at >= {:start}", { me: session.user.id, start }), fields: "fare" })
+      .catch(() => []);
+    if (mayAsk(month.length)) {
+      ask = { trips: month.length, total: month.reduce((s, x) => s + x.fare, 0) };
+      asked();
+    }
+  });
+</script>
+
+{#if trip.status === "completed"}
+  <div class="stack">
+    <div class="head">
+      <span class="tick" aria-hidden="true"><Icon name="check" size={30} /></span>
+      <h2>{t("Sampai di tujuan")}</h2>
+      <p class="small muted">{dateTime(trip.completed_at)} · {km(trip.distance_m)}</p>
+    </div>
+
+    <div class="card receipt">
+      <p class="row"><span class="grow">{t("Kamu bayar")}</span><strong class="num">{rupiah(trip.fare)}</strong></p>
+      <p class="row"><span class="grow">{t("{1} terima", name)}</span><strong class="num">{rupiah(trip.fare)}</strong></p>
+      {#if trip.payment === "cash" && trip.pay_with > trip.fare}
+        <p class="row small muted"><span class="grow">{t("Kembalian dari {1}", rupiah(trip.pay_with))}</span><span class="num">{rupiah(trip.pay_with - trip.fare)}</span></p>
+      {/if}
+      <button class="why" onclick={() => (why = true)}>{t("Kenapa jumlahnya sama?")}</button>
+    </div>
+
+    {#if trip.payment === "qris" && trip.driver_qris}
+      <button class="btn block" onclick={() => (qris = true)}><Icon name="qr" />{t("Tampilkan QRIS {1}", name)}</button>
+    {/if}
+
+    {#if !rated}<Rating {trip} mode="rider" />{/if}
+
+    {#if ask}
+      <aside class="card ask stack">
+        <p>
+          <strong>{t("Bulan ini kamu {1} kali naik Freejek, dan {2} sampai utuh ke driver.", ask.trips, rupiah(ask.total))}</strong>
+        </p>
+        <p class="small">{t("Karena Freejek tidak memotong ongkos, server dan pengembangannya dibiayai donasi. Kalau Freejek berguna untukmu, bantu kami bertahan bulan ini.")}</p>
+        <a class="btn primary block" href="/donasi" onclick={() => count("tapped")}><Icon name="heart" />{t("Dukung Freejek")}</a>
+        <div class="row">
+          <button class="btn small grow" onclick={() => ((ask = null), snooze())}>{t("Nanti saja")}</button>
+          <button class="btn small ghost grow" onclick={() => ((ask = null), never())}>{t("Jangan tampilkan lagi")}</button>
+        </div>
+      </aside>
+    {/if}
+
+    <button class="btn block" onclick={onclose}>{t("Selesai")}</button>
+  </div>
+{:else}
+  <div class="stack">
+    <div class="head">
+      <span class="tick off" aria-hidden="true"><Icon name="x" size={30} /></span>
+      {#if trip.status === "expired"}
+        <h2>{t("Belum ada driver yang menerima")}</h2>
+        <p class="muted">{t("Driver di sekitarmu sedang sibuk atau belum banyak yang online. Coba lagi sebentar lagi, atau pindahkan titik jemput ke jalan yang lebih ramai.")}</p>
+      {:else if trip.cancelled_by === "rider"}
+        <h2>{t("Pesanan dibatalkan")}</h2>
+        <p class="muted">{t("Kamu membatalkan pesanan ini. Tidak ada biaya apa pun.")}</p>
+      {:else if trip.cancelled_by === "driver"}
+        <h2>{t("{1} tidak bertemu kamu", name)}</h2>
+        <p class="muted">{t("{1} sudah menunggu di titik jemput lalu membatalkan perjalanan.", name)}</p>
+      {:else}
+        <h2>{t("Pesanan dibatalkan")}</h2>
+      {/if}
+      {#if trip.cancel_reason}<p class="small muted">{t("Alasan: {1}", t(trip.cancel_reason))}</p>{/if}
+    </div>
+    <button class="btn primary block" onclick={onretry}>{t("Pesan lagi")}</button>
+    <button class="btn block" onclick={onclose}>{t("Tutup")}</button>
+  </div>
+{/if}
+
+<Dialog bind:open={why} title={t("Kenapa jumlahnya sama?")}>
+  <p>{t("Freejek tidak mengambil potongan. Semua yang kamu bayar menjadi milik driver.")}</p>
+  <p>{t("Aplikasi ojek lain boleh memotong sampai 8% dari ongkos, dan driver sering melaporkan potongan nyata yang lebih besar.")}</p>
+  <p>{t("Biaya server Freejek dibiayai donasi, bukan dari ongkosmu.")} <a href="/tentang">{t("Baca selengkapnya")}</a></p>
+</Dialog>
+{#if trip.driver_qris}
+  <Dialog bind:open={qris} title={t("QRIS {1}", name)}>
+    <img class="qris" src={fileUrl(trip.driver_qris)} alt={t("Kode QRIS milik {1}", trip.driver_name)} />
+    <p>{t("Scan dengan aplikasi bank atau dompet digitalmu, lalu masukkan {1}.", rupiah(trip.fare))}</p>
+  </Dialog>
+{/if}
+
+<style>
+  .head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+  }
+  .tick {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--success);
+    color: #fff;
+  }
+  .tick.off {
+    background: var(--surface);
+    color: var(--ink-2);
+  }
+  .receipt p + p {
+    margin-top: 8px;
+  }
+  .receipt strong {
+    font-size: 1.1rem;
+  }
+  .why {
+    margin-top: 8px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--nila);
+    font: 600 0.9rem var(--font);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .ask {
+    background: var(--nila-soft);
+  }
+  .qris {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+    border-radius: 12px;
+    background: #fff;
+  }
+</style>

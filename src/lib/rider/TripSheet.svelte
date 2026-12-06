@@ -1,0 +1,276 @@
+<script lang="ts">
+  import Icon from "../Icon.svelte";
+  import Avatar from "../Avatar.svelte";
+  import Dialog from "../Dialog.svelte";
+  import Chat from "../Chat.svelte";
+  import Sos from "../Sos.svelte";
+  import { fileUrl, fj, openExternal, origin } from "../pb";
+  import { message } from "../errors";
+  import { t } from "../i18n.svelte";
+  import { firstName, rupiah, time } from "../fmt";
+  import { etaMinutes } from "../geo";
+  import { toast } from "../toast.svelte";
+  import { located, type Trip } from "../types";
+
+  let { trip, onupdate }: { trip: Trip; onupdate: (t: Trip) => void } = $props();
+
+  let chat = $state(false);
+  let unread = $state(0);
+  let sos = $state(false);
+  let qris = $state(false);
+  let cancelling = $state(false);
+  let reason = $state("");
+  let busy = $state(false);
+
+  const name = $derived(firstName(trip.driver_name));
+  const driverAt = $derived(located(trip.driver_location));
+  const eta = $derived(driverAt ? etaMinutes(driverAt, trip.status === "ongoing" ? trip.dropoff : trip.pickup) : 0);
+  const headline = $derived(
+    trip.status === "accepted"
+      ? eta
+        ? t("{1} menuju titik jemput · ± {2} min", name, eta)
+        : t("{1} menuju titik jemput", name)
+      : trip.status === "arrived"
+        ? t("{1} sudah sampai di titik jemput", name)
+        : eta
+          ? t("Menuju tujuan · tiba sekitar {1}", time(new Date(Date.now() + eta * 60000)))
+          : t("Menuju tujuan"),
+  );
+  const reasons = ["Driver terlalu lama", "Driver minta dibatalkan", "Salah titik jemput", "Rencana berubah", "Lainnya"];
+
+  async function cancel() {
+    busy = true;
+    try {
+      onupdate(await fj<Trip>(`trips/${trip.id}/cancel`, { reason }));
+      cancelling = false;
+    } catch (e) {
+      toast(message(e));
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function share() {
+    const url = origin + "/s/" + trip.share_token;
+    const text = t("Pantau perjalanan Freejek saya secara langsung:");
+    if (navigator.share) return navigator.share({ title: "Freejek", text, url }).catch(() => {});
+    await navigator.clipboard?.writeText(`${text} ${url}`);
+    toast(t("Tautan disalin. Tempel di WhatsApp."));
+  }
+</script>
+
+{#if trip.status === "requested"}
+  <div class="stack searching" aria-live="polite">
+    <div class="radar" aria-hidden="true"><span></span><span></span><Icon name="bike" size={28} /></div>
+    <h2>{t("Mencari driver terdekat…")}</h2>
+    <p class="muted">
+      {trip.offered ? t("Sudah ditawarkan ke {1} driver. Driver yang terdekat ditawari lebih dulu.", trip.offered) : t("Pesananmu sedang ditawarkan ke driver di sekitar.")}
+    </p>
+    <div class="card">
+      <p class="ellipsis">{t("Ke {1}", trip.dropoff_address)}</p>
+      <p class="small muted"><strong>{rupiah(trip.fare)}</strong> · {trip.payment === "cash" ? t("Tunai") : t("QRIS driver")}</p>
+    </div>
+    <button class="btn danger block" onclick={() => ((reason = ""), (cancelling = true))}>{t("Batalkan pencarian")}</button>
+  </div>
+{:else}
+  <div class="stack">
+    <h2 aria-live="polite">{headline}</h2>
+    {#if trip.status === "arrived"}
+      <p class="small muted">{t("Menunggu sejak {1}. Cocokkan plat nomor sebelum naik.", time(trip.arrived_at))}</p>
+    {/if}
+
+    <div class="driver row">
+      <Avatar name={trip.driver_name} src={trip.driver_photo ? fileUrl(trip.driver_photo) + "?thumb=160x160" : ""} size={60} />
+      <div class="grow">
+        <strong class="ellipsis">{trip.driver_name}</strong>
+        <p class="small muted">
+          {#if trip.driver_rating_count >= 5}
+            <Icon name="up" size={14} /> {trip.driver_rating}% · {t("{1} perjalanan", trip.driver_trips.toLocaleString("id-ID"))}
+          {:else}
+            <span class="badge">{t("Driver baru")}</span>
+          {/if}
+        </p>
+        <p class="small ellipsis">{trip.vehicle}</p>
+      </div>
+      <span class="plate num">{trip.plate}</span>
+    </div>
+
+    <div class="actions">
+      <button onclick={() => (chat = true)}>
+        <span class="ico"><Icon name="chat" />{#if unread}<span class="dot">{unread}</span>{/if}</span>{t("Chat")}
+      </button>
+      <button onclick={() => openExternal("tel:" + trip.driver_phone)} disabled={!trip.driver_phone} title={trip.driver_phone ? "" : t("Driver tidak membagikan nomornya. Pakai chat.")}>
+        <span class="ico"><Icon name="phone" /></span>{t("Telepon")}
+      </button>
+      <button onclick={share}><span class="ico"><Icon name="share" /></span>{t("Bagikan")}</button>
+      <button class="sos" onclick={() => (sos = true)}><span class="ico"><Icon name="shield" /></span>{t("Darurat")}</button>
+    </div>
+
+    <div class="card stack pay">
+      {#if trip.payment === "cash"}
+        <p class="row"><Icon name="cash" /><span class="grow">{t("Bayar tunai ke driver")}</span><strong class="num">{rupiah(trip.fare)}</strong></p>
+        {#if trip.pay_with > trip.fare}
+          <p class="small muted">{t("Kamu siapkan {1}. Driver membawa kembalian {2}.", rupiah(trip.pay_with), rupiah(trip.pay_with - trip.fare))}</p>
+        {/if}
+      {:else}
+        <p class="row"><Icon name="qr" /><span class="grow">{t("Bayar dengan QRIS driver")}</span><strong class="num">{rupiah(trip.fare)}</strong></p>
+        {#if trip.driver_qris}
+          <button class="btn small" onclick={() => (qris = true)}>{t("Tampilkan QRIS")}</button>
+        {:else}
+          <p class="small muted">{t("Driver ini belum mengunggah QRIS. Siapkan uang tunai.")}</p>
+        {/if}
+      {/if}
+    </div>
+
+    {#if trip.pickup_note}<p class="small muted">{t("Patokan: {1}", trip.pickup_note)}</p>{/if}
+
+    {#if trip.status !== "ongoing"}
+      <button class="btn ghost block" onclick={() => ((reason = ""), (cancelling = true))}>{t("Batalkan perjalanan")}</button>
+    {/if}
+  </div>
+
+  <Chat {trip} mode="rider" bind:open={chat} bind:unread />
+  <Sos bind:open={sos} {trip} mode="rider" />
+  <Dialog bind:open={qris} title={t("QRIS {1}", name)}>
+    <img class="qris" src={fileUrl(trip.driver_qris)} alt={t("Kode QRIS milik {1}", trip.driver_name)} />
+    <p>{t("Scan dengan aplikasi bank atau dompet digitalmu, lalu masukkan {1}.", rupiah(trip.fare))}</p>
+  </Dialog>
+{/if}
+
+<Dialog bind:open={cancelling} title={trip.status === "requested" ? t("Batalkan pencarian?") : t("Batalkan perjalanan?")}>
+  {#if trip.status === "requested"}
+    <p>{t("Belum ada driver yang menerima, jadi tidak ada yang dirugikan.")}</p>
+  {:else}
+    <p>{t("{1} sudah berangkat menjemputmu. Kalau tetap batal, beri tahu alasannya:", name)}</p>
+    <div class="reasons">
+      {#each reasons as r (r)}<button class="chip" aria-pressed={reason === r} onclick={() => (reason = r)}>{t(r)}</button>{/each}
+    </div>
+  {/if}
+  {#snippet actions()}
+    <button class="btn danger block" onclick={cancel} disabled={busy || (trip.status !== "requested" && !reason)}>{t("Ya, batalkan")}</button>
+    <button class="btn block" onclick={() => (cancelling = false)}>{t("Tidak jadi")}</button>
+  {/snippet}
+</Dialog>
+
+<style>
+  .searching {
+    align-items: center;
+    text-align: center;
+  }
+  .searching .card {
+    width: 100%;
+    text-align: left;
+  }
+  .radar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    margin: 18px 0 8px; /* room for the 1.5x ring, so it never crosses the heading */
+    border-radius: 50%;
+    background: var(--nila);
+    color: var(--on-nila);
+  }
+  .radar span {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--nila);
+    animation: ping 2s ease-out infinite;
+  }
+  .radar span + span {
+    animation-delay: 1s;
+  }
+  @keyframes ping {
+    to {
+      transform: scale(1.5);
+      opacity: 0;
+    }
+  }
+  .driver {
+    align-items: flex-start;
+  }
+  .driver p {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .plate {
+    flex: none;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .actions button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 500 0.85rem var(--font);
+    cursor: pointer;
+  }
+  .actions button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .ico {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--surface);
+  }
+  .sos .ico {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .dot {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 20px;
+  }
+  .pay {
+    gap: 6px;
+  }
+  .pay .row {
+    gap: 10px;
+  }
+  .reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .qris {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+    border-radius: 12px;
+    background: #fff;
+  }
+</style>

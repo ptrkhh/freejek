@@ -1,0 +1,460 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import type { RecordModel } from "pocketbase";
+  import MapView, { type Point } from "#lib/Map.svelte";
+  import Sheet from "#lib/Sheet.svelte";
+  import Icon from "#lib/Icon.svelte";
+  import Menu from "#lib/Menu.svelte";
+  import OfferCard from "#lib/driver/Offer.svelte";
+  import Job from "#lib/driver/Job.svelte";
+  import { fj, pb } from "#lib/pb.ts";
+  import { boot, enablePush, pushState, session } from "#lib/session.svelte.ts";
+  import { t } from "#lib/i18n.svelte.ts";
+  import { message } from "#lib/errors.ts";
+  import { rupiah } from "#lib/fmt.ts";
+  import { haversine, position } from "#lib/geo.ts";
+  import { toast } from "#lib/toast.svelte.ts";
+  import { live, type Offer, type Trip } from "#lib/types.ts";
+
+  const PING_MS = 15000; // the server stops offering to a driver it hasn't heard from in 2 minutes
+
+  let view = $state<"loading" | "signedout" | "none" | "review" | "work">("loading");
+  let driver = $state<RecordModel | null>(null);
+  let me = $state<Point | null>(null);
+  let offers = $state<Offer[]>([]);
+  let job = $state<Trip | null>(null);
+  let today = $state({ fare: 0, trips: 0 });
+  let busy = $state(false);
+  let menu = $state(false);
+  let sheetH = $state(0);
+  let width = $state(0);
+  let push = $state(pushState());
+  const wide = $derived(width >= 760);
+  const offer = $derived(job ? null : (offers[0] ?? null));
+
+  let watch = 0;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let lastSent = 0;
+  let lastAt: Point | null = null;
+  let lock: WakeLockSentinel | null = null;
+  let audio: AudioContext | null = null;
+  const stops: (() => void)[] = [];
+
+  onMount(() => {
+    localStorage.setItem("mode", "driver");
+    start();
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (driver?.online) keepAwake();
+      if (view === "work") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      stopTracking();
+      stops.forEach((s) => s());
+    };
+  });
+
+  async function start() {
+    await boot();
+    if (!session.user) return void (view = "signedout");
+    driver = await pb
+      .collection("drivers")
+      .getFirstListItem(pb.filter("user = {:me}", { me: session.user.id }))
+      .catch(() => null);
+    if (!driver) return void (view = "none");
+    if (driver.status !== "approved") return void (view = "review");
+    view = "work";
+    me = await position(8000);
+    await refresh();
+    listen();
+    if (driver.online) startTracking();
+  }
+
+  // Re-reads everything that can change while the app sleeps: the job, open offers, today's earnings.
+  async function refresh() {
+    const id = session.user!.id;
+    const [active, open, done] = await Promise.all([
+      pb
+        .collection("trips")
+        .getFirstListItem<Trip>(pb.filter("driver = {:id} && (status = 'accepted' || status = 'arrived' || status = 'ongoing')", { id }))
+        .catch(() => null),
+      pb.collection("offers").getFullList<Offer>({ filter: "status = 'pending' && expires_at > @now", sort: "expires_at" }).catch(() => [] as Offer[]),
+      pb
+        .collection("trips")
+        .getFullList({ filter: pb.filter("driver = {:id} && status = 'completed' && completed_at >= {:day}", { id, day: midnight() }), fields: "fare" })
+        .catch(() => [] as RecordModel[]),
+    ]);
+    if (active) follow(active);
+    // The trip ended while the app slept: show how (null when the rider was handed to another driver).
+    else if (job && live(job.status)) job = await pb.collection("trips").getOne<Trip>(job.id).catch(() => null);
+    offers = open;
+    today = { fare: done.reduce((s, x) => s + x.fare, 0), trips: done.length };
+  }
+
+  function midnight() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+
+  function listen() {
+    const sub = pb.collection("offers").subscribe<Offer>("*", (e) => {
+      if (e.record.status === "pending" && e.action !== "delete") {
+        if (!offers.some((o) => o.id === e.record.id)) {
+          offers = [...offers, e.record];
+          if (!job) ring();
+        }
+      } else offers = offers.filter((o) => o.id !== e.record.id);
+    });
+    const reconnect = pb.realtime.subscribe("PB_CONNECT", () => refresh());
+    stops.push(() => [sub, reconnect].forEach((p) => p.then((stop) => stop()).catch(() => {})));
+  }
+
+  let unfollow: (() => void) | null = null;
+  let followed = "";
+  function follow(trip: Trip) {
+    if (followed !== trip.id) {
+      unfollow?.();
+      followed = trip.id;
+      const sub = pb.collection("trips").subscribe<Trip>(trip.id, (e) => update(e.record));
+      unfollow = () => sub.then((stop) => stop()).catch(() => {});
+    }
+    job = trip;
+  }
+
+  function update(trip: Trip) {
+    if (trip.status === "requested") {
+      // We cancelled before arriving: the rider is matched with someone else.
+      toast(t("Order dibatalkan. Penumpang dicarikan driver lain."));
+      return close();
+    }
+    if (trip.status === "cancelled" && job?.status !== "cancelled" && trip.cancelled_by === "rider") navigator.vibrate?.([200, 100, 200]);
+    job = trip;
+    if (trip.status === "completed") today = { fare: today.fare + trip.fare, trips: today.trips + 1 };
+  }
+
+  function close() {
+    unfollow?.();
+    unfollow = null;
+    followed = "";
+    job = null;
+  }
+
+  function accepted(trip: Trip) {
+    offers = [];
+    follow(trip);
+    navigator.vibrate?.(100);
+  }
+
+  async function setOnline(online: boolean) {
+    unlockAudio();
+    busy = true;
+    try {
+      const at = online ? await position(10000) : me;
+      if (online && !at) return toast(t("Nyalakan lokasi (GPS) untuk mulai menerima order."));
+      if (at) me = at;
+      driver = await fj<RecordModel>("driver/online", { online, ...(at ?? { lat: 0, lon: 0 }) });
+      if (online) {
+        startTracking();
+        if (push === "default") enablePush().then(() => (push = pushState()));
+      } else {
+        stopTracking();
+        offers = [];
+      }
+    } catch (e) {
+      toast(message(e));
+    } finally {
+      busy = false;
+    }
+  }
+
+  function startTracking() {
+    keepAwake();
+    if (!watch && "geolocation" in navigator)
+      watch = navigator.geolocation.watchPosition(
+        (p) => {
+          me = { lat: p.coords.latitude, lon: p.coords.longitude };
+          // During a trip the rider watches the marker, so send real movement sooner.
+          if (job && lastAt && haversine(lastAt, me) > 30 && Date.now() - lastSent > 4000) ping();
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 5000 },
+      );
+    timer ??= setInterval(() => Date.now() - lastSent >= PING_MS - 500 && ping(), PING_MS);
+    ping();
+  }
+
+  function stopTracking() {
+    if (watch) navigator.geolocation.clearWatch(watch);
+    watch = 0;
+    clearInterval(timer);
+    timer = undefined;
+    lock?.release().catch(() => {});
+    lock = null;
+  }
+
+  async function ping() {
+    if (!me) return;
+    lastSent = Date.now();
+    lastAt = me;
+    const r = await fj<{ online: boolean }>("driver/ping", me).catch(() => null);
+    if (r && !r.online && driver?.online) {
+      // Switched off elsewhere, e.g. on another phone.
+      driver = { ...driver, online: false };
+      stopTracking();
+    }
+  }
+
+  async function keepAwake() {
+    if (lock && !lock.released) return;
+    lock = await navigator.wakeLock?.request("screen").catch(() => null);
+  }
+
+  // Browsers only allow sound after the person has touched the page once.
+  function unlockAudio() {
+    audio ??= new AudioContext();
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+  }
+
+  function ring() {
+    navigator.vibrate?.([300, 150, 300, 150, 300]);
+    if (!audio || audio.state !== "running") return;
+    const t0 = audio.currentTime;
+    for (const [i, f] of [880, 1175, 880, 1175].entries()) {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + i * 0.18);
+      g.gain.exponentialRampToValueAtTime(0.4, t0 + i * 0.18 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.18 + 0.16);
+      o.connect(g).connect(audio.destination);
+      o.start(t0 + i * 0.18);
+      o.stop(t0 + i * 0.18 + 0.17);
+    }
+  }
+
+  const shown = $derived(
+    job
+      ? { pickup: job.pickup, dropoff: job.dropoff, route: job.route }
+      : offer
+        ? { pickup: offer.pickup, dropoff: offer.dropoff, route: offer.route }
+        : { pickup: null, dropoff: null, route: "" },
+  );
+</script>
+
+<svelte:head><title>{t("Driver")} · Freejek</title></svelte:head>
+<svelte:window bind:innerWidth={width} onpointerdown={() => driver?.online && unlockAudio()} />
+
+{#if view === "work"}
+  <main>
+    <MapView pickup={shown.pickup} dropoff={shown.dropoff} route={shown.route} {me} bottom={wide ? 0 : sheetH} left={wide ? 416 : 0} />
+    <div class="top" class:wide>
+      <button class="icon-btn" aria-label={t("Menu")} onclick={() => (menu = true)}><Icon name="menu" /></button>
+      {#if driver?.online}<span class="status on"><span class="pulse" aria-hidden="true"></span>{t("Online")}</span>{:else}<span class="status">{t("Offline")}</span>{/if}
+    </div>
+
+    <Sheet bind:height={sheetH} label={t("Order")}>
+      {#if job}
+        <Job trip={job} {me} onupdate={update} onclose={close} />
+      {:else if offer}
+        {#key offer.id}
+          <OfferCard {offer} more={offers.length - 1} onaccepted={accepted} ongone={(id) => (offers = offers.filter((o) => o.id !== id))} />
+        {/key}
+      {:else if driver?.online}
+        <div class="stack">
+          <div class="row waiting">
+            <span class="radar" aria-hidden="true"><span></span><Icon name="bike" /></span>
+            <div class="grow">
+              <h2>{t("Mencari order di sekitar Anda")}</h2>
+              <p class="small muted">{t("Biarkan aplikasi ini terbuka. Order baru akan berbunyi.")}</p>
+            </div>
+          </div>
+          {#if push === "default" || push === "denied"}
+            <div class="card hint small">
+              <p>{push === "denied" ? t("Notifikasi diblokir. Izinkan notifikasi untuk Freejek di pengaturan browser supaya order tetap masuk saat layar mati.") : t("Nyalakan notifikasi supaya order tetap masuk saat layar mati.")}</p>
+              {#if push === "default"}<button class="btn small" onclick={() => enablePush().then(() => (push = pushState()))}><Icon name="bell" size={18} />{t("Nyalakan")}</button>{/if}
+            </div>
+          {/if}
+          <a class="today row" href="/driver/pendapatan">
+            <span class="grow"><span class="small muted">{t("Hari ini")}</span><br /><strong class="num">{rupiah(today.fare)}</strong> · {t("{1} perjalanan", today.trips)}</span>
+            <Icon name="right" />
+          </a>
+          <button class="btn block" disabled={busy} onclick={() => setOnline(false)}><Icon name="power" />{t("Berhenti menerima order")}</button>
+        </div>
+      {:else}
+        <div class="stack">
+          <h2>{t("Anda sedang offline")}</h2>
+          <button class="btn primary block go" disabled={busy} onclick={() => setOnline(true)}>
+            <Icon name="power" />{busy ? t("Menyalakan…") : t("Mulai menerima order")}
+          </button>
+          <a class="today row" href="/driver/pendapatan">
+            <span class="grow"><span class="small muted">{t("Hari ini")}</span><br /><strong class="num">{rupiah(today.fare)}</strong> · {t("{1} perjalanan", today.trips)}</span>
+            <Icon name="right" />
+          </a>
+          <p class="small muted promise"><Icon name="heart" size={16} />{t("Seluruh ongkos untuk Anda. Freejek tidak memotong.")}</p>
+        </div>
+      {/if}
+    </Sheet>
+  </main>
+{:else}
+  <main class="page stack plain">
+    <div class="row"><button class="icon-btn flat" aria-label={t("Menu")} onclick={() => (menu = true)}><Icon name="menu" /></button></div>
+    {#if view === "loading"}
+      <p class="muted" aria-busy="true">{t("Memuat…")}</p>
+    {:else if view === "review" && driver}
+      <section class="stack">
+        <h1>{driver.status === "pending" ? t("Pendaftaran sedang ditinjau") : driver.status === "rejected" ? t("Pendaftaran belum diterima") : t("Akun driver dibekukan")}</h1>
+        {#if driver.status === "pending"}
+          <p>{t("Tim Freejek memeriksa dokumen Anda. Biasanya selesai dalam 1–3 hari kerja. Kami kabari lewat WhatsApp.")}</p>
+        {/if}
+        {#if driver.note}<p class="card">{driver.note}</p>{/if}
+        {#if driver.status !== "suspended"}<a class="btn block" href="/driver/daftar">{t("Lihat atau ubah data pendaftaran")}</a>{/if}
+        <a class="btn ghost block" href="/bantuan">{t("Hubungi kami")}</a>
+      </section>
+    {:else}
+      <section class="stack pitch">
+        <h1>{t("Narik tanpa potongan")}</h1>
+        <p class="lead">{t("Di Freejek, seluruh ongkos yang dibayar penumpang menjadi milik Anda. Bukan 92%, bukan 80%. Seratus persen.")}</p>
+        <ul class="stack">
+          <li><Icon name="wallet" /><span>{t("Penumpang bayar langsung ke Anda, tunai atau lewat QRIS Anda sendiri. Tidak ada saldo yang ditahan.")}</span></li>
+          <li><Icon name="ban" /><span>{t("Tidak ada biaya pendaftaran, iuran, atau atribut wajib.")}</span></li>
+          <li><Icon name="heart" /><span>{t("Freejek nirlaba dan dibiayai donasi, jadi tidak perlu mengambil uang dari Anda.")}</span></li>
+        </ul>
+        {#if view === "signedout"}
+          <a class="btn primary block" href="/masuk?daftar&next=/driver/daftar">{t("Daftar jadi driver")}</a>
+          <a class="btn block" href="/masuk?next=/driver">{t("Sudah punya akun? Masuk")}</a>
+        {:else}
+          <a class="btn primary block" href="/driver/daftar">{t("Daftar jadi driver")}</a>
+        {/if}
+        <p class="small muted">{t("Saat ini Freejek baru menerima driver motor. Mobil menyusul.")}</p>
+      </section>
+    {/if}
+  </main>
+{/if}
+
+<Menu bind:open={menu} mode="driver" />
+
+<style>
+  main:not(.plain) {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+  }
+  .top {
+    position: absolute;
+    top: calc(12px + var(--safe-top));
+    left: 16px;
+    right: 16px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .top.wide {
+    left: 432px;
+  }
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    color: var(--ink-2);
+    font-weight: 700;
+  }
+  .status.on {
+    color: var(--success);
+  }
+  .pulse {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--success);
+    animation: blink 1.6s ease-in-out infinite;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  .go {
+    min-height: 60px;
+    font-size: 1.15rem;
+  }
+  .waiting {
+    gap: 14px;
+  }
+  .radar {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--nila);
+    color: var(--on-nila);
+  }
+  .radar span {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--nila);
+    animation: ping 2s ease-out infinite;
+  }
+  @keyframes ping {
+    to {
+      transform: scale(1.5); /* stays inside the 16 px sheet padding */
+      opacity: 0;
+    }
+  }
+  .hint {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    background: var(--warn-soft);
+  }
+  .today {
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .today strong {
+    font-size: 1.15rem;
+  }
+  .promise {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .promise :global(svg) {
+    color: var(--nila);
+  }
+  .pitch h1 {
+    font-size: 1.8rem;
+  }
+  .lead {
+    font-size: 1.1rem;
+  }
+  .pitch ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pitch li {
+    display: flex;
+    gap: 12px;
+  }
+  .pitch li :global(svg) {
+    flex: none;
+    color: var(--nila);
+  }
+</style>
