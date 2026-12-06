@@ -61,7 +61,7 @@
 
 {#if trip.status === "requested"}
   <div class="stack searching" aria-live="polite">
-    <div class="radar" aria-hidden="true"><span></span><span></span><Icon name="bike" size={28} /></div>
+    <div class="radar" aria-hidden="true"><span></span><span></span><Icon name={trip.service} size={28} /></div>
     <h2>{t("Mencari driver terdekat…")}</h2>
     <p class="muted">
       {trip.offered ? t("Sudah ditawarkan ke {1} driver. Driver yang terdekat ditawari lebih dulu.", trip.offered) : t("Pesananmu sedang ditawarkan ke driver di sekitar.")}

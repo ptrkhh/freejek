@@ -12,7 +12,7 @@
   <p class="draft">{t("Draf untuk masa uji coba. Belum ditinjau ahli hukum.")}</p>
 
   <h2>{t("Apa itu Freejek")}</h2>
-  <p>{t("Freejek adalah aplikasi nirlaba yang mempertemukan penumpang dengan driver ojek. Driver bekerja secara mandiri, bukan karyawan Freejek. Freejek tidak mengambil potongan dari ongkos dan tidak memegang uang penumpang maupun driver.")}</p>
+  <p>{t("Freejek adalah aplikasi nirlaba yang mempertemukan penumpang dengan driver motor dan mobil. Driver bekerja secara mandiri, bukan karyawan Freejek. Freejek tidak mengambil potongan dari ongkos dan tidak memegang uang penumpang maupun driver.")}</p>
 
   <h2>{t("Akun")}</h2>
   <ul>
@@ -30,8 +30,8 @@
 
   <h2>{t("Untuk driver")}</h2>
   <ul>
-    <li>{t("Data, SIM, dan STNK yang diunggah harus asli, masih berlaku, dan milik sendiri. Motor yang dipakai harus sesuai dengan yang terdaftar.")}</li>
-    <li>{t("Bawa helm untuk penumpang dan patuhi aturan lalu lintas.")}</li>
+    <li>{t("Data, SIM, dan STNK yang diunggah harus asli, masih berlaku, dan milik sendiri. Kendaraan yang dipakai harus sesuai dengan yang terdaftar.")}</li>
+    <li>{t("Driver motor membawakan helm untuk penumpang. Patuhi aturan lalu lintas.")}</li>
     <li>{t("Akun bisa ditangguhkan bila ada laporan pelanggaran yang terbukti, misalnya membahayakan penumpang, meminta bayaran lebih, atau memakai akun orang lain.")}</li>
   </ul>
 

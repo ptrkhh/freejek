@@ -55,7 +55,7 @@ func (f *fj) createTrip(e *core.RequestEvent) error {
 		}
 		trip = core.NewRecord(col)
 		trip.Load(map[string]any{
-			"rider": me.Id, "preferred_driver": r.Driver, "service": "bike", "status": "requested",
+			"rider": me.Id, "preferred_driver": r.Driver, "service": q.Service, "status": "requested",
 			"pickup": r.Pickup, "pickup_address": cut(r.PickupAddress, 200), "pickup_note": cut(r.PickupNote, 140),
 			"dropoff": r.Dropoff, "dropoff_address": cut(r.DropoffAddress, 200),
 			"route": q.Shape, "distance_m": q.Meters, "duration_s": q.Seconds, "fare": q.Fare, "zone": q.Zone,
@@ -381,7 +381,7 @@ func (f *fj) share(e *core.RequestEvent) error {
 	if len(name) > 0 {
 		out["driver_name"] = name[0]
 	}
-	for _, k := range []string{"pickup", "pickup_address", "dropoff", "dropoff_address", "route", "vehicle", "plate",
+	for _, k := range []string{"service", "pickup", "pickup_address", "dropoff", "dropoff_address", "route", "vehicle", "plate",
 		"accepted_at", "arrived_at", "started_at", "completed_at", "cancelled_at", "updated"} {
 		out[k] = t.Get(k)
 	}

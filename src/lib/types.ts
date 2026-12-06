@@ -3,15 +3,23 @@ import type { Point } from "./Map.svelte";
 
 export type Place = { name: string; address: string; lat: number; lon: number };
 
-export type Quote = {
+export type Service = "bike" | "car";
+
+/** One way to make the ride: the route and fare differ by vehicle (cars avoid toll roads, motorbikes may not use them). */
+export type QuoteOption = {
+  service: Service;
   distance_m: number;
   duration_s: number;
   route: string;
   estimated: boolean;
-  zone: string;
   fare: number;
   drivers_nearby: number;
   pickup_eta_s: number;
+};
+
+export type Quote = {
+  zone: string;
+  options: QuoteOption[];
   pickup_point: { name: string; note: string } | null;
 };
 
@@ -20,6 +28,7 @@ export type TripStatus = "requested" | "accepted" | "arrived" | "ongoing" | "com
 export interface Trip extends RecordModel {
   rider: string;
   driver: string;
+  service: Service;
   status: TripStatus;
   pickup: Point;
   pickup_address: string;

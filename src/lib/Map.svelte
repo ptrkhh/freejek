@@ -28,6 +28,7 @@
 
 <script lang="ts">
   import type { Map as MapLibre, Marker, GeoJSONSource } from "maplibre-gl";
+  import type { Service } from "./types";
   import { onDestroy, onMount } from "svelte";
   import { t } from "./i18n.svelte";
 
@@ -35,6 +36,7 @@
     pickup = null,
     dropoff = null,
     driver = null,
+    vehicle = "bike",
     me = null,
     route = "",
     zones = [],
@@ -47,6 +49,8 @@
     pickup?: Point | null;
     dropoff?: Point | null;
     driver?: Point | null;
+    /** The driver's vehicle, for the marker; a new trip starts without a driver, so the marker is rebuilt with it. */
+    vehicle?: Service;
     me?: Point | null;
     route?: string;
     zones?: Zone[];
@@ -129,7 +133,7 @@
 
   $effect(() => marker("pickup", pin ? null : pickup, "pickup", t("Titik jemput")));
   $effect(() => marker("dropoff", dropoff, "dropoff", t("Tujuan")));
-  $effect(() => marker("driver", driver, "driver", t("Driver")));
+  $effect(() => marker("driver", driver, "driver " + vehicle, t("Driver")));
   $effect(() => marker("me", me, "me", t("Lokasimu")));
 
   $effect(() => {
@@ -235,5 +239,8 @@
     height: 30px;
     background: #16181d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 13.5a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM18.5 13.5a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM8.5 16.5h5l3-6H12M14.5 5.5h2l2 11'/%3E%3C/svg%3E") center / 18px no-repeat;
     border-width: 3px;
+  }
+  :global(.fj-marker.driver.car) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 17H3v-4l2-1.5L7.5 7h8l3 4.5 2.5 1V17h-2M9 17h6M7 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM17 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM5 11.5h13.5M11.5 7v4.5'/%3E%3C/svg%3E");
   }
 </style>

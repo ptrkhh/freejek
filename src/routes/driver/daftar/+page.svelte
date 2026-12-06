@@ -9,11 +9,13 @@
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { phone } from "#lib/fmt.ts";
+  import type { Service } from "#lib/types.ts";
 
   type Doc = "photo" | "ktp" | "sim" | "stnk" | "selfie" | "qris";
 
   let driver = $state<RecordModel | null>(null);
   let ready = $state(false);
+  let vehicle = $state<Service>("bike");
   let brand = $state("");
   let model = $state("");
   let color = $state("");
@@ -38,6 +40,7 @@
       .getFirstListItem(pb.filter("user = {:me}", { me: session.user.id }))
       .catch(() => null);
     if (driver) {
+      vehicle = driver.vehicle_type;
       brand = driver.vehicle_brand;
       model = driver.vehicle_model;
       color = driver.vehicle_color;
@@ -93,7 +96,7 @@
     try {
       if (e164) await pb.collection("users").update(session.user!.id, { phone: e164 });
       const form = new FormData();
-      form.set("vehicle_type", "bike");
+      form.set("vehicle_type", vehicle);
       form.set("vehicle_brand", brand.trim());
       form.set("vehicle_model", model.trim());
       form.set("vehicle_color", color.trim());
@@ -115,7 +118,7 @@
   const labels: Record<Doc, string> = $derived({
     photo: t("Foto wajah"),
     ktp: t("KTP"),
-    sim: t("SIM C"),
+    sim: vehicle === "car" ? t("SIM A Umum") : t("SIM C"),
     stnk: t("STNK"),
     selfie: t("Swafoto dengan KTP"),
     qris: t("QRIS"),
@@ -156,18 +159,19 @@
       <section class="stack">
         <h2>{t("Kendaraan")}</h2>
         <div class="row types">
-          <span class="chip" aria-pressed="true"><Icon name="bike" size={18} />{t("Motor")}</span>
-          <span class="chip off">{t("Mobil (segera)")}</span>
+          <button type="button" class="chip" aria-pressed={vehicle === "bike"} onclick={() => (vehicle = "bike")}><Icon name="bike" size={18} />{t("Motor")}</button>
+          <button type="button" class="chip" aria-pressed={vehicle === "car"} onclick={() => (vehicle = "car")}><Icon name="car" size={18} />{t("Mobil")}</button>
         </div>
+        {#if vehicle === "car"}<small class="muted">{t("Order mobil baru ada di Jabodetabek.")}</small>{/if}
         <div class="two">
-          <label class="field"><span>{t("Merek")}</span><input bind:value={brand} required maxlength="40" placeholder="Honda" /></label>
-          <label class="field"><span>{t("Model")}</span><input bind:value={model} required maxlength="40" placeholder="Beat" /></label>
+          <label class="field"><span>{t("Merek")}</span><input bind:value={brand} required maxlength="40" placeholder={vehicle === "car" ? "Toyota" : "Honda"} /></label>
+          <label class="field"><span>{t("Model")}</span><input bind:value={model} required maxlength="40" placeholder={vehicle === "car" ? "Avanza" : "Beat"} /></label>
         </div>
         <label class="field"><span>{t("Warna")}</span><input bind:value={color} required maxlength="30" placeholder={t("Hitam")} /></label>
         <label class="field">
           <span>{t("Nomor polisi")}</span>
           <input bind:value={plate} required maxlength="12" autocapitalize="characters" placeholder="B 1234 XYZ" onblur={() => (plate = normalPlate(plate) || plate)} />
-          <small>{t("Ditampilkan ke penumpang supaya mereka naik motor yang benar.")}</small>
+          <small>{t("Ditampilkan ke penumpang supaya mereka naik kendaraan yang benar.")}</small>
         </label>
       </section>
 
@@ -185,8 +189,8 @@
       <section class="stack">
         <h2>{t("Foto dan dokumen")}</h2>
         {@render upload("photo", t("Wajah terlihat jelas, tanpa helm atau masker. Ditampilkan ke penumpang."), "image/*", "user")}
-        {@render upload("sim", t("SIM C yang masih berlaku."), "image/*,application/pdf")}
-        {@render upload("stnk", t("STNK motor yang dipakai, masih berlaku."), "image/*,application/pdf")}
+        {@render upload("sim", vehicle === "car" ? t("SIM A Umum yang masih berlaku: taksi online wajib memakainya.") : t("SIM C yang masih berlaku."), "image/*,application/pdf")}
+        {@render upload("stnk", t("STNK kendaraan yang dipakai, masih berlaku."), "image/*,application/pdf")}
         {#if !approved}
           {@render upload("ktp", t("Untuk memastikan identitas Anda."), "image/*,application/pdf")}
           {@render upload("selfie", t("Foto diri sambil memegang KTP."), "image/*", "user")}
@@ -220,14 +224,6 @@
   }
   .types {
     gap: 8px;
-  }
-  .types .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .off {
-    opacity: 0.5;
   }
   .two {
     display: grid;

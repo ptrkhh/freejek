@@ -10,8 +10,8 @@
   // Thumbs up or down plus reasons. Riders rate the driver, drivers rate the rider. Stored in Indonesian, shown translated.
   const TAGS = {
     rider: {
-      up: ["Ramah", "Aman berkendara", "Tepat waktu", "Motor bersih", "Tahu jalan"],
-      down: ["Ngebut atau tidak aman", "Terlambat", "Tidak sopan", "Rute memutar", "Minta bayar lebih", "Motor atau plat berbeda"],
+      up: ["Ramah", "Aman berkendara", "Tepat waktu", "Kendaraan bersih", "Tahu jalan"],
+      down: ["Ngebut atau tidak aman", "Terlambat", "Tidak sopan", "Rute memutar", "Minta bayar lebih", "Kendaraan atau plat berbeda"],
     },
     driver: {
       up: ["Ramah", "Tepat waktu", "Titik jemput jelas"],

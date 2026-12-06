@@ -33,7 +33,7 @@
   let quote = $state<Quote | null>(null);
   let problem = $state("");
   let suggestion = $state<Suggestion | null>(null);
-  let order = $state<Order>({ payment: "cash", pay_with: 0, pickup_note: "", driver: "" });
+  let order = $state<Order>({ service: "bike", payment: "cash", pay_with: 0, pickup_note: "", driver: "" });
   let ordering = $state(false);
   let trip = $state<Trip | null>(null);
   let rated = $state(false);
@@ -120,7 +120,7 @@
     pickup = d.pickup;
     pickupAuto = false;
     dropoff = d.dropoff;
-    order = d.order;
+    order = { ...order, ...d.order };
     mode = "quote";
     getQuote();
   }
@@ -206,7 +206,8 @@
       const q = await fj<Quote>("quote", { pickup: { lat: pickup.lat, lon: pickup.lon }, dropoff: { lat: dropoff.lat, lon: dropoff.lon } });
       if (mine !== quoteSeq) return;
       quote = q;
-      if (order.pay_with && order.pay_with <= q.fare) order.pay_with = 0;
+      if (!q.options.some((o) => o.service === order.service)) order.service = q.options[0].service;
+      if (order.pay_with && order.pay_with <= q.options.find((o) => o.service === order.service)!.fare) order.pay_with = 0;
     } catch (e) {
       if (mine !== quoteSeq) return;
       problem = message(e);
@@ -247,6 +248,7 @@
           payment: order.payment,
           pay_with: order.payment === "cash" ? order.pay_with : 0,
           driver: order.driver,
+          service: order.service,
         }),
       );
     } catch (e) {
@@ -315,7 +317,7 @@
     trip = null;
     dropoff = null;
     quote = null;
-    order = { payment: order.payment, pay_with: 0, pickup_note: "", driver: "" };
+    order = { service: order.service, payment: order.payment, pay_with: 0, pickup_note: "", driver: "" };
     mode = "home";
     load();
   }
@@ -336,7 +338,7 @@
   const shown = $derived.by(() => {
     if ((mode === "trip" || mode === "done") && trip)
       return { pickup: trip.pickup, dropoff: trip.dropoff, route: trip.route, driver: trip.status === "requested" ? null : located(trip.driver_location) };
-    return { pickup, dropoff: mode === "home" ? null : dropoff, route: mode === "quote" ? (quote?.route ?? "") : "", driver: null };
+    return { pickup, dropoff: mode === "home" ? null : dropoff, route: mode === "quote" ? (quote?.options.find((o) => o.service === order.service)?.route ?? "") : "", driver: null };
   });
   // The blue "you are here" dot, unless it sits on the pickup marker anyway.
   const meShown = $derived(me && shown.pickup && haversine(me, shown.pickup) < 25 ? null : me);
@@ -350,6 +352,7 @@
     pickup={shown.pickup}
     dropoff={shown.dropoff}
     driver={shown.driver}
+    vehicle={trip?.service}
     route={shown.route}
     me={meShown}
     {zones}
@@ -374,7 +377,7 @@
   {/if}
 
   {#if mode === "home"}
-    <Sheet bind:height={sheetH} label={t("Pesan ojek")}>
+    <Sheet bind:height={sheetH} label={t("Pesan perjalanan")}>
       <div class="stack">
         <h1>{session.user?.name ? t("Halo, {1}", firstName(session.user.name)) : t("Mau ke mana hari ini?")}</h1>
         <button class="where" onclick={() => openSearch("dropoff")}><Icon name="search" /><span>{t("Mau ke mana?")}</span></button>

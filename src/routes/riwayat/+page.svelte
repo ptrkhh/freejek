@@ -9,7 +9,7 @@
   import { dateTime, firstName, rupiah } from "#lib/fmt.ts";
   import type { Trip } from "#lib/types.ts";
 
-  type Row = Pick<Trip, "id" | "rider" | "status" | "created" | "dropoff_address" | "fare" | "driver_name">;
+  type Row = Pick<Trip, "id" | "rider" | "service" | "status" | "created" | "dropoff_address" | "fare" | "driver_name">;
   const PER = 30;
   let rows = $state<Row[] | null>(null);
   let more = $state(false);
@@ -24,7 +24,7 @@
       .getList<Row>(pageNo + 1, PER, {
         filter: pb.filter("(rider = {:me} || driver = {:me}) && (status = 'completed' || status = 'cancelled' || status = 'expired')", { me }),
         sort: "-created",
-        fields: "id,rider,status,created,dropoff_address,fare,driver_name",
+        fields: "id,rider,service,status,created,dropoff_address,fare,driver_name",
         skipTotal: true,
       })
       .catch(() => null);
@@ -52,14 +52,14 @@
     <div class="empty stack">
       <Icon name="clock" size={40} />
       <p>{t("Belum ada perjalanan.")}</p>
-      <a class="btn primary" href="/">{t("Pesan ojek")}</a>
+      <a class="btn primary" href="/">{t("Pesan perjalanan")}</a>
     </div>
   {:else}
     <ul class="list">
       {#each rows as x (x.id)}
         <li>
           <a class="row" href="/riwayat/{x.id}">
-            <span class="ico" aria-hidden="true"><Icon name={x.rider === me ? "pin" : "bike"} size={20} /></span>
+            <span class="ico" aria-hidden="true"><Icon name={x.service} size={20} /></span>
             <span class="grow">
               <strong class="ellipsis">{x.dropoff_address || t("Titik di peta")}</strong>
               <span class="small muted ellipsis">

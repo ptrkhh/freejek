@@ -9,7 +9,7 @@
   import { dateTime, km, rupiah, when } from "#lib/fmt.ts";
   import type { Trip } from "#lib/types.ts";
 
-  type Row = Pick<Trip, "id" | "fare" | "payment" | "completed_at" | "dropoff_address" | "distance_m">;
+  type Row = Pick<Trip, "id" | "service" | "fare" | "payment" | "completed_at" | "dropoff_address" | "distance_m">;
   let trips = $state<Row[] | null>(null);
 
   const day = new Date();
@@ -25,7 +25,7 @@
       .getFullList<Row>({
         filter: pb.filter("driver = {:me} && status = 'completed' && completed_at >= {:from}", { me: session.user.id, from: week < month ? week : month }),
         sort: "-completed_at",
-        fields: "id,fare,payment,completed_at,dropoff_address,distance_m",
+        fields: "id,service,fare,payment,completed_at,dropoff_address,distance_m",
       })
       .catch(() => []);
   });
@@ -40,6 +40,7 @@
     [t("Bulan ini"), sum(month)],
   ] as const);
   const thisMonth = $derived(totals[2][1].fare);
+  const car = $derived(trips?.[0]?.service === "car");
 </script>
 
 <svelte:head><title>{t("Pendapatan")} · Freejek</title></svelte:head>
@@ -63,7 +64,9 @@
     <p class="card keep">
       <Icon name="heart" />
       <span>
-        {#if thisMonth}
+        {#if thisMonth && car}
+          {t("Semuanya milik Anda. Potongan aplikasi taksi online lain belum dibatasi pemerintah; potongan 8% saja akan membuat Anda kehilangan {1} bulan ini.", rupiah(thisMonth * 0.08))}
+        {:else if thisMonth}
           {t("Semuanya milik Anda. Dengan potongan 8%, batas tertinggi yang diizinkan pemerintah, Anda akan kehilangan {1} bulan ini.", rupiah(thisMonth * 0.08))}
         {:else}
           {t("Semua ongkos milik Anda. Freejek tidak memotong, tidak ada saldo yang ditahan.")}

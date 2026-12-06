@@ -7,7 +7,8 @@ export type Config = {
   routing: boolean;
   push_key: string;
   offer_seconds: number;
-  tariffs: Record<string, { min: number; per_km: number }>;
+  /** Per service, per tariff zone: the minimum fare covering the first min_km km, then a price per km; for cars also the legal ceiling per km. */
+  tariffs: Record<string, Record<string, { min: number; min_km: number; per_km: number; max_per_km?: number }>>;
   donation: { qris: string; bank: string } | null;
   support: { whatsapp: string; hours: string } | null;
 };

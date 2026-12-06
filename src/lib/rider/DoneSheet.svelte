@@ -97,7 +97,11 @@
 
 <Dialog bind:open={why} title={t("Kenapa jumlahnya sama?")}>
   <p>{t("Freejek tidak mengambil potongan. Semua yang kamu bayar menjadi milik driver.")}</p>
-  <p>{t("Aplikasi ojek lain boleh memotong sampai 8% dari ongkos, dan driver sering melaporkan potongan nyata yang lebih besar.")}</p>
+  {#if trip.service === "car"}
+    <p>{t("Potongan aplikasi taksi online lain belum dibatasi pemerintah.")}</p>
+  {:else}
+    <p>{t("Aplikasi ojek lain boleh memotong sampai 8% dari ongkos, dan driver sering melaporkan potongan nyata yang lebih besar.")}</p>
+  {/if}
   <p>{t("Biaya server Freejek dibiayai donasi, bukan dari ongkosmu.")} <a href="/tentang">{t("Baca selengkapnya")}</a></p>
 </Dialog>
 {#if trip.driver_qris}

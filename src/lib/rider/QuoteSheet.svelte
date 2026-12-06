@@ -1,5 +1,6 @@
 <script lang="ts" module>
-  export type Order = { payment: "cash" | "qris"; pay_with: number; pickup_note: string; driver: string };
+  import type { QuoteOption, Service } from "../types";
+  export type Order = { service: Service; payment: "cash" | "qris"; pay_with: number; pickup_note: string; driver: string };
 </script>
 
 <script lang="ts">
@@ -19,7 +20,7 @@
     suggestion = null,
     favorites = [],
     busy = false,
-    order = $bindable({ payment: "cash", pay_with: 0, pickup_note: "", driver: "" }),
+    order = $bindable({ service: "bike", payment: "cash", pay_with: 0, pickup_note: "", driver: "" }),
     onorder,
     onedit,
     onback,
@@ -39,16 +40,23 @@
     onsuggest: () => void;
   } = $props();
 
+  const label: Record<Service, string> = { bike: "Motor", car: "Mobil" };
   let why = $state(false);
-  const tariff = $derived(quote ? session.config?.tariffs?.[quote.zone] : undefined);
+  const option = $derived(quote?.options.find((o) => o.service === order.service));
+  const tariff = $derived(quote && option ? session.config?.tariffs?.[option.service]?.[quote.zone] : undefined);
   // Notes a rider might hand over, so the driver brings change.
-  const notes = $derived(quote ? [...new Set([Math.ceil(quote.fare / 10000) * 10000, Math.ceil(quote.fare / 50000) * 50000, 100000])].filter((n) => n > quote!.fare).slice(0, 3) : []);
+  const notes = $derived(option ? [...new Set([Math.ceil(option.fare / 10000) * 10000, Math.ceil(option.fare / 50000) * 50000, 100000])].filter((n) => n > option.fare).slice(0, 3) : []);
+
+  function choose(o: QuoteOption) {
+    order.service = o.service;
+    if (order.pay_with && order.pay_with <= o.fare) order.pay_with = 0;
+  }
 </script>
 
 <div class="stack">
   <div class="row">
     <button class="icon-btn flat" aria-label={t("Kembali")} onclick={onback}><Icon name="back" /></button>
-    <h2 class="grow">{t("Pesan Freejek Motor")}</h2>
+    <h2 class="grow">{t("Pesan Freejek")}</h2>
   </div>
 
   <div class="route card">
@@ -72,27 +80,30 @@
         <button class="btn primary block" onclick={onsuggest}>{t("Jemput di {1}", suggestion.name)}</button>
       {/if}
     </div>
-  {:else if !quote}
+  {:else if !quote || !option}
     <div class="card skeleton" aria-busy="true" aria-label={t("Menghitung ongkos…")}></div>
   {:else}
-    <div class="fare">
-      <span class="ride" aria-hidden="true"><Icon name="bike" size={28} /></span>
-      <div class="grow">
-        <strong>{t("Motor")}</strong>
-        <p class="muted small num">{km(quote.distance_m)}{quote.estimated ? "*" : ""} · ± {minutes(quote.duration_s)}</p>
-      </div>
-      <div class="price">
-        <strong class="num">{rupiah(quote.fare)}</strong>
-        <button class="why" onclick={() => (why = true)}>{t("Kenapa?")}</button>
-      </div>
+    <div class="stack options" role="group" aria-label={t("Kendaraan")}>
+      {#each quote.options as o (o.service)}
+        <button class="fare" aria-pressed={o.service === option.service} onclick={() => choose(o)}>
+          <span class="ride" aria-hidden="true"><Icon name={o.service} size={28} /></span>
+          <span class="grow">
+            <strong>{t(label[o.service])}</strong>
+            <span class="muted small num">{km(o.distance_m)}{o.estimated ? "*" : ""} · ± {minutes(o.duration_s)}</span>
+          </span>
+          <strong class="num price">{rupiah(o.fare)}</strong>
+        </button>
+      {/each}
     </div>
     <p class="small muted">
-      {#if quote.drivers_nearby > 0}
-        {t("{1} driver di sekitar · jemput ± {2}", quote.drivers_nearby, minutes(quote.pickup_eta_s))}
+      {#if option.drivers_nearby > 0}
+        {t("{1} driver di sekitar · jemput ± {2}", option.drivers_nearby, minutes(option.pickup_eta_s))}
       {:else}
         {t("Belum ada driver online di dekatmu. Kamu tetap bisa mencoba.")}
       {/if}
-      {#if quote.estimated}<br />{t("* Jarak perkiraan. Ongkos tetap sesuai yang tertulis.")}{/if}
+      <button class="why" onclick={() => (why = true)}>{t("Kenapa ongkosnya segini?")}</button>
+      {#if option.service === "car"}<br />{t("Rute tanpa tol. Tol, kalau kamu minta lewat tol, dan parkir kamu bayar sendiri.")}{/if}
+      {#if option.estimated}<br />{t("* Jarak perkiraan. Ongkos tetap sesuai yang tertulis.")}{/if}
     </p>
     {#if quote.pickup_point}
       <p class="card small"><strong>{t("Titik jemput: {1}", quote.pickup_point.name)}</strong><br />{quote.pickup_point.note}</p>
@@ -134,14 +145,16 @@
 
     <div class="order">
       <button class="btn primary block" disabled={busy} onclick={onorder}>
-        {busy ? t("Memesan…") : t("Pesan · {1}", rupiah(quote.fare))}
+        {busy ? t("Memesan…") : t("Pesan {1} · {2}", t(label[option.service]), rupiah(option.fare))}
       </button>
     </div>
   {/if}
 </div>
 
 <Dialog bind:open={why} title={t("Kenapa ongkosnya segini?")}>
-  {#if quote && tariff}
+  {#if tariff?.max_per_km}
+    <p>{t("Kementerian Perhubungan membolehkan taksi online memungut {1} sampai {2} per km di wilayah ini. Freejek memakai yang terendah, {1} per km. Perjalanan di bawah {3} km dikenai minimal {4}, tapi tidak pernah lebih dari {2} per km. Dibulatkan ke Rp 500.", rupiah(tariff.per_km), rupiah(tariff.max_per_km), tariff.min_km, rupiah(tariff.min))}</p>
+  {:else if quote && tariff}
     <p>{t("Ini tarif terendah yang diizinkan Kementerian Perhubungan untuk zona {1}: {2} untuk 4 km pertama, lalu {3} per km, dibulatkan ke atas ke Rp 500.", quote.zone, rupiah(tariff.min), rupiah(tariff.per_km))}</p>
   {/if}
   <p>{t("Freejek tidak mengambil potongan sama sekali. Kamu bayar langsung ke driver, dan driver menerima seluruhnya.")}</p>
@@ -192,14 +205,32 @@
     color: var(--nila);
     font-weight: 600;
   }
+  .options {
+    gap: 8px;
+  }
   .fare {
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 14px;
-    border: 2px solid var(--nila);
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid var(--line);
     border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .fare[aria-pressed="true"] {
+    border-color: var(--nila);
     background: var(--nila-soft);
+  }
+  .fare[aria-pressed="true"] .ride {
+    background: var(--bg);
+  }
+  .fare .grow {
+    display: grid;
   }
   .ride {
     display: grid;
@@ -207,18 +238,13 @@
     width: 48px;
     height: 48px;
     border-radius: 12px;
-    background: var(--bg);
+    background: var(--surface);
     color: var(--nila);
   }
   .price {
-    text-align: right;
-  }
-  .price strong {
     font-size: 1.3rem;
   }
   .why {
-    display: block;
-    margin-left: auto;
     padding: 4px 0;
     border: 0;
     background: none;

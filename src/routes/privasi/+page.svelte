@@ -18,16 +18,16 @@
     <li>{t("Perjalanan: titik jemput dan tujuan beserta alamatnya, rute, jarak, ongkos, cara bayar, waktu, chat selama perjalanan, dan penilaian.")}</li>
     <li>{t("Lokasi penumpang: hanya saat aplikasi terbuka, untuk menentukan titik jemput. Tidak dilacak di latar belakang.")}</li>
     <li>{t("Lokasi driver: dikirim kira-kira setiap 15 detik selama online, supaya bisa ditawari order terdekat dan diikuti penumpang saat menjemput.")}</li>
-    <li>{t("Data driver: foto wajah, merek, model, warna, dan nomor polisi motor, SIM, STNK, QRIS bila diunggah, serta KTP dan swafoto. KTP dan swafoto dihapus begitu pendaftaran disetujui.")}</li>
+    <li>{t("Data driver: foto wajah, merek, model, warna, dan nomor polisi kendaraan, SIM, STNK, QRIS bila diunggah, serta KTP dan swafoto. KTP dan swafoto dihapus begitu pendaftaran disetujui.")}</li>
     <li>{t("Laporan yang kamu kirim, termasuk lokasi saat menekan tombol Darurat.")}</li>
     <li>{t("Catatan teknis server, seperti alamat IP dan waktu akses, untuk keamanan. Disimpan beberapa hari.")}</li>
   </ul>
 
   <h2>{t("Siapa melihat apa")}</h2>
   <ul>
-    <li>{t("Driver yang menerima pesananmu melihat nama, titik jemput, tujuan, dan penilaianmu. Penumpang melihat nama, foto, motor, nomor polisi, dan penilaian driver.")}</li>
+    <li>{t("Driver yang menerima pesananmu melihat nama, titik jemput, tujuan, dan penilaianmu. Penumpang melihat nama, foto, kendaraan, nomor polisi, dan penilaian driver.")}</li>
     <li>{t("Nomor telepon hanya terlihat oleh pihak lain dalam perjalanan bila kamu mengizinkan, dan dihapus dari catatan perjalanan begitu perjalanan selesai.")}</li>
-    <li>{t("Siapa pun yang menerima tautan perjalanan yang kamu bagikan bisa melihat nama depan driver, motor, nomor polisi, titik jemput, tujuan, dan posisi driver, sampai satu jam setelah perjalanan selesai.")}</li>
+    <li>{t("Siapa pun yang menerima tautan perjalanan yang kamu bagikan bisa melihat nama depan driver, kendaraan, nomor polisi, titik jemput, tujuan, dan posisi driver, sampai satu jam setelah perjalanan selesai.")}</li>
     <li>{t("Kontak daruratmu tidak menerima apa pun dari kami. Tombol Darurat membuka WhatsApp berisi tautan perjalanan, dan kamu sendiri yang mengirimnya.")}</li>
     <li>{t("Tim Freejek bisa melihat data di atas untuk memeriksa pendaftaran driver, menangani laporan, dan menjaga keselamatan.")}</li>
   </ul>

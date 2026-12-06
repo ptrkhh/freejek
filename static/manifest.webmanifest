@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Freejek: ojek tanpa potongan",
+  "name": "Freejek: ojek dan taksi tanpa potongan",
   "short_name": "Freejek",
-  "description": "Ojek online tanpa potongan: 100% ongkos untuk driver.",
+  "description": "Ojek dan taksi online tanpa potongan: 100% ongkos untuk driver.",
   "lang": "id",
   "start_url": "/",
   "scope": "/",

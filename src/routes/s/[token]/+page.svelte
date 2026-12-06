@@ -7,7 +7,7 @@
   import { errorCode, fj } from "#lib/pb.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { time, when } from "#lib/fmt.ts";
-  import { active, located, type TripStatus } from "#lib/types.ts";
+  import { active, located, type Service, type TripStatus } from "#lib/types.ts";
 
   // What GET /api/fj/share/{token} returns: just the status once the link has expired, more while it is live.
   type Shared = {
@@ -18,6 +18,7 @@
     dropoff?: Point;
     dropoff_address?: string;
     route?: string;
+    service?: Service;
     vehicle?: string;
     plate?: string;
     completed_at?: string;
@@ -83,7 +84,7 @@
     <a class="btn" href="/">{t("Buka Freejek")}</a>
   </main>
 {:else}
-  <MapView pickup={s?.pickup ?? null} dropoff={s?.dropoff ?? null} route={s?.route ?? ""} driver={driver} bottom={sheetH} />
+  <MapView pickup={s?.pickup ?? null} dropoff={s?.dropoff ?? null} route={s?.route ?? ""} driver={driver} vehicle={s?.service} bottom={sheetH} />
   <Sheet bind:height={sheetH} label={t("Perjalanan")}>
     {#if !s}
       <p class="muted">{t("Memuat…")}</p>
@@ -93,7 +94,7 @@
         <h1>{headline}</h1>
         {#if s.pickup}
           {#if s.plate}
-            <p class="row plate"><Icon name="bike" /><span class="grow">{s.vehicle}</span><strong>{s.plate}</strong></p>
+            <p class="row plate"><Icon name={s.service ?? "bike"} /><span class="grow">{s.vehicle}</span><strong>{s.plate}</strong></p>
           {/if}
           <ol class="legs">
             <li><span class="dot" aria-hidden="true"></span>{s.pickup_address || t("Titik di peta")}</li>
@@ -106,7 +107,7 @@
           <p class="muted">{t("Perjalanan bisa diikuti sampai satu jam setelah selesai.")}</p>
         {/if}
         <p class="small sos"><Icon name="shield" size={16} />{t("Kalau kamu khawatir dengan keselamatannya, telepon dia lebih dulu. Dalam keadaan darurat, telepon 112.")}</p>
-        <a class="small muted" href="/">{t("Freejek: ojek tanpa potongan, seluruh ongkos untuk driver.")}</a>
+        <a class="small muted" href="/">{t("Freejek: ojek dan taksi online tanpa potongan, seluruh ongkos untuk driver.")}</a>
       </div>
     {/if}
   </Sheet>

@@ -12,6 +12,8 @@ const messages: Record<string, string> = {
   too_far: "Tujuan terlalu jauh. Maksimal 50 km.",
   no_pickup_zone: "Driver tidak boleh menjemput di sini.",
   phone_required: "Tambahkan nomor WhatsApp di akunmu dulu.",
+  bad_service: "Pilih Motor atau Mobil dulu.",
+  service_not_here: "Mobil baru tersedia di Jabodetabek.",
   bad_payment: "Pilih cara bayar dulu.",
   bad_pay_with: "Uang yang kamu siapkan harus sama dengan atau lebih dari ongkos.",
   not_favorite: "Driver itu sudah tidak ada di daftar langgananmu.",

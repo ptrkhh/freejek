@@ -1,6 +1,6 @@
 # Roadmap: what waits, and why
 
-Freejek does motorbike rides in one city first, with as little to run and pay for as possible. Everything below was left out on purpose. Each item says what it waits for.
+Freejek does motorbike and car rides in one city first, with as little to run and pay for as possible. Everything below was left out on purpose. Each item says what it waits for.
 
 ## Before launch
 
@@ -13,6 +13,7 @@ Freejek does motorbike rides in one city first, with as little to run and pay fo
 | SOS that reaches a person | SOS calls 112 and sends the live location to the user's emergency contact. Reports reach staff only in the admin UI, and nobody is on call | A 24/7 safety contact and an alert channel (a WhatsApp group, or a bot that posts every SOS and report) |
 | Support number and hours | `/bantuan` shows them once `FJ_SUPPORT_WHATSAPP` is set | Someone to answer it |
 | Lawyer review of `/syarat` and `/privasi`, the tariff, PSE registration, Perpres 27/2026 | They are drafts written to be plain and honest, not checked by a lawyer | The yayasan's lawyer |
+| Cars through a licensed operator | PM 118/2018 lets an app onboard only cars of a licensed angkutan sewa khusus operator, each with a KESP card. The app doesn't ask for KESP yet | A lawyer, and a partner operator (a driver cooperative) or the yayasan's own licence; then a KESP upload in driver signup |
 | Donations switched on | No account to receive them yet; the asks stay hidden until `FJ_DONATION_QRIS` or `FJ_DONATION_BANK` is set | The yayasan's bank account and QRIS |
 | Publish the donation-ask counts on `/transparansi` | There is no data yet; the counts are already kept per day in `counters` | A month of real use |
 
@@ -22,16 +23,16 @@ Freejek does motorbike rides in one city first, with as little to run and pay fo
 | --- | --- | --- |
 | Android app (Tauri) | The PWA can't track GPS in the background: a driver who switches apps stops getting offers after 2 minutes, and riders see their position freeze. Store releases need the developer verification Google requires since 2026 | The yayasan's Google developer account (and a D-U-N-S number), then the Tauri Android build with background location and push |
 | iOS app | The PWA already works on iPhones through Safari | An Apple developer account, and riders asking for it |
-| Cars (Freejek Car) | Car tariffs follow other rules, drivers need other documents, and splitting a small driver pool across two services hurts both | Motorbike rides working well in the launch city |
 | Women-only matching (a woman rider can ask for a woman driver) | Needs gender recorded and checked for drivers, and enough women drivers online that the rider isn't left waiting | Enough women drivers in the launch city to answer in a few minutes |
 | A staff screen for approvals and reports | The PocketBase admin UI does the job for a handful of staff | More than a few approvals a day |
 | Food delivery | Merchants, menus and three-party payouts | Rides being stable |
+| Cars outside Jabodetabek | Each province sets its own car tariff (Jawa Tengah, Jawa Timur and Sulawesi Tengah differ from the national band) | Each province's current Pergub or Kepgub, checked by a lawyer |
 | More cities | Rider and driver liquidity is what kills projects like this (see [landscape.md](landscape.md)) | One city working, and a driver community or union in the next one |
 
 ## Never
 
 - **Commission, subscriptions or driver fees.** The driver keeps the whole fare.
-- **Surge pricing.** The fare is the legal lower bound, every time.
+- **Surge pricing.** Fares follow one published rule and never change with demand.
 - **Penalties for declining, acceptance rates, or hidden dispatch rules.** Offers go to the nearest drivers, favourites first, and drivers may say no.
 - **Ads, selling data, or promos paid by someone's cut.**
 - **Pop-up donation asks, or asking drivers.**

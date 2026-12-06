@@ -28,17 +28,20 @@ import (
 
 func TestFareAndZones(t *testing.T) {
 	for _, c := range []struct {
-		zone   string
-		meters int
-		want   int
+		service, zone string
+		meters, want  int
 	}{
-		{"II", 1000, 10500}, // minimum charge, rounded up to Rp 500
-		{"II", 11564, 29500},
-		{"I", 10000, 20000},
-		{"III", 4000, 9500},
+		{"bike", "II", 1000, 10500}, // minimum charge, rounded up to Rp 500
+		{"bike", "II", 11564, 29500},
+		{"bike", "I", 10000, 20000},
+		{"bike", "III", 4000, 9500},
+		{"car", "II", 300, 1500},    // the ceiling, Rp 6,000/km, rounded down
+		{"car", "II", 2100, 12500},  // still under the 4 km minimum's Rp 14,000
+		{"car", "II", 3000, 14000},  // the minimum
+		{"car", "II", 10100, 35500}, // Rp 3,500/km, rounded up
 	} {
-		if got := fareFor(c.zone, c.meters); got != c.want {
-			t.Errorf("fareFor(%s, %d) = %d, want %d", c.zone, c.meters, got, c.want)
+		if got := fareFor(c.service, c.zone, c.meters); got != c.want {
+			t.Errorf("fareFor(%s, %s, %d) = %d, want %d", c.service, c.zone, c.meters, got, c.want)
 		}
 	}
 	for _, c := range []struct {
@@ -216,8 +219,12 @@ func TestRide(t *testing.T) {
 
 	q := s.post("/api/fj/quote", "", map[string]any{"pickup": A, "dropoff": B})
 	s.want(q, 200, "public quote")
-	if q.body["fare"] != 29500.0 || q.body["zone"] != "II" || q.body["drivers_nearby"] != 2.0 || q.body["estimated"] != true {
+	if opts, _ := q.body["options"].([]any); len(opts) != 2 || q.body["zone"] != "II" {
 		t.Fatalf("quote: %v", q.body)
+	} else if bike, car := opts[0].(map[string]any), opts[1].(map[string]any); bike["service"] != "bike" || bike["fare"] != 29500.0 ||
+		bike["drivers_nearby"] != 2.0 || bike["estimated"] != true || car["service"] != "car" || car["drivers_nearby"] != 0.0 ||
+		car["fare"] != float64(fareFor("car", "II", int(car["distance_m"].(float64)))) {
+		t.Fatalf("quote options: %v", opts)
 	}
 	s.want(s.post("/api/fj/quote", "", map[string]any{"pickup": A, "dropoff": map[string]float64{"lat": -6.201, "lon": 106.82}}), 400, "too close")
 	s.want(s.post("/api/fj/quote", "", map[string]any{"pickup": A, "dropoff": map[string]float64{"lat": -33.87, "lon": 151.21}}), 400, "Sydney")
@@ -391,6 +398,52 @@ func TestRide(t *testing.T) {
 	}
 	if rep := s.record("reports", report); rep.GetString("user") != "" || rep.GetString("text") != "Minta tambahan" {
 		t.Fatalf("report after deletion: %v", rep)
+	}
+}
+
+// Car and motorbike drivers each get only their own kind of order.
+func TestCar(t *testing.T) {
+	s := serve(t, Config{Wave: time.Second, SearchTimeout: 3 * time.Second})
+	staff := s.staff()
+	_, rt := s.user("Rina", "+6281234567890")
+	ids := map[string]string{} // vehicle type -> driver's user id
+	for i, v := range []string{"bike", "car"} {
+		u, tok := s.user("Driver "+v, "+628111111111"+string(rune('0'+i)))
+		r := s.post("/api/collections/drivers/records", tok, map[string]any{
+			"user": u.Id, "vehicle_type": v, "vehicle_brand": "Toyota", "vehicle_model": "Avanza", "vehicle_color": "Putih", "plate": "B 1" + string(rune('0'+i)) + "0 CAR",
+		})
+		s.want(r, 200, "driver signup")
+		s.want(s.do("PATCH", "/api/collections/drivers/records/"+r.body["id"].(string), staff, map[string]any{"status": "approved"}), 200, "approval")
+		s.want(s.post("/api/fj/driver/online", tok, map[string]any{"online": true, "lat": -6.201, "lon": 106.82}), 200, "going online")
+		ids[v] = u.Id
+	}
+	q := s.post("/api/fj/quote", "", map[string]any{"pickup": A, "dropoff": B})
+	s.want(q, 200, "quote")
+	for _, o := range q.body["options"].([]any) {
+		if o.(map[string]any)["drivers_nearby"] != 1.0 {
+			t.Fatalf("each service should count only its own driver: %v", q.body)
+		}
+	}
+	s.want(s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "service": "truck"}), 400, "unknown service")
+	bandung, bandung2 := map[string]float64{"lat": -6.91, "lon": 107.6}, map[string]float64{"lat": -6.95, "lon": 107.6}
+	if q := s.post("/api/fj/quote", "", map[string]any{"pickup": bandung, "dropoff": bandung2}); len(q.body["options"].([]any)) != 1 {
+		t.Fatalf("cars are offered only in Jabodetabek: %v", q.body)
+	}
+	s.want(s.post("/api/fj/trips", rt, map[string]any{"pickup": bandung, "dropoff": bandung2, "service": "car"}), 400, "a car outside Jabodetabek")
+	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "service": "car"})
+	s.want(r, 200, "ordering a car")
+	if r.body["service"] != "car" || r.body["fare"] != float64(fareFor("car", "II", int(r.body["distance_m"].(float64)))) {
+		t.Fatalf("car trip: %v", r.body)
+	}
+	if s.pending(ids["car"], 3*time.Second) == "" {
+		t.Fatal("the car driver got no offer")
+	}
+	if s.pending(ids["bike"], 300*time.Millisecond) != "" {
+		t.Fatal("a motorbike driver was offered a car trip")
+	}
+	s.want(s.post("/api/fj/trips/"+r.body["id"].(string)+"/cancel", rt, nil), 200, "rider cancel") // ends the search before the app closes
+	if s.pending(ids["car"], 100*time.Millisecond) != "" {
+		t.Fatal("offers outlived the cancelled trip")
 	}
 }
 

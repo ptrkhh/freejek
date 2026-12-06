@@ -120,7 +120,7 @@
     <ul class="tips">
       <li>{t("Cocokkan wajah, nama, dan nomor polisi dengan yang tertera di aplikasi sebelum naik.")}</li>
       <li>{t("Bagikan perjalanan ke keluarga atau teman. Mereka bisa melihat posisimu tanpa memasang aplikasi.")}</li>
-      <li>{t("Pakai helm yang disediakan driver.")}</li>
+      <li>{t("Naik motor: pakai helm yang disediakan driver. Naik mobil: pakai sabuk pengaman.")}</li>
       <li>{t("Bayar sesuai ongkos di aplikasi. Freejek tidak pernah menambah biaya apa pun.")}</li>
       <li>{t("Jangan beri kata sandi atau kode apa pun kepada siapa pun, termasuk yang mengaku dari Freejek.")}</li>
     </ul>

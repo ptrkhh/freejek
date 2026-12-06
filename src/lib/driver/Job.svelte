@@ -33,7 +33,7 @@
   const target = $derived(trip.status === "ongoing" ? trip.dropoff : trip.pickup);
   const away = $derived(me ? haversine(me, target) : 0);
   const waited = $derived(trip.arrived_at ? Math.max(0, now - when(trip.arrived_at).getTime()) : 0);
-  const reasons = ["Motor bermasalah", "Penumpang minta dibatalkan", "Titik jemput terlalu jauh", "Lainnya"];
+  const reasons = ["Kendaraan bermasalah", "Penumpang minta dibatalkan", "Titik jemput terlalu jauh", "Lainnya"];
 
   onMount(() => {
     const id = setInterval(() => (now = Date.now()), 1000);

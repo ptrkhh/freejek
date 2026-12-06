@@ -7,18 +7,32 @@ import (
 	"github.com/pocketbase/pocketbase/tools/types"
 )
 
-// tariff is a Kepmenhub ojek online tariff: a minimum charge that covers the first 4 km, then a price per km.
+// tariff is a fare rule: a minimum charge that covers the first MinKm, then a price per km. MaxPerKm, when set, is
+// the legal ceiling per km, which short trips must stay under.
 type tariff struct {
-	Min   int `json:"min"`
-	PerKm int `json:"per_km"`
+	Min      int `json:"min"`
+	MinKm    int `json:"min_km"`
+	PerKm    int `json:"per_km"`
+	MaxPerKm int `json:"max_per_km,omitempty"`
 }
 
-// Lower bounds of Kepmenhub KP 667/2022. Freejek charges the lowest legal fare, and the driver keeps all of it.
-// shortcut: re-check against the current Kepmenhub before launch; a 2026 revision was announced but not yet published.
-var tariffs = map[string]tariff{
-	"I":   {Min: 8000, PerKm: 2000},  // Sumatra, Java outside Jabodetabek, Bali
-	"II":  {Min: 10200, PerKm: 2550}, // Jabodetabek
-	"III": {Min: 9200, PerKm: 2300},  // Kalimantan, Sulawesi, Nusa Tenggara, Maluku, Papua
+// Lower bounds per service and zone. Freejek charges the lowest legal fare, and the driver keeps all of it.
+var tariffs = map[string]map[string]tariff{
+	// Kepmenhub KP 667/2022, rounded up to Rp 500.
+	// shortcut: re-check against the current Kepmenhub before launch; a 2026 revision was announced but not yet published.
+	"bike": {
+		"I":   {Min: 8000, MinKm: 4, PerKm: 2000},  // Sumatra, Java outside Jabodetabek, Bali
+		"II":  {Min: 10200, MinKm: 4, PerKm: 2550}, // Jabodetabek
+		"III": {Min: 9200, MinKm: 4, PerKm: 2300},  // Kalimantan, Sulawesi, Nusa Tenggara, Maluku, Papua
+	},
+	// Taksi online: the Kemenhub bounds for Wilayah I (Sumatra, Java, Bali), Rp 3,500-6,000 per km, unchanged since 2017;
+	// the Minister sets them for areas across provinces, such as Jabodetabek (PM 118/2018). They set no minimum fare, so
+	// Freejek charges the floor for at least 4 km, as KP 667/2022 does for motorbikes, but never above the ceiling.
+	// Jabodetabek only: provinces set their own car tariffs (Jawa Tengah and Jawa Timur higher, Sulawesi Tengah lower).
+	// shortcut: the Jabodetabek bounds come from news reports, not the decree itself; a lawyer checks them before launch.
+	"car": {
+		"II": {Min: 14000, MinKm: 4, PerKm: 3500, MaxPerKm: 6000},
+	},
 }
 
 // zoneOf picks the tariff zone of a pickup.
@@ -34,14 +48,20 @@ func zoneOf(p types.GeoPoint) string {
 }
 
 // fareFor prices a trip of the given road distance, rounded up to Rp 500 so cash is easy.
-// Rounding up stays inside the legal band: each zone's upper bound is at least Rp 1,800 above its lower bound.
-func fareFor(zone string, meters int) int {
-	t := tariffs[zone]
+// Rounding up stays inside the legal band: each upper bound is well over Rp 500 above its lower bound.
+// The ceiling is rounded down instead, so a capped short trip stays legal too (trips are at least 300 m).
+func fareFor(service, zone string, meters int) int {
+	t := tariffs[service][zone]
+	km := float64(meters) / 1000
 	fare := float64(t.Min)
-	if km := float64(meters) / 1000; km > 4 {
-		fare += (km - 4) * float64(t.PerKm)
+	if km > float64(t.MinKm) {
+		fare += (km - float64(t.MinKm)) * float64(t.PerKm)
 	}
-	return int(math.Ceil(fare/500)) * 500
+	rounded := int(math.Ceil(fare/500)) * 500
+	if t.MaxPerKm > 0 {
+		rounded = min(rounded, int(km*float64(t.MaxPerKm))/500*500)
+	}
+	return rounded
 }
 
 func inIndonesia(p types.GeoPoint) bool {

@@ -265,7 +265,7 @@
       {:else if driver?.online}
         <div class="stack">
           <div class="row waiting">
-            <span class="radar" aria-hidden="true"><span></span><Icon name="bike" /></span>
+            <span class="radar" aria-hidden="true"><span></span><Icon name={driver.vehicle_type} /></span>
             <div class="grow">
               <h2>{t("Mencari order di sekitar Anda")}</h2>
               <p class="small muted">{t("Biarkan aplikasi ini terbuka. Order baru akan berbunyi.")}</p>
@@ -328,7 +328,6 @@
         {:else}
           <a class="btn primary block" href="/driver/daftar">{t("Daftar jadi driver")}</a>
         {/if}
-        <p class="small muted">{t("Saat ini Freejek baru menerima driver motor. Mobil menyusul.")}</p>
       </section>
     {/if}
   </main>

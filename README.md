@@ -1,19 +1,19 @@
 # Freejek
 
-**Ojek online tanpa potongan.** A non-profit, zero-commission alternative to Gojek and Grab for Indonesia.
+**Ojek dan taksi online tanpa potongan.** A non-profit, zero-commission alternative to Gojek and Grab for Indonesia: motorbike and car rides.
 
 - Riders pay the driver directly, in cash or to the driver's own QRIS. Freejek never touches the fare, so **100% goes to the driver**.
 - Running costs (servers, maps, staff) are paid by donations and grants, never by the people doing the work. Riders are asked Wikipedia-style: rarely, honestly, and never while they are ordering or riding.
 - Food delivery may come later on the same principle.
 
-Status: motorbike rides work end to end as an installable web app (PWA), checked with two-sided browser runs: a rider and a driver on separate phones. Not launched. What comes next, and why it waits: [docs/roadmap.md](docs/roadmap.md). Similar projects: [docs/landscape.md](docs/landscape.md).
+Status: motorbike and car rides work end to end as an installable web app (PWA), checked with two-sided browser runs: a rider and a driver on separate phones. Not launched. What comes next, and why it waits: [docs/roadmap.md](docs/roadmap.md). Similar projects: [docs/landscape.md](docs/landscape.md).
 
 ## What works
 
 | Rider | Driver |
 | --- | --- |
-| Search places (OpenStreetMap), save Rumah, Kantor and others, or tap the map | Sign up in the app: vehicle, plate, SIM, STNK, KTP and a selfie. Staff approve; the KTP and selfie are then deleted |
-| See the fare, road distance and route before ordering. Pay cash (say which note, so the driver brings change) or to the driver's QRIS | Go online. Offers come one wave at a time, with push notifications even when the app is in the background |
+| Search places (OpenStreetMap), save Rumah, Kantor and others, or tap the map | Sign up in the app as a motorbike or car driver: vehicle, plate, SIM (C or A), STNK, KTP and a selfie. Staff approve; the KTP and selfie are then deleted |
+| Choose Motor or Mobil, each with its fare, road distance and route, before ordering. Car routes avoid toll roads; tolls the rider asks for, and parking, are the rider's to pay. Pay cash (say which note, so the driver brings change) or to the driver's QRIS | Go online. Offers for your vehicle come one wave at a time, with push notifications even when the app is in the background |
 | A pickup note for the driver ("depan gerbang"). Where ojol pickups are banned (stations, some malls), the app moves you to the nearest allowed pickup point | Each offer shows the fare (all of it is yours), the distance to the pickup, the route, and the rider's rating, or "Penumpang baru" |
 | Searching: the nearest drivers get the order first, your favourite driver before anyone | 15 seconds to answer. Declining or missing an offer costs nothing |
 | The driver's name, photo, vehicle, plate and rating; their live position on the map | Navigate with Google Maps; chat with quick replies; call the rider |
@@ -29,11 +29,11 @@ Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help an
 
 | Decision | Why | Revisit when |
 | --- | --- | --- |
-| Motorbike rides first; cars and food later | Rides prove we can get riders and drivers into one place; food needs merchants and three-party payouts | Rides are stable in the launch city |
+| Motorbike and car rides; food later | Car drivers lose the same cut elsewhere, and riders compare both on one screen. Food needs merchants and three-party payouts | Rides are stable in the launch city |
 | No money handling: the rider pays the driver directly | 0% commission needs no escrow or payment licence, and there is nothing to skim | Riders demand in-app payment |
-| Fare = the lower bound of Kepmenhub KP 667/2022 for the pickup's zone, rounded up to Rp500: zone I Rp8,000 for the first 4 km then Rp2,000/km, zone II Rp10,200 then Rp2,550/km, zone III Rp9,200 then Rp2,300/km | The lowest fare the law allows, and the driver keeps all of it. The server computes it and shows it before ordering | **A lawyer checks the current tariff before launch** |
-| Road distance from Valhalla; straight line × 1.3 if routing is down | Fair fares need real roads | Self-host Valhalla before launch (see roadmap) |
-| Offers in waves: up to 3 of the nearest free drivers at a time, 1 km out, then up to 10 km; the rider's favourite driver alone first. No acceptance rates, no penalties | Riders get the closest driver; drivers stay free to say no | Many drivers per area |
+| Fare = the lower bound of Kepmenhub KP 667/2022 for the pickup's zone, rounded up to Rp500: zone I Rp8,000 for the first 4 km then Rp2,000/km, zone II Rp10,200 then Rp2,550/km, zone III Rp9,200 then Rp2,300/km. Cars, Jabodetabek only: the Kemenhub taksi online floor of Rp3,500/km (band Rp3,500–6,000, unchanged since 2017), at least Rp14,000 for the first 4 km but never above Rp6,000/km | The lowest fare the law allows, and the driver keeps all of it. The server computes it and shows it before ordering. Cars stay in Jabodetabek because each province sets its own car tariff (Jawa Tengah and Jawa Timur higher, Sulawesi Tengah lower) | **A lawyer checks the current tariffs before launch**; the car band comes from news reports, not the decree |
+| Road distance from Valhalla, avoiding toll roads (motorbikes are banned there; car tolls aren't in the fare); straight line × 1.3 if routing is down | Fair fares need real roads | Self-host Valhalla before launch (see roadmap) |
+| Offers in waves: up to 3 of the nearest free drivers of the chosen vehicle at a time, 1 km out, then up to 10 km; the rider's favourite driver alone first. No acceptance rates, no penalties | Riders get the closest driver; drivers stay free to say no | Many drivers per area |
 | Two-way ratings: thumbs up or down with tags, shown as a percent after 5 ratings ("Penumpang baru" before that). Either side can block the other. No automatic suspension | One bad first rating shouldn't define anyone, and a person, not a formula, decides who leaves | Enough trips to see patterns |
 | Phone numbers only with consent and only during the trip; chat stays in the app | Neither side should keep the other's number | — |
 | Donations: riders only, on the receipt, at most once a month, from their 3rd trip that month, with that month's real numbers. "Nanti saja" snoozes 30 days, "Jangan tampilkan lagi" stops it. Drivers are never asked | Ask the people who save money, when they have just seen the savings, and never block a trip | The anonymous daily counts in `counters` (shown, tapped, snoozed, never, done) show it annoys people |
@@ -115,7 +115,8 @@ docker compose up -d --build    # builds the app and server, then runs them with
 
 These involve signing, paying, registering or speaking for Freejek:
 
-1. Register the Yayasan and get legal advice on PSE registration (Komdigi), Permenhub 12/2019, Perpres 27/2026, the tariff, and the `/syarat` and `/privasi` drafts.
+1. Register the Yayasan and get legal advice on PSE registration (Komdigi), Permenhub 12/2019, Perpres 27/2026, the tariffs, and the `/syarat` and `/privasi` drafts.
+   - **Cars are blocked on this before launch.** Under PM 118/2018 a taksi online app may only onboard cars of a licensed angkutan sewa khusus (ASK) operator: a PT, cooperative, BUMN/BUMD or small business. Each car needs a KESP card, renewed yearly, and each driver a SIM A Umum. So Freejek needs a partner operator (a driver cooperative fits) or its own licence. The app asks for SIM A Umum but not yet for KESP. The 8% commission cap of Perpres 27/2026 covers motorbikes only.
 2. Renew `freejek.org` before 6 Dec 2027: it is registered at Rumahweb with auto-renew off, and its DNS is at Cloudflare. Or transfer it to Cloudflare, which charges cost price. Later: bank account and QRIS for donations, Android developer verification (US$25; organisations need a D-U-N-S number) and an Apple developer account.
 3. Trademark: [PDKI](https://pdki-indonesia.dgip.go.id) has no mark "freejek" (searched 5 Dec 2026) and no app or company of that name turned up on the web, so file the mark along with the yayasan's other paperwork. `freejek.com` was registered on 5 Nov 2026 by an unknown owner (Hostinger, "Coming soon" page).
 4. A support WhatsApp number and a 24/7 safety contact, and people to staff them.

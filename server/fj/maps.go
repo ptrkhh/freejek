@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
@@ -23,10 +24,10 @@ type route struct {
 	Estimated bool
 }
 
-// route asks Valhalla for the motorbike route and falls back to an estimate, so ordering never depends on it.
-func (f *fj) route(ctx context.Context, a, b types.GeoPoint) route {
+// route asks Valhalla for the road route of a service and falls back to an estimate, so ordering never depends on it.
+func (f *fj) route(ctx context.Context, service string, a, b types.GeoPoint) route {
 	if f.cfg.ValhallaURL != "" {
-		r, err := f.valhalla(ctx, a, b)
+		r, err := f.valhalla(ctx, service, a, b)
 		if err == nil {
 			return r
 		}
@@ -36,11 +37,15 @@ func (f *fj) route(ctx context.Context, a, b types.GeoPoint) route {
 	return route{Meters: int(m), Seconds: int(m/6) + 60, Estimated: true} // about 22 km/h in traffic
 }
 
-func (f *fj) valhalla(ctx context.Context, a, b types.GeoPoint) (route, error) {
+func (f *fj) valhalla(ctx context.Context, service string, a, b types.GeoPoint) (route, error) {
+	costing, options := "motor_scooter", map[string]any{"top_speed": 50} // keeps off toll roads, where motorbikes are banned
+	if service == "car" {
+		costing, options = "auto", map[string]any{"use_tolls": 0} // tolls aren't in the fare, so the priced route avoids them
+	}
 	body, _ := json.Marshal(map[string]any{
 		"locations":       []map[string]float64{{"lat": a.Lat, "lon": a.Lon}, {"lat": b.Lat, "lon": b.Lon}},
-		"costing":         "motor_scooter", // keeps off toll roads, where motorbikes are banned
-		"costing_options": map[string]any{"motor_scooter": map[string]any{"top_speed": 50}},
+		"costing":         costing,
+		"costing_options": map[string]any{costing: options},
 		"directions_type": "none",
 	})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, f.cfg.ValhallaURL+"/route", bytes.NewReader(body))
@@ -177,11 +182,13 @@ type tripReq struct {
 	DropoffAddress string         `json:"dropoff_address"`
 	Payment        string         `json:"payment"`
 	PayWith        int            `json:"pay_with"`
-	Driver         string         `json:"driver"` // a favorite driver to ask first
+	Driver         string         `json:"driver"`  // a favorite driver to ask first
+	Service        string         `json:"service"` // bike or car; empty means bike
 }
 
 type priced struct {
 	route
+	Service     string
 	Zone        string
 	Fare        int
 	PickupPoint *core.Record
@@ -189,11 +196,21 @@ type priced struct {
 
 // price checks a ride and computes its fare. Quote and ordering share it, so riders pay what they were shown.
 func (f *fj) price(ctx context.Context, r tripReq) (*priced, error) {
+	if r.Service == "" {
+		r.Service = "bike"
+	}
+	if tariffs[r.Service] == nil {
+		return nil, fail(http.StatusBadRequest, "bad_service")
+	}
 	if !inIndonesia(r.Pickup) || !inIndonesia(r.Dropoff) {
 		return nil, fail(http.StatusBadRequest, "outside_area")
 	}
 	if haversine(r.Pickup, r.Dropoff) < 300 {
 		return nil, fail(http.StatusBadRequest, "too_close")
+	}
+	zone := zoneOf(r.Pickup)
+	if _, ok := tariffs[r.Service][zone]; !ok {
+		return nil, fail(http.StatusBadRequest, "service_not_here") // cars outside Jabodetabek, for now
 	}
 	zones, err := f.app.FindRecordsByFilter("zones", "active = true", "", 0, 0)
 	if err != nil {
@@ -211,12 +228,11 @@ func (f *fj) price(ctx context.Context, r tripReq) (*priced, error) {
 		}
 		point = z
 	}
-	rt := f.route(ctx, r.Pickup, r.Dropoff)
+	rt := f.route(ctx, r.Service, r.Pickup, r.Dropoff)
 	if rt.Meters > 50000 {
 		return nil, fail(http.StatusBadRequest, "too_far")
 	}
-	zone := zoneOf(r.Pickup)
-	return &priced{route: rt, Zone: zone, Fare: fareFor(zone, rt.Meters), PickupPoint: point}, nil
+	return &priced{route: rt, Service: r.Service, Zone: zone, Fare: fareFor(r.Service, zone, rt.Meters), PickupPoint: point}, nil
 }
 
 func nearestPoint(zones []*core.Record, p types.GeoPoint) map[string]any {
@@ -232,31 +248,53 @@ func nearestPoint(zones []*core.Record, p types.GeoPoint) map[string]any {
 	return map[string]any{"name": best.GetString("name"), "note": best.GetString("note"), "center": best.GetGeoPoint("center")}
 }
 
-// quote prices a ride without an account, so people can see the fare before signing up.
+// quote prices a ride by motorbike and by car without an account, so people can compare fares before signing up.
 func (f *fj) quote(e *core.RequestEvent) error {
 	var r tripReq
 	if err := e.BindBody(&r); err != nil {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
-	q, err := f.price(e.Request.Context(), r)
-	if err != nil {
-		return reply(e, err)
+	services := []string{"bike", "car"}
+	qs := make([]*priced, len(services))
+	errs := make([]error, len(services))
+	var wg sync.WaitGroup
+	for i, s := range services {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			r := r
+			r.Service = s
+			qs[i], errs[i] = f.price(e.Request.Context(), r)
+		}()
 	}
-	n, eta := f.nearby(r.Pickup)
-	out := map[string]any{
-		"distance_m": q.Meters, "duration_s": q.Seconds, "route": q.Shape, "estimated": q.Estimated,
-		"zone": q.Zone, "fare": q.Fare, "drivers_nearby": n, "pickup_eta_s": eta, "pickup_point": nil,
+	wg.Wait()
+	out := map[string]any{"pickup_point": nil}
+	options := []map[string]any{}
+	for _, q := range qs {
+		if q == nil {
+			continue // e.g. the car route is over the limit while the motorbike one isn't
+		}
+		n, eta := f.nearby(r.Pickup, q.Service)
+		options = append(options, map[string]any{
+			"service": q.Service, "distance_m": q.Meters, "duration_s": q.Seconds, "route": q.Shape, "estimated": q.Estimated,
+			"fare": q.Fare, "drivers_nearby": n, "pickup_eta_s": eta,
+		})
+		out["zone"] = q.Zone
+		if q.PickupPoint != nil {
+			out["pickup_point"] = map[string]any{"name": q.PickupPoint.GetString("name"), "note": q.PickupPoint.GetString("note")}
+		}
 	}
-	if q.PickupPoint != nil {
-		out["pickup_point"] = map[string]any{"name": q.PickupPoint.GetString("name"), "note": q.PickupPoint.GetString("note")}
+	if len(options) == 0 {
+		return reply(e, errs[0])
 	}
+	out["options"] = options
 	return e.JSON(http.StatusOK, out)
 }
 
-// nearby counts free drivers within 3 km of p and estimates when the nearest could arrive.
-func (f *fj) nearby(p types.GeoPoint) (n int, etaS int) {
-	drivers, err := f.app.FindRecordsByFilter("drivers", available+" && geoDistance(location.lon, location.lat, {:lon}, {:lat}) <= 3",
-		"", 200, 0, dbx.Params{"since": fresh(), "lon": p.Lon, "lat": p.Lat})
+// nearby counts free drivers of a service within 3 km of p and estimates when the nearest could arrive.
+func (f *fj) nearby(p types.GeoPoint, service string) (n int, etaS int) {
+	drivers, err := f.app.FindRecordsByFilter("drivers", available+" && vehicle_type = {:service} && geoDistance(location.lon, location.lat, {:lon}, {:lat}) <= 3",
+		"", 200, 0, dbx.Params{"since": fresh(), "service": service, "lon": p.Lon, "lat": p.Lat})
 	if err != nil {
 		return 0, 0
 	}

@@ -4,12 +4,14 @@
   import { session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { rupiah } from "#lib/fmt.ts";
+  import type { Service } from "#lib/types.ts";
 
   const ZONES: [string, string][] = [
     ["II", "Jabodetabek"],
     ["I", "Jawa di luar Jabodetabek, Sumatra, Bali"],
     ["III", "Kalimantan, Sulawesi, Nusa Tenggara, Maluku, Papua"],
   ];
+  const label: Record<Service, string> = { bike: "Motor", car: "Mobil" };
   const tariffs = $derived(session.config?.tariffs ?? {});
 </script>
 
@@ -18,31 +20,32 @@
 <AppBar title={t("Tentang Freejek")} />
 
 <main class="page prose">
-  <h1>{t("Ojek online tanpa potongan")}</h1>
-  <p>{t("Freejek adalah aplikasi ojek online nirlaba. Penumpang membayar langsung ke driver, dan driver menerima seluruh ongkosnya. Freejek tidak mengambil potongan, tidak memasang iklan, dan tidak menjual data siapa pun.")}</p>
+  <h1>{t("Ojek dan taksi online tanpa potongan")}</h1>
+  <p>{t("Freejek adalah aplikasi ojek dan taksi online nirlaba. Penumpang membayar langsung ke driver, dan driver menerima seluruh ongkosnya. Freejek tidak mengambil potongan, tidak memasang iklan, dan tidak menjual data siapa pun.")}</p>
 
   <h2>{t("Tanya jawab")}</h2>
 
   <details open>
     <summary>{t("Kenapa Freejek tidak memotong ongkos?")}</summary>
-    <p>{t("Yang bekerja adalah driver: motornya, bensinnya, waktunya. Aturan pemerintah membolehkan aplikasi ojek memotong sampai 8% dari ongkos, dan serikat driver melaporkan potongan nyata yang lebih besar dari itu. Freejek memotong 0%.")}</p>
+    <p>{t("Yang bekerja adalah driver: kendaraannya, bensinnya, waktunya. Aturan pemerintah membolehkan aplikasi ojek memotong sampai 8% dari ongkos, dan serikat driver melaporkan potongan nyata yang lebih besar dari itu. Potongan aplikasi taksi online belum dibatasi sama sekali. Freejek memotong 0%.")}</p>
   </details>
 
   <details>
     <summary>{t("Bagaimana ongkos dihitung?")}</summary>
-    <p>{t("Dari jarak perjalanan, memakai tarif batas bawah resmi Kementerian Perhubungan (KP 667/2022) untuk wilayahmu: ongkos minimum untuk 4 km pertama, lalu tarif per km. Dibulatkan ke atas ke Rp 500 terdekat. Tidak ada tarif naik saat ramai dan tidak ada biaya jasa aplikasi.")}</p>
-    {#if Object.keys(tariffs).length}
+    <p>{t("Dari jarak perjalanan, memakai tarif batas bawah resmi Kementerian Perhubungan untuk wilayahmu: ongkos minimum untuk 4 km pertama, lalu tarif per km. Motor mengikuti KP 667/2022. Mobil mengikuti tarif taksi online, dan perjalanan pendek naik mobil tidak pernah melebihi batas atas per km. Mobil baru tersedia di Jabodetabek. Dibulatkan ke Rp 500. Tidak ada tarif naik saat ramai dan tidak ada biaya jasa aplikasi.")}</p>
+    {#each Object.entries(tariffs) as [service, zones] (service)}
       <table>
-        <thead><tr><th>{t("Wilayah")}</th><th>{t("4 km pertama")}</th><th>{t("Per km berikutnya")}</th></tr></thead>
+        <caption>{t(label[service as Service] ?? service)}</caption>
+        <thead><tr><th>{t("Wilayah")}</th><th>{t("{1} km pertama", Object.values(zones)[0]?.min_km ?? 0)}</th><th>{t("Per km berikutnya")}</th></tr></thead>
         <tbody>
           {#each ZONES as [z, where] (z)}
-            {#if tariffs[z]}
-              <tr><td>{t(where)}</td><td class="num">{rupiah(tariffs[z].min)}</td><td class="num">{rupiah(tariffs[z].per_km)}</td></tr>
+            {#if zones[z]}
+              <tr><td>{t(where)}</td><td class="num">{rupiah(zones[z].min)}</td><td class="num">{rupiah(zones[z].per_km)}</td></tr>
             {/if}
           {/each}
         </tbody>
       </table>
-    {/if}
+    {/each}
   </details>
 
   <details>
@@ -74,11 +77,6 @@
   </details>
 
   <details>
-    <summary>{t("Kenapa belum ada mobil?")}</summary>
-    <p>{t("Kami mulai dari ojek motor, yang paling banyak dipakai dan paling terdampak potongan. Mobil menyusul.")}</p>
-  </details>
-
-  <details>
     <summary>{t("Siapa yang membuat Freejek?")}</summary>
     <p>
       {t("Proyek nirlaba kecil dengan kode terbuka (lisensi AGPL). Siapa pun boleh memeriksa cara kerjanya dan ikut membangun.")}
@@ -107,9 +105,13 @@
   }
   table {
     width: 100%;
-    margin-top: 10px;
+    margin-top: 14px;
     border-collapse: collapse;
     font-size: 0.9rem;
+  }
+  caption {
+    text-align: left;
+    font-weight: 700;
   }
   th,
   td {

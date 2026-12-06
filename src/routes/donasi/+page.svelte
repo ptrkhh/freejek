@@ -32,7 +32,7 @@
   <section class="hero stack">
     <Icon name="heart" size={36} />
     <h1>{t("Freejek tidak memotong ongkos sepeser pun.")}</h1>
-    <p>{t("Karena itu, server, peta, dan pengembangan Freejek dibiayai donasi dari orang-orang yang ingin ojek online adil bagi driver.")}</p>
+    <p>{t("Karena itu, server, peta, dan pengembangan Freejek dibiayai donasi dari orang-orang yang ingin ojek dan taksi online adil bagi driver.")}</p>
   </section>
 
   {#if !session.config}
@@ -74,11 +74,11 @@
 
   <section class="stack">
     <h2>{t("Cara lain membantu")}</h2>
-    <button class="row link" onclick={() => share("/", t("Ojek online tanpa potongan: seluruh ongkos untuk driver."))}>
+    <button class="row link" onclick={() => share("/", t("Ojek dan taksi online tanpa potongan: seluruh ongkos untuk driver."))}>
       <Icon name="share" /><span class="grow">{t("Ajak teman naik Freejek")}</span><Icon name="right" />
     </button>
-    <button class="row link" onclick={() => share("/driver", t("Narik ojek tanpa potongan: ongkos utuh untuk driver."))}>
-      <Icon name="bike" /><span class="grow">{t("Kabari driver ojek yang kamu kenal")}</span><Icon name="right" />
+    <button class="row link" onclick={() => share("/driver", t("Narik motor atau mobil tanpa potongan: ongkos utuh untuk driver."))}>
+      <Icon name="bike" /><span class="grow">{t("Kabari driver yang kamu kenal")}</span><Icon name="right" />
     </button>
     <a class="row link" href="/bantuan"><Icon name="alert" /><span class="grow">{t("Laporkan masalah di aplikasi")}</span><Icon name="right" /></a>
     <a class="row link" href={SOURCE} target="_blank" rel="noopener"><Icon name="doc" /><span class="grow">{t("Bantu kembangkan: kodenya terbuka di GitHub")}</span><Icon name="right" /></a>
