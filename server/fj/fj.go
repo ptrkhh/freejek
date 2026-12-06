@@ -79,6 +79,7 @@ func (f *fj) routes(r *router.Router[*core.RequestEvent]) {
 	g.POST("/quote", f.quote)
 	g.GET("/share/{token}", f.share)
 	g.POST("/count", f.count)
+	g.GET("/stats", f.stats)
 
 	auth := apis.RequireAuth("users")
 	g.POST("/trips", f.createTrip).Bind(auth)

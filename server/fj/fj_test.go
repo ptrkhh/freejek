@@ -309,6 +309,11 @@ func TestRide(t *testing.T) {
 	}
 	s.want(s.do("GET", "/api/fj/share/not-a-real-token-at-all", "", nil), 404, "unknown share link")
 
+	// The transparency page counts it, with the whole fare going to the driver.
+	if st := s.do("GET", "/api/fj/stats", "", nil); st.code != 200 || st.body["trips"] != 1.0 || st.body["fares"] != r.body["fare"] || st.body["drivers"] == 0.0 {
+		t.Fatalf("stats: %v (fare %v)", st.body, r.body["fare"])
+	}
+
 	// Ratings: once each, counted for completed trips; the rider keeps the driver as a favorite.
 	s.want(s.post("/api/fj/trips/"+trip+"/rate", rt, map[string]any{"good": true, "favorite": true, "tags": []string{"ramah"}}), 204, "rider rating")
 	s.want(s.post("/api/fj/trips/"+trip+"/rate", rt, map[string]any{"good": false}), 409, "rating twice")
@@ -368,10 +373,16 @@ func TestRide(t *testing.T) {
 		t.Fatal("offers outlived the cancelled trip")
 	}
 
-	// Deleting the account keeps the drivers' history, without the rider's name.
+	// Deleting the account keeps the drivers' history and the rider's reports, without the rider's name.
+	r = s.post("/api/collections/reports/records", rt, map[string]any{"user": rider.Id, "trip": trip, "kind": "driver", "text": "Minta tambahan"})
+	s.want(r, 200, "report")
+	report := r.body["id"].(string)
 	s.want(s.do("DELETE", "/api/collections/users/records/"+rider.Id, rt, nil), 204, "account deletion")
 	if t1 := s.record("trips", trip); t1.GetString("rider") != "" || t1.GetString("rider_name") != "" || t1.GetString("driver") != loser {
 		t.Fatalf("history after deletion: %v", t1)
+	}
+	if rep := s.record("reports", report); rep.GetString("user") != "" || rep.GetString("text") != "Minta tambahan" {
+		t.Fatalf("report after deletion: %v", rep)
 	}
 }
 
@@ -510,7 +521,7 @@ func TestWeb(t *testing.T) {
 	if r.code != 200 || !strings.Contains(r.raw.Body.String(), "__sveltekit") || h.Get("Cache-Control") != "no-cache" {
 		t.Fatalf("app route: %d %v", r.code, h)
 	}
-	if p := h.Get("Content-Security-Policy"); !strings.Contains(p, "script-src 'self' 'sha256-") || !strings.HasSuffix(p, "frame-ancestors 'none'") || p != csp([]byte("<script>"+boot+"</script>")) {
+	if p := h.Get("Content-Security-Policy"); !strings.Contains(p, "script-src 'self' 'sha256-") || !strings.HasSuffix(p, "frame-ancestors 'none'") || p != csp([]byte("<script>"+boot+"</script>")) || !strings.Contains(csp(nil, "https://cdn.example.org/qris.png", "/local.png"), "img-src 'self' data: blob: https://tiles.openfreemap.org https://cdn.example.org;") {
 		t.Fatalf("csp: %s", p)
 	}
 	if r := s.do("GET", "/_app/immutable/app.abc.js", "", nil); r.code != 200 || r.raw.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" {

@@ -124,7 +124,12 @@ func (f *fj) tripAction(e *core.RequestEvent) error {
 		case action == "cancel" && role == "driver" && st == "accepted":
 			clearDriver(t)
 			t.Set("status", "requested")
-			after = func() { f.dispatch(id); f.notify(rider, "requeued", "/", 10*time.Minute) }
+			reason := cut(body.Reason, 200) // the trip lives on, so the driver's reason goes to the staff log instead
+			after = func() {
+				f.app.Logger().Info("driver handed a trip back", "trip", id, "driver", driver, "reason", reason)
+				f.dispatch(id)
+				f.notify(rider, "requeued", "/", 10*time.Minute)
+			}
 		case action == "cancel" && role == "driver" && st == "arrived":
 			t.Load(map[string]any{"status": "cancelled", "cancelled_at": now, "cancelled_by": "driver", "cancel_reason": cut(body.Reason, 200)})
 			after = func() { f.notify(rider, "no_show", "/", time.Hour) }
@@ -374,6 +379,23 @@ func (f *fj) share(e *core.RequestEvent) error {
 	if ended.IsZero() {
 		out["driver_location"], out["driver_location_at"] = t.Get("driver_location"), t.Get("driver_location_at")
 	}
+	return e.JSON(http.StatusOK, out)
+}
+
+// stats is the public tally on the transparency page: completed trips and the fares that went to drivers in full.
+func (f *fj) stats(e *core.RequestEvent) error {
+	var out struct {
+		Trips   int64 `db:"trips" json:"trips"`
+		Fares   int64 `db:"fares" json:"fares"`
+		Drivers int64 `db:"drivers" json:"drivers"`
+	}
+	err := f.app.DB().NewQuery("SELECT (SELECT COUNT(*) FROM trips WHERE status = 'completed') AS trips, " +
+		"(SELECT CAST(COALESCE(SUM(fare), 0) AS INTEGER) FROM trips WHERE status = 'completed') AS fares, " +
+		"(SELECT COUNT(*) FROM drivers WHERE status = 'approved') AS drivers").One(&out)
+	if err != nil {
+		return err
+	}
+	e.Response.Header().Set("Cache-Control", "public, max-age=60")
 	return e.JSON(http.StatusOK, out)
 }
 

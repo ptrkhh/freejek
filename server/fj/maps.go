@@ -140,7 +140,7 @@ func (f *fj) photon(e *core.RequestEvent, path string) error {
 			name, street = street, ""
 		}
 		var parts []string
-		for _, p := range []string{street, first(s("district"), s("locality")), first(s("city"), s("county")), s("state")} {
+		for _, p := range []string{street, first(s("district"), s("locality")), first(s("city"), first(s("county"), s("state")))} {
 			if p != "" && p != name && !contains(parts, p) {
 				parts = append(parts, p)
 			}

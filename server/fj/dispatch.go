@@ -9,7 +9,7 @@ import (
 	"github.com/pocketbase/pocketbase/tools/types"
 )
 
-// A driver can get offers while approved, online and sending their location (the app pings every 10 s).
+// A driver can get offers while approved, online and sending their location (the app pings every 15 s).
 const available = "status = 'approved' && online = true && location_at > {:since}"
 
 func fresh() string { return types.NowDateTime().Add(-2 * time.Minute).String() }
@@ -183,7 +183,7 @@ func (f *fj) offer(trip *core.Record, km float64, only string) []string {
 			o.Set("expires_at", types.NowDateTime().Add(f.cfg.Wave))
 			o.Set("pickup_m", int(haversine(d.GetGeoPoint("location"), pickup)))
 			o.Set("favorite", only != "")
-			for _, k := range []string{"service", "pickup", "pickup_address", "pickup_note", "dropoff", "dropoff_address", "distance_m", "fare", "payment", "pay_with"} {
+			for _, k := range []string{"service", "pickup", "pickup_address", "pickup_note", "dropoff", "dropoff_address", "route", "distance_m", "fare", "payment", "pay_with"} {
 				o.Set(k, t.Get(k))
 			}
 			if rider != nil {

@@ -107,7 +107,7 @@ func init() {
 			&core.SelectField{Name: "payment", Values: []string{"cash", "qris"}, MaxSelect: 1, Required: true},
 			&core.NumberField{Name: "pay_with", OnlyInt: true, Help: "The cash note the rider will hand over, so the driver brings change."},
 			&core.NumberField{Name: "offered", OnlyInt: true, Help: "How many drivers were offered this trip, shown to the rider."},
-			// Anyone with the token can follow the trip at /share/{token}.
+			// Anyone with the token can follow the trip at /s/{token}.
 			&core.TextField{Name: "share_token", Max: 40},
 			&core.GeoPointField{Name: "driver_location"},
 			&core.DateField{Name: "driver_location_at"},
@@ -160,6 +160,7 @@ func init() {
 			&core.TextField{Name: "pickup_note", Max: 140},
 			&core.GeoPointField{Name: "dropoff"},
 			&core.TextField{Name: "dropoff_address", Max: 200},
+			&core.TextField{Name: "route", Max: 200000},
 			&core.NumberField{Name: "distance_m", OnlyInt: true},
 			&core.NumberField{Name: "fare", OnlyInt: true},
 			&core.SelectField{Name: "payment", Values: []string{"cash", "qris"}, MaxSelect: 1},
@@ -260,7 +261,8 @@ func init() {
 			" && @request.body.status:isset = false && @request.body.reply:isset = false" +
 			" && (trip = '' || trip.rider = @request.auth.id || trip.driver = @request.auth.id)")
 		reports.Fields.Add(
-			&core.RelationField{Name: "user", CollectionId: users.Id, MaxSelect: 1, Required: true, CascadeDelete: true},
+			// Not required: a safety report outlives the reporter's account, unlinked (the create rule still demands it).
+			&core.RelationField{Name: "user", CollectionId: users.Id, MaxSelect: 1},
 			&core.RelationField{Name: "trip", CollectionId: trips.Id, MaxSelect: 1},
 			&core.SelectField{Name: "kind", MaxSelect: 1, Required: true,
 				Values: []string{"sos", "safety", "lost_item", "payment", "driver", "rider", "app", "other"}},

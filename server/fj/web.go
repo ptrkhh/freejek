@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"io/fs"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -15,8 +16,15 @@ import (
 
 var inlineScript = regexp.MustCompile(`(?s)<script>(.*?)</script>`)
 
-// csp allows the app's own files, the map tiles, and the inline boot script SvelteKit writes into index.html.
-func csp(index []byte) string {
+// csp allows the app's own files, the map tiles, the inline boot script SvelteKit writes into index.html,
+// and images from the hosts given (the donation QRIS may live elsewhere).
+func csp(index []byte, images ...string) string {
+	img := "'self' data: blob: https://tiles.openfreemap.org"
+	for _, u := range images {
+		if p, err := url.Parse(u); err == nil && p.Scheme == "https" && p.Host != "" {
+			img += " https://" + p.Host
+		}
+	}
 	scripts := "'self'"
 	for _, m := range inlineScript.FindAllSubmatch(index, -1) {
 		sum := sha256.Sum256(m[1])
@@ -26,7 +34,7 @@ func csp(index []byte) string {
 		"default-src 'self'",
 		"script-src " + scripts,
 		"connect-src 'self' https://tiles.openfreemap.org",
-		"img-src 'self' data: blob: https://tiles.openfreemap.org",
+		"img-src " + img,
 		"style-src 'self' 'unsafe-inline'",
 		"worker-src 'self' blob:",
 		"child-src 'self' blob:",
@@ -45,7 +53,7 @@ func (f *fj) serveWeb(r *router.Router[*core.RequestEvent]) error {
 	if err != nil {
 		return err
 	}
-	policy := csp(index)
+	policy := csp(index, f.cfg.DonationQRIS)
 	immutable, err := fs.Sub(site, "_app/immutable")
 	if err != nil {
 		return err
