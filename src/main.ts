@@ -175,12 +175,19 @@ function onTrip({ record }: RecordSubscription<Trip>) {
   else render();
 }
 
+// The SDK reconnects by itself after a drop (phone asleep, network change, proxy timeout), but events sent meanwhile are lost.
+async function resync() {
+  const record = trip && (await pb.collection("trips").getOne<Trip>(trip.id).catch(() => null));
+  if (record) onTrip({ action: "update", record });
+}
+
 async function start() {
   if (pb.authStore.isValid) {
     try {
       await pb.collection("users").authRefresh();
       await loadMine();
       await pb.collection("trips").subscribe<Trip>("*", onTrip);
+      await pb.realtime.subscribe("PB_CONNECT", () => void resync()); // registered after connecting, so it fires on reconnects only
     } catch (e) {
       if ([401, 403, 404].includes((e as { status?: number }).status ?? 0)) pb.authStore.clear();
       error = msg(e);
@@ -190,7 +197,7 @@ async function start() {
 }
 
 function logout() {
-  void pb.collection("trips").unsubscribe();
+  void pb.realtime.unsubscribe();
   pb.authStore.clear();
   trip = pickup = dropoff = quote = null;
   online = false;

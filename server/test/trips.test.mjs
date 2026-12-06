@@ -14,10 +14,14 @@ const base = "http://127.0.0.1:8097";
 const flags = ["--dir", dir, "--migrationsDir", join(root, "pb_migrations"), "--hooksDir", join(root, "pb_hooks")];
 let server;
 
-async function api(path, { as, method = "GET", body } = {}) {
+// Each request comes from its own client IP (as Cloudflare reports it), so rate limits only bite where a test wants them.
+let lastIp = 0;
+const nextIp = () => `10.0.${Math.floor(++lastIp / 256)}.${lastIp % 256}`;
+
+async function api(path, { as, method = "GET", body, ip = nextIp() } = {}) {
   const res = await fetch(base + path, {
     method,
-    headers: { "content-type": "application/json", ...(as && { authorization: as.token }) },
+    headers: { "content-type": "application/json", "cf-connecting-ip": ip, ...(as && { authorization: as.token }) },
     body: body && JSON.stringify(body),
   });
   return { status: res.status, body: await res.json().catch(() => null) };
@@ -134,6 +138,16 @@ test("driver shares location, then completes the trip", async () => {
   assert.equal((await post(`/api/fj/trips/${tripId}/cancel`, rider)).status, 400); // too late to cancel
   assert.equal((await post(`/api/fj/trips/${tripId}/complete`, winner)).body.status, "completed");
   assert.equal((await post("/api/fj/trips", rider, { pickup: A, dropoff: B })).status, 200); // free to ride again
+});
+
+test("logins are rate limited per client IP, taken from Cloudflare's header", async () => {
+  const login = (ip) => api("/api/collections/users/auth-with-password", {
+    method: "POST", ip, body: { identity: "rider@test.local", password: "password-123" },
+  }).then((r) => r.status);
+  const same = [];
+  for (let i = 0; i < 3; i++) same.push(await login("10.9.9.9"));
+  assert.deepEqual(same, [200, 200, 429]);
+  assert.equal(await login("10.9.9.8"), 200);
 });
 
 test("the web app gets a CSP; the API doesn't", async () => {

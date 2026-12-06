@@ -90,11 +90,13 @@ docker compose up -d                            # PocketBase + cloudflared, rest
 
 - **Install:** riders and drivers open the address in Chrome and tap ⋮ → *Instal aplikasi* (or *Tambahkan ke layar utama*). On iPhone: Safari → Bagikan → *Tambahkan ke Layar Utama*. Location only works over HTTPS.
 - **Web app limits:** the driver's position only updates while Freejek is open on screen (it keeps the screen on), so it freezes while the driver uses Google Maps. New orders show only while the app is open.
+- **Backups and rate limits** are set by a migration. The database is backed up daily at 02:00 WIB, and the last 7 backups stay in the `pb_data` volume (admin UI → Settings → Backups). Requests are rate-limited per visitor IP, which PocketBase takes from Cloudflare's `CF-Connecting-IP` header, so never expose port 8090 directly: anyone could fake that header.
 
 ## Before launch
 
 - Real road routing (OSRM/Valhalla) instead of straight line x 1.3.
-- Phone number verification (OTP), rate limiting, driver document upload and an admin review flow.
+- Phone number verification (OTP), driver document upload and an admin review flow.
+- Off-site backups: PocketBase can store them in S3 or Cloudflare R2.
 - Android build, background location and push notifications.
 - A service worker, for the browser's install prompt and push alerts for new orders.
 - Safety: SOS, trip sharing, ratings or reports.
