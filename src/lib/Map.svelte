@@ -171,6 +171,9 @@
     if (route) for (const c of decode(route)) pts.push({ lon: c[0], lat: c[1] });
     if (pts.length === 1) map.easeTo({ center: [pts[0].lon, pts[0].lat], zoom: 16 });
     else if (pts.length > 1) {
+      // With exactly 0 px left between the panels, maplibre's fitBounds computes a NaN camera and throws; nothing to frame.
+      const c = map.getCanvas(), pd = pad();
+      if (!(Math.min(c.clientWidth - pd.left - pd.right, c.clientHeight - pd.top - pd.bottom) > 0)) return;
       const b = new lib.LngLatBounds();
       for (const p of pts) b.extend([p.lon, p.lat]);
       map.fitBounds(b, { maxZoom: 17, duration: 600 });
