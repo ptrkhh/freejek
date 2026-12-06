@@ -22,6 +22,7 @@ const messages: Record<string, string> = {
   offer_gone: "Order sudah diambil driver lain atau waktunya habis.",
   not_approved: "Akun driver Anda belum disetujui.",
   busy: "Anda masih punya perjalanan aktif.",
+  too_early: "Tunggu penumpang 5 menit dulu.",
   not_a_driver: "Anda belum terdaftar sebagai driver.",
   already_rated: "Penilaian sudah dikirim.",
   search_off: "Pencarian alamat belum aktif. Geser peta untuk memilih titik.",

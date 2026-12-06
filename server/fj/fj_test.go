@@ -113,7 +113,9 @@ func (s *server) do(method, path, token string, body any) res {
 	return res{rec.Code, out, rec}
 }
 
-func (s *server) post(path, token string, body any) res { return s.do(http.MethodPost, path, token, body) }
+func (s *server) post(path, token string, body any) res {
+	return s.do(http.MethodPost, path, token, body)
+}
 
 func (s *server) user(name, phone string) (*core.Record, string) {
 	col, _ := s.app.FindCollectionByNameOrId("users")
@@ -348,6 +350,12 @@ func TestRide(t *testing.T) {
 	}
 	s.want(s.post("/api/fj/offers/"+next+"/accept", drivers[winner], nil), 200, "accept trip 2")
 	s.want(s.post("/api/fj/trips/"+trip2+"/arrive", drivers[winner], nil), 200, "arrive trip 2")
+	s.want(s.post("/api/fj/trips/"+trip2+"/cancel", drivers[winner], map[string]any{"reason": "penumpang tidak datang"}), 409, "no-show before the wait")
+	waited := s.record("trips", trip2)
+	waited.Set("arrived_at", types.NowDateTime().Add(-5*time.Minute))
+	if err := s.app.Save(waited); err != nil {
+		t.Fatal(err)
+	}
 	r = s.post("/api/fj/trips/"+trip2+"/cancel", drivers[winner], map[string]any{"reason": "penumpang tidak datang"})
 	if r.code != 200 || r.body["status"] != "cancelled" || r.body["cancelled_by"] != "driver" {
 		t.Fatalf("no-show: %d %v", r.code, r.body)

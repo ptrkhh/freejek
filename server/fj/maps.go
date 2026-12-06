@@ -32,7 +32,7 @@ func (f *fj) route(ctx context.Context, a, b types.GeoPoint) route {
 		}
 		f.app.Logger().Warn("valhalla failed; estimating the distance", "error", err)
 	}
-	m := haversine(a, b) * 1.3                                              // typical detour of city roads
+	m := haversine(a, b) * 1.3                                            // typical detour of city roads
 	return route{Meters: int(m), Seconds: int(m/6) + 60, Estimated: true} // about 22 km/h in traffic
 }
 

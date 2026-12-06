@@ -13,6 +13,10 @@ import (
 
 const activeStatuses = "(status = 'requested' || status = 'accepted' || status = 'arrived' || status = 'ongoing')"
 
+// noShowWait is how long a driver waits at the pickup before cancelling as a no-show. The app asks for 5 minutes;
+// the server takes 4, so a phone clock running a little fast doesn't get a correct cancel refused.
+const noShowWait = 4 * time.Minute
+
 func (f *fj) createTrip(e *core.RequestEvent) error {
 	var r tripReq
 	if err := e.BindBody(&r); err != nil {
@@ -131,11 +135,16 @@ func (f *fj) tripAction(e *core.RequestEvent) error {
 				f.notify(rider, "requeued", "/", 10*time.Minute)
 			}
 		case action == "cancel" && role == "driver" && st == "arrived":
+			if now.Time().Sub(t.GetDateTime("arrived_at").Time()) < noShowWait {
+				return fail(http.StatusConflict, "too_early")
+			}
 			t.Load(map[string]any{"status": "cancelled", "cancelled_at": now, "cancelled_by": "driver", "cancel_reason": cut(body.Reason, 200)})
 			after = func() { f.notify(rider, "no_show", "/", time.Hour) }
 		case action == "arrive" && st == "accepted":
 			t.Load(map[string]any{"status": "arrived", "arrived_at": now})
-			after = func() { f.notify(rider, "arrived", "/", 10*time.Minute, t.GetString("driver_name"), t.GetString("plate")) }
+			after = func() {
+				f.notify(rider, "arrived", "/", 10*time.Minute, t.GetString("driver_name"), t.GetString("plate"))
+			}
 		case action == "start" && st == "arrived":
 			t.Load(map[string]any{"status": "ongoing", "started_at": now})
 		case action == "complete" && st == "ongoing":
