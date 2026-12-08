@@ -60,7 +60,10 @@
         const found = await fj<Place[]>(`places/search?q=${encodeURIComponent(text)}${near ? `&lat=${near.lat}&lon=${near.lon}` : ""}`);
         if (mine === seq) results = found;
       } catch (e) {
-        if (mine === seq) problem = message(e);
+        if (mine === seq) {
+          problem = message(e);
+          results = [];
+        }
       } finally {
         if (mine === seq) busy = false;
       }
@@ -121,7 +124,7 @@
       {#if field === "pickup" && me}
         <li><button onclick={() => pick({ name: "", address: "", lat: me.lat, lon: me.lon })}><Icon name="locate" /><span class="grow"><strong>{t("Lokasimu sekarang")}</strong></span></button></li>
       {/if}
-      <li><button onclick={() => onpin(field)}><Icon name="pin" /><span class="grow"><strong>{t("Pilih di peta")}</strong><br /><span class="muted small">{t("Geser peta ke titik yang kamu mau")}</span></span></button></li>
+      {@render onMap()}
       {#each savedPlaces as s (s.place.lat + "," + s.place.lon + s.kind)}
         <li><button onclick={() => pick(s.place)}><Icon name={s.kind === "home" ? "home" : s.kind === "work" ? "work" : "heart"} /><span class="grow"><strong>{s.place.name}</strong><span class="muted small ellipsis">{s.place.address}</span></span></button></li>
       {/each}
@@ -139,10 +142,16 @@
         </li>
       {:else}
         {#if !busy && !problem}<li class="muted empty">{t("Tidak ketemu. Coba nama jalan, gedung, atau geser peta.")}</li>{/if}
+        <!-- Nothing found, or search is down: the map still works. -->
+        {#if !busy}{@render onMap()}{/if}
       {/each}
     {/if}
   </ul>
 </div>
+
+{#snippet onMap()}
+  <li><button onclick={() => onpin(field)}><Icon name="pin" /><span class="grow"><strong>{t("Pilih di peta")}</strong><br /><span class="muted small">{t("Geser peta ke titik yang kamu mau")}</span></span></button></li>
+{/snippet}
 
 <style>
   .fields {

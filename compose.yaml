@@ -8,8 +8,8 @@ services:
     environment:
       PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:?set PB_ADMIN_EMAIL in .env}
       PB_ADMIN_PASSWORD: ${PB_ADMIN_PASSWORD:?set PB_ADMIN_PASSWORD in .env}
-      # shortcut: the public servers are for light use only; self-host both before launch (docs/roadmap.md).
-      FJ_PHOTON_URL: ${FJ_PHOTON_URL:-https://photon.komoot.io}
+      FJ_PHOTON_URL: ${FJ_PHOTON_URL:-http://photon:2322}
+      # shortcut: the public Valhalla is for light use only; self-host it before launch (docs/roadmap.md).
       FJ_VALHALLA_URL: ${FJ_VALHALLA_URL:-https://valhalla1.openstreetmap.de}
       FJ_DONATION_QRIS: ${FJ_DONATION_QRIS:-}
       FJ_DONATION_BANK: ${FJ_DONATION_BANK:-}
@@ -18,6 +18,14 @@ services:
     volumes:
       # v2's own database; the v1 one stays untouched in the old pb_data volume.
       - data:/data
+    restart: unless-stopped
+
+  # Place search. Its first start downloads and loads Indonesia's places (about 10 minutes); refresh monthly with
+  #   docker compose run --rm photon import && docker compose restart photon
+  photon:
+    build: ./photon
+    volumes:
+      - photon:/data
     restart: unless-stopped
 
   cloudflared:
@@ -29,3 +37,4 @@ services:
 
 volumes:
   data:
+  photon:

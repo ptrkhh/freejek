@@ -6,7 +6,7 @@ Freejek does motorbike and car rides in one city first, with as little to run an
 
 | Item | Why it waits | Unblocked by |
 | --- | --- | --- |
-| Self-hosted Photon (place search) and Valhalla (routing) | The public servers (photon.komoot.io, valhalla1.openstreetmap.de) are free for light use only, and Photon returned 502s in our tests. Without routing, fares fall back to straight line × 1.5 + 1.5 km, which overcharges most trips a little; without search, riders tap the map | A machine with enough disk and RAM for the Indonesia extracts, or the WS3 box if it has room |
+| Self-hosted Valhalla (routing) | The public server (valhalla1.openstreetmap.de) is free for light use only. Without routing, fares fall back to straight line × 1.5 + 1.5 km, which overcharges most trips a little. Place search (Photon) already runs on WS3 since the public photon.komoot.io went down on 8 Dec 2026 | Building Indonesia's routing tiles on WS3 (about 35 GB of its disk is free) |
 | Off-site backups | The daily backups sit on the same disk as the database | A Cloudflare R2 or S3 bucket; PocketBase uploads to it natively (admin UI → Settings → Backups) |
 | Password reset and email verification | PocketBase sends these by email, which needs an SMTP sender | A mailbox on freejek.org (or a transactional mail service) for the yayasan |
 | Phone verification (WhatsApp or SMS OTP) | Each OTP costs money, and needs a provider account in the yayasan's name. For now numbers are typed in, not verified | The yayasan, a provider, and a budget line |
