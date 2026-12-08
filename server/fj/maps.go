@@ -100,7 +100,8 @@ func (f *fj) placeReverse(e *core.RequestEvent) error {
 	if !ok {
 		return reply(e, fail(http.StatusBadRequest, "outside_area"))
 	}
-	v := url.Values{"lat": {strconv.FormatFloat(p.Lat, 'f', 6, 64)}, "lon": {strconv.FormatFloat(p.Lon, 'f', 6, 64)}, "limit": {"1"}}
+	// Only buildings, streets and places: else the nearest name can be a neighbourhood ("RW 05"), useless to a driver.
+	v := url.Values{"lat": {strconv.FormatFloat(p.Lat, 'f', 6, 64)}, "lon": {strconv.FormatFloat(p.Lon, 'f', 6, 64)}, "limit": {"1"}, "layer": {"house", "street", "other"}}
 	return f.photon(e, "/reverse?"+v.Encode())
 }
 
