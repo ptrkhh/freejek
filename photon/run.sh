@@ -7,6 +7,10 @@ cd /data
 case "${1:-serve}" in
 import)
   rm -rf next
+  # OpenSearch stops writing when the disk is 95% full, and WS3's is fuller, though Indonesia needs only a few GB:
+  # count free gigabytes instead. The file stays with the data, so the server reads it too.
+  mkdir -p next/photon_data/node_1/config
+  printf 'cluster.routing.allocation.disk.watermark.%s\n' 'low: 15gb' 'high: 12gb' 'flood_stage: 10gb' >next/photon_data/node_1/config/opensearch.yml
   curl -fsSL https://download1.graphhopper.com/public/asia/indonesia/photon-dump-indonesia-1.0-latest.jsonl.zst |
     zstd -dc | java -jar /photon.jar import -import-file - -data-dir /data/next
   touch next/complete

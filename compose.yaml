@@ -20,7 +20,7 @@ services:
       - data:/data
     restart: unless-stopped
 
-  # Place search. Its first start downloads and loads Indonesia's places (about 10 minutes); refresh monthly with
+  # Place search. Its first start downloads and loads Indonesia's places (a minute or two); refresh monthly with
   #   docker compose run --rm photon import && docker compose restart photon
   photon:
     build: ./photon
