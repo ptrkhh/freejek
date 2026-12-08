@@ -3,6 +3,7 @@
   import Icon from "../Icon.svelte";
   import Dialog from "../Dialog.svelte";
   import Rating from "../Rating.svelte";
+  import Install from "../Install.svelte";
   import { fileUrl, pb } from "../pb";
   import { session } from "../session.svelte";
   import { t } from "../i18n.svelte";
@@ -68,6 +69,8 @@
           <button class="btn small ghost grow" onclick={() => ((ask = null), never())}>{t("Jangan tampilkan lagi")}</button>
         </div>
       </aside>
+    {:else}
+      <Install why={t("Lain kali Freejek terbuka sekali ketuk, dan kabar dari driver masuk walau layar mati.")} />
     {/if}
 
     <button class="btn block" onclick={onclose}>{t("Selesai")}</button>

@@ -8,6 +8,7 @@
   import { t } from "#lib/i18n.svelte.ts";
   import { time, when } from "#lib/fmt.ts";
   import { active, located, type Service, type TripStatus } from "#lib/types.ts";
+  import { STALE_MS } from "#lib/geo.ts";
 
   // What GET /api/fj/share/{token} returns: just the status once the link has expired, more while it is live.
   type Shared = {
@@ -31,8 +32,8 @@
   let sheetH = $state(0);
 
   const name = $derived(s?.driver_name || t("Driver"));
-  // A location older than two minutes is worse than none: the driver may be far from it by now.
-  const driver = $derived(s?.driver_location_at && Date.now() - when(s.driver_location_at).getTime() < 120000 ? located(s.driver_location) : null);
+  // An old location is worse than none: the driver may be far from it by now.
+  const driver = $derived(s?.driver_location_at && Date.now() - when(s.driver_location_at).getTime() < STALE_MS ? located(s.driver_location) : null);
   const headline = $derived.by(() => {
     if (!s) return "";
     if (!s.pickup) return t("Tautan ini sudah tidak aktif");

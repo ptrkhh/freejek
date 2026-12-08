@@ -4,6 +4,7 @@
   import AppBar from "#lib/AppBar.svelte";
   import Dialog from "#lib/Dialog.svelte";
   import { pb } from "#lib/pb.ts";
+  import { session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
   import { phone } from "#lib/fmt.ts";
@@ -94,7 +95,8 @@
       {busy ? t("Tunggu…") : tab === "in" ? t("Masuk") : t("Buat akun")}
     </button>
     {#if tab === "in"}
-      <button type="button" class="btn ghost block" onclick={() => (forgot = true)}>{t("Lupa kata sandi?")}</button>
+      <!-- Resetting needs email, which the server may not be set up to send yet. -->
+      {#if session.config?.mail}<button type="button" class="btn ghost block" onclick={() => (forgot = true)}>{t("Lupa kata sandi?")}</button>{/if}
     {:else}
       <p class="small muted">
         {t("Dengan mendaftar, kamu setuju dengan")} <a href="/syarat">{t("Syarat Layanan")}</a>

@@ -8,6 +8,9 @@ export function haversine(a: Point, b: Point): number {
 }
 
 /** Rough minutes for a motorbike in city traffic: 1.3 × the straight line at 20 km/h. */
+/** A driver position older than this is shown as old: the driver may be far from it by now. */
+export const STALE_MS = 120000;
+
 export const etaMinutes = (a: Point, b: Point) => Math.max(1, Math.round((haversine(a, b) * 1.3) / (20000 / 60)));
 
 /** The device's position, or null if denied, unavailable or too slow. */

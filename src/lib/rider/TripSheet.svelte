@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import Icon from "../Icon.svelte";
   import Avatar from "../Avatar.svelte";
   import Dialog from "../Dialog.svelte";
@@ -7,8 +8,8 @@
   import { fileUrl, fj, openExternal, origin } from "../pb";
   import { message } from "../errors";
   import { t } from "../i18n.svelte";
-  import { firstName, rupiah, time } from "../fmt";
-  import { etaMinutes } from "../geo";
+  import { firstName, rupiah, time, when } from "../fmt";
+  import { STALE_MS, etaMinutes } from "../geo";
   import { toast } from "../toast.svelte";
   import { located, type Trip } from "../types";
 
@@ -21,10 +22,22 @@
   let cancelling = $state(false);
   let reason = $state("");
   let busy = $state(false);
+  let ending = $state(false);
+  let now = $state(Date.now());
+  onMount(() => {
+    const id = setInterval(() => (now = Date.now()), 15000);
+    return () => clearInterval(id);
+  });
 
   const name = $derived(firstName(trip.driver_name));
   const driverAt = $derived(located(trip.driver_location));
-  const eta = $derived(driverAt ? etaMinutes(driverAt, trip.status === "ongoing" ? trip.dropoff : trip.pickup) : 0);
+  const at = (s: string) => (s ? when(s).getTime() : 0);
+  const age = $derived(now - at(trip.driver_location_at));
+  const stale = $derived(!!trip.driver_location_at && age > STALE_MS);
+  // As the server reckons it: the driver's last position or last step. After 2 minutes it lets the rider end the
+  // ride; the button waits a minute more so a phone clock a little ahead doesn't offer what the server refuses.
+  const quiet = $derived(now - Math.max(at(trip.driver_location_at), at(trip.accepted_at), at(trip.arrived_at), at(trip.started_at)));
+  const eta = $derived(driverAt && !stale ? etaMinutes(driverAt, trip.status === "ongoing" ? trip.dropoff : trip.pickup) : 0);
   const headline = $derived(
     trip.status === "accepted"
       ? eta
@@ -38,11 +51,11 @@
   );
   const reasons = ["Driver terlalu lama", "Driver minta dibatalkan", "Salah titik jemput", "Rencana berubah", "Lainnya"];
 
-  async function cancel() {
+  async function act(action: "cancel" | "end") {
     busy = true;
     try {
-      onupdate(await fj<Trip>(`trips/${trip.id}/cancel`, { reason }));
-      cancelling = false;
+      onupdate(await fj<Trip>(`trips/${trip.id}/${action}`, { reason }));
+      cancelling = ending = false;
     } catch (e) {
       toast(message(e));
     } finally {
@@ -77,6 +90,12 @@
     <h2 aria-live="polite">{headline}</h2>
     {#if trip.status === "arrived"}
       <p class="small muted">{t("Menunggu sejak {1}. Cocokkan plat nomor sebelum naik.", time(trip.arrived_at))}</p>
+    {/if}
+    {#if stale}
+      <p class="small stale">
+        {t("Posisi driver terakhir {1} menit lalu.", Math.floor(age / 60000))}
+        {#if trip.status === "accepted"}{t("Kalau 10 menit tanpa kabar, kami carikan driver lain.")}{/if}
+      </p>
     {/if}
 
     <div class="driver row">
@@ -126,6 +145,8 @@
 
     {#if trip.status !== "ongoing"}
       <button class="btn ghost block" onclick={() => ((reason = ""), (cancelling = true))}>{t("Batalkan perjalanan")}</button>
+    {:else if quiet >= 3 * 60000}
+      <button class="btn block" onclick={() => (ending = true)}>{t("Sudah sampai? Akhiri perjalanan")}</button>
     {/if}
   </div>
 
@@ -147,12 +168,25 @@
     </div>
   {/if}
   {#snippet actions()}
-    <button class="btn danger block" onclick={cancel} disabled={busy || (trip.status !== "requested" && !reason)}>{t("Ya, batalkan")}</button>
+    <button class="btn danger block" onclick={() => act("cancel")} disabled={busy || (trip.status !== "requested" && !reason)}>{t("Ya, batalkan")}</button>
     <button class="btn block" onclick={() => (cancelling = false)}>{t("Tidak jadi")}</button>
   {/snippet}
 </Dialog>
 
+<Dialog bind:open={ending} title={t("Akhiri perjalanan?")}>
+  <p>{t("Aplikasi {1} tidak mengirim kabar sejak {2} menit lalu. Kalau kamu sudah sampai dan sudah membayar, akhiri perjalanan di sini.", name, Math.floor(quiet / 60000))}</p>
+  {#snippet actions()}
+    <button class="btn primary block" onclick={() => act("end")} disabled={busy}>{t("Ya, sudah sampai")}</button>
+    <button class="btn block" onclick={() => (ending = false)}>{t("Belum")}</button>
+  {/snippet}
+</Dialog>
+
 <style>
+  .stale {
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    background: var(--warn-soft);
+  }
   .searching {
     align-items: center;
     text-align: center;

@@ -97,6 +97,7 @@
       {/each}
     </div>
     <p class="small muted">
+      <strong class="free">{t("Tanpa biaya aplikasi.")}</strong>
       {#if option.drivers_nearby > 0}
         {t("{1} driver di sekitar · jemput ± {2}", option.drivers_nearby, minutes(option.pickup_eta_s))}
       {:else}
@@ -252,6 +253,9 @@
   }
   .price {
     font-size: 1.3rem;
+  }
+  .free {
+    color: var(--success);
   }
   .surge {
     font-weight: 700;

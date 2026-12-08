@@ -12,6 +12,8 @@ export type Config = {
   tariffs: Record<string, Record<string, { min: number; min_km: number; per_km: number; max_min?: number; max_per_km: number }>>;
   donation: { qris: string; bank: string } | null;
   support: { whatsapp: string; hours: string } | null;
+  /** The server can send email, so password resets work. */
+  mail: boolean;
 };
 
 export const session = $state({ user: pb.authStore.record as RecordModel | null, config: null as Config | null });

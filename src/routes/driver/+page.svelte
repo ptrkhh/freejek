@@ -5,9 +5,12 @@
   import Sheet from "#lib/Sheet.svelte";
   import Icon from "#lib/Icon.svelte";
   import Menu from "#lib/Menu.svelte";
+  import Dialog from "#lib/Dialog.svelte";
+  import Install from "#lib/Install.svelte";
   import OfferCard from "#lib/driver/Offer.svelte";
   import Job from "#lib/driver/Job.svelte";
-  import { fj, pb } from "#lib/pb.ts";
+  import { renderSVG } from "uqr";
+  import { fj, origin, pb } from "#lib/pb.ts";
   import { boot, enablePush, pushState, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
@@ -29,6 +32,8 @@
   let sheetH = $state(0);
   let width = $state(0);
   let push = $state(pushState());
+  let linkOpen = $state(false);
+  const link = $derived(driver?.code ? `${origin}/d/${driver.code}` : "");
   const wide = $derived(width >= 760);
   const offer = $derived(job ? null : (offers[0] ?? null));
 
@@ -44,7 +49,11 @@
     start();
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
-      if (driver?.online) keepAwake();
+      if (driver?.online) {
+        keepAwake();
+        // Back from another app: tell the server now, so offers ring here again instead of coming by push.
+        position(8000).then((p) => ((me = p ?? me), ping()));
+      }
       if (view === "work") refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
@@ -171,6 +180,28 @@
     }
   }
 
+  // While offline, a push when a rider nearby finds no driver. Useless without notifications, so they come first.
+  async function setWake(box: HTMLInputElement) {
+    busy = true;
+    try {
+      if (box.checked && !(await enablePush().catch(() => false))) return toast(t("Izinkan notifikasi untuk Freejek dulu, supaya kami bisa mengabari Anda."));
+      push = pushState();
+      driver = await pb.collection("drivers").update(driver!.id, { wake: box.checked });
+    } catch (e) {
+      toast(message(e));
+    } finally {
+      box.checked = !!driver?.wake;
+      busy = false;
+    }
+  }
+
+  async function shareLink() {
+    const text = t("Pesan ojek ke saya lewat Freejek, tanpa potongan aplikasi:");
+    if (navigator.share) return navigator.share({ title: "Freejek", text, url: link }).catch(() => {});
+    await navigator.clipboard?.writeText(`${text} ${link}`);
+    toast(t("Tautan disalin. Tempel di WhatsApp."));
+  }
+
   function startTracking() {
     keepAwake();
     if (!watch && "geolocation" in navigator)
@@ -261,7 +292,7 @@
         <Job trip={job} {me} onupdate={update} onclose={close} />
       {:else if offer}
         {#key offer.id}
-          <OfferCard {offer} more={offers.length - 1} onaccepted={accepted} ongone={(id) => (offers = offers.filter((o) => o.id !== id))} />
+          <OfferCard {offer} {me} more={offers.length - 1} onaccepted={accepted} ongone={(id) => (offers = offers.filter((o) => o.id !== id))} />
         {/key}
       {:else if driver?.online}
         <div class="stack">
@@ -269,7 +300,11 @@
             <span class="radar" aria-hidden="true"><span></span><Icon name={driver.vehicle_type} /></span>
             <div class="grow">
               <h2>{t("Mencari order di sekitar Anda")}</h2>
-              <p class="small muted">{t("Biarkan aplikasi ini terbuka. Order baru akan berbunyi.")}</p>
+              <p class="small muted">
+                {push === "granted"
+                  ? t("Order baru akan berbunyi. Kalau Anda pindah ke aplikasi lain, order masih dikirim lewat notifikasi selama 15 menit, tapi driver yang membuka Freejek ditawari lebih dulu.")
+                  : t("Biarkan aplikasi ini terbuka. Order baru akan berbunyi.")}
+              </p>
             </div>
           </div>
           {#if push === "default" || push === "denied"}
@@ -282,6 +317,7 @@
             <span class="grow"><span class="small muted">{t("Hari ini")}</span><br /><strong class="num">{rupiah(today.fare)}</strong> · {t("{1} perjalanan", today.trips)}</span>
             <Icon name="right" />
           </a>
+          {@render mine()}
           <button class="btn block" disabled={busy} onclick={() => setOnline(false)}><Icon name="power" />{t("Berhenti menerima order")}</button>
         </div>
       {:else}
@@ -290,10 +326,16 @@
           <button class="btn primary block go" disabled={busy} onclick={() => setOnline(true)}>
             <Icon name="power" />{busy ? t("Menyalakan…") : t("Mulai menerima order")}
           </button>
+          <label class="wake row">
+            <span class="grow">{t("Kabari saya saat offline")}<br /><span class="small muted">{t("Kalau ada penumpang dalam 3 km yang belum dapat driver.")}</span></span>
+            <input type="checkbox" role="switch" checked={!!driver?.wake} disabled={busy} onchange={(e) => setWake(e.currentTarget)} />
+          </label>
           <a class="today row" href="/driver/pendapatan">
             <span class="grow"><span class="small muted">{t("Hari ini")}</span><br /><strong class="num">{rupiah(today.fare)}</strong> · {t("{1} perjalanan", today.trips)}</span>
             <Icon name="right" />
           </a>
+          {@render mine()}
+          <Install why={t("Supaya order dan kabar penumpang di sekitar tetap masuk lewat notifikasi, juga di iPhone.")} />
           <p class="small muted promise"><Icon name="heart" size={16} />{t("Seluruh ongkos untuk Anda. Freejek tidak memotong.")}</p>
         </div>
       {/if}
@@ -335,6 +377,29 @@
 {/if}
 
 <Menu bind:open={menu} mode="driver" />
+
+{#snippet mine()}
+  {#if link}
+    <button class="today row" onclick={() => (linkOpen = true)}>
+      <Icon name="qr" />
+      <span class="grow">{t("Link pribadi Anda")}<br /><span class="small muted">{t("Penumpang langganan memesan langsung ke Anda")}</span></span>
+      <Icon name="right" />
+    </button>
+  {/if}
+{/snippet}
+
+<Dialog bind:open={linkOpen} title={t("Link pribadi Anda")}>
+  <p>{t("Penumpang yang membuka link ini atau memindai kodenya bisa menyimpan Anda sebagai driver langganan. Saat memesan, mereka bisa menawarkan order ke Anda lebih dulu.")}</p>
+  {#if link}
+    <!-- The SVG is drawn from our own link, so it is safe to insert. -->
+    <div class="qr">{@html renderSVG(link, { border: 3 })}</div>
+    <p class="num center">{link.replace(/^https?:\/\//, "")}</p>
+  {/if}
+  {#snippet actions()}
+    <button class="btn primary block" onclick={shareLink}><Icon name="share" />{t("Bagikan link")}</button>
+    <button class="btn block" onclick={() => (linkOpen = false)}>{t("Tutup")}</button>
+  {/snippet}
+</Dialog>
 
 <style>
   main:not(.plain) {
@@ -426,6 +491,35 @@
     background: var(--surface);
     color: var(--ink);
     text-decoration: none;
+  }
+  button.today {
+    width: 100%;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .wake {
+    gap: 12px;
+    padding: 4px 2px;
+  }
+  .wake input {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    accent-color: var(--nila);
+  }
+  .qr {
+    width: min(260px, 70vw);
+    margin: 8px auto;
+  }
+  .qr :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .center {
+    text-align: center;
   }
   .today strong {
     font-size: 1.15rem;

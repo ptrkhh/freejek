@@ -3,6 +3,7 @@
   import { beforeNavigate } from "$app/navigation";
   import { updated } from "$app/state";
   import Toasts from "#lib/Toasts.svelte";
+  import "#lib/Install.svelte"; // keeps Chrome's install offer, which comes once and early, for the install card
   import { boot } from "#lib/session.svelte.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
 

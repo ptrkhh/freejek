@@ -7,9 +7,19 @@
   import { t } from "../i18n.svelte";
   import { km, rupiah, when } from "../fmt";
   import { toast } from "../toast.svelte";
+  import { haversine } from "../geo";
+  import type { Point } from "../Map.svelte";
   import type { Offer, Trip } from "../types";
 
-  let { offer, more = 0, onaccepted, ongone }: { offer: Offer; more?: number; onaccepted: (trip: Trip) => void; ongone: (id: string) => void } = $props();
+  let {
+    offer,
+    me = null,
+    more = 0,
+    onaccepted,
+    ongone,
+  }: { offer: Offer; me?: Point | null; more?: number; onaccepted: (trip: Trip) => void; ongone: (id: string) => void } = $props();
+  // The server measured from the last position it had, minutes old for a driver who was in another app.
+  const pickupM = $derived(me ? haversine(me, offer.pickup) : offer.pickup_m);
 
   // The deadline comes from the server's clock. If the phone's clock disagrees, count the offer window from now instead.
   const shown = Date.now();
@@ -71,7 +81,7 @@
     <li>
       <span class="dot" aria-hidden="true"></span>
       <div>
-        <p class="small muted">{t("Jemput · {1} dari Anda", km(offer.pickup_m))}</p>
+        <p class="small muted">{t("Jemput · {1} dari Anda", km(pickupM))}</p>
         <p class="addr">{offer.pickup_address || t("Titik di peta")}</p>
         {#if offer.pickup_note}<p class="small">{t("Patokan: {1}", offer.pickup_note)}</p>{/if}
       </div>

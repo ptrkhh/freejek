@@ -28,6 +28,8 @@ const messages: Record<string, string> = {
   too_early: "Tunggu penumpang 5 menit dulu.",
   not_a_driver: "Anda belum terdaftar sebagai driver.",
   already_rated: "Penilaian sudah dikirim.",
+  driver_active: "Driver masih mengirim posisinya. Minta dia menyelesaikan perjalanan di aplikasinya.",
+  own_link: "Ini link Anda sendiri. Bagikan ke penumpang.",
   search_off: "Pencarian alamat belum aktif. Geser peta untuk memilih titik.",
   search_failed: "Pencarian alamat sedang bermasalah. Geser peta untuk memilih titik.",
   bad_subscription: "Notifikasi tidak bisa diaktifkan di browser ini.",

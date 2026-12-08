@@ -62,6 +62,8 @@ export interface Trip extends RecordModel {
   cancelled_at: string;
   cancelled_by: "" | "rider" | "driver" | "system";
   cancel_reason: string;
+  /** Set when the driver never finished the ride: the rider ended it, or the server did, long past its time. */
+  ended_by: "" | "rider" | "system";
   rider_name: string;
   rider_phone: string;
   rider_rating: number;
