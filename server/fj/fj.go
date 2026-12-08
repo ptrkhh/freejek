@@ -17,7 +17,7 @@ import (
 
 type Config struct {
 	PublicDir     string        // the built web app; empty = API only
-	ValhallaURL   string        // road routing; empty = straight line × 1.3
+	ValhallaURL   string        // road routing; empty = straight line × 1.5 + 1.5 km
 	PhotonURL     string        // place search; empty = search off
 	Wave          time.Duration // how long a driver has to answer an offer
 	SearchTimeout time.Duration // how long to look for a driver before giving up
@@ -47,9 +47,14 @@ type fj struct {
 	vapid struct{ Public, Private string }
 	mu    sync.Mutex
 	kicks map[string]chan struct{} // trip id -> its running search
+
+	sweeping sync.Mutex
+	warned   map[string]string // trip id -> the silence its driver was warned about
 }
 
-func Register(app core.App, cfg Config) {
+func Register(app core.App, cfg Config) { register(app, cfg) }
+
+func register(app core.App, cfg Config) *fj {
 	f := &fj{app: app, cfg: cfg, web: &http.Client{Timeout: 4 * time.Second}, kicks: map[string]chan struct{}{}}
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		if err := f.loadVAPID(); err != nil {
@@ -69,6 +74,9 @@ func Register(app core.App, cfg Config) {
 	app.OnRecordUpdateRequest("users").BindFunc(keepRatings)
 	app.OnRecordDeleteRequest("users").BindFunc(f.forgetUser)
 	app.OnRecordAfterCreateSuccess("messages").BindFunc(f.chatPush)
+	app.OnRecordAfterCreateSuccess("reports").BindFunc(f.reportPush)
+	app.Cron().MustAdd("fj-sweep", "* * * * *", f.sweep)
+	return f
 }
 
 func (f *fj) routes(r *router.Router[*core.RequestEvent]) {
@@ -81,6 +89,7 @@ func (f *fj) routes(r *router.Router[*core.RequestEvent]) {
 	g.POST("/count", f.count)
 	g.POST("/error", f.clientError).Bind(apis.BodyLimit(16 << 10))
 	g.GET("/stats", f.stats)
+	g.GET("/d/{code}", f.driverLink)
 
 	auth := apis.RequireAuth("users")
 	g.POST("/trips", f.createTrip).Bind(auth)
@@ -88,6 +97,7 @@ func (f *fj) routes(r *router.Router[*core.RequestEvent]) {
 	g.POST("/offers/{id}/{action}", f.offerAction).Bind(auth)
 	g.POST("/driver/online", f.driverOnline).Bind(auth)
 	g.POST("/driver/ping", f.driverPing).Bind(auth)
+	g.POST("/d/{code}", f.favoriteLink).Bind(auth)
 	g.POST("/push", f.subscribe).Bind(auth)
 	g.DELETE("/push", f.unsubscribe).Bind(auth)
 }
@@ -98,6 +108,7 @@ func (f *fj) config(e *core.RequestEvent) error {
 		"routing":       f.cfg.ValhallaURL != "",
 		"push_key":      f.vapid.Public,
 		"offer_seconds": int(f.cfg.Wave.Seconds()),
+		"mail":          f.app.Settings().SMTP.Enabled, // password resets need it
 		"tariffs":       tariffs,
 		"donation":      nil,
 		"support":       nil,

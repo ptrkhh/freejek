@@ -74,6 +74,7 @@ type server struct {
 	t   *testing.T
 	app *tests.TestApp
 	h   http.Handler
+	f   *fj
 }
 
 func serve(t *testing.T, cfg Config) *server {
@@ -83,12 +84,30 @@ func serve(t *testing.T, cfg Config) *server {
 	}
 	t.Cleanup(app.Cleanup)
 	app.Settings().RateLimits.Enabled = false
-	Register(app, cfg)
+	f := register(app, cfg)
+	// Before the app closes (cleanups run last-in first-out), end the searches still running, so none touches it after.
+	t.Cleanup(func() {
+		trips, _ := app.FindRecordsByFilter("trips", "status = 'requested'", "", 0, 0)
+		for _, tr := range trips {
+			tr.Set("status", "cancelled")
+			_ = app.Save(tr)
+		}
+		for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+			f.kickAll()
+			f.mu.Lock()
+			n := len(f.kicks)
+			f.mu.Unlock()
+			if n == 0 {
+				return
+			}
+		}
+		t.Error("a search outlived its test")
+	})
 	r, err := apis.NewRouter(app)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &server{t: t, app: app}
+	s := &server{t: t, app: app, f: f}
 	err = app.OnServe().Trigger(&core.ServeEvent{App: app, Router: r}, func(e *core.ServeEvent) error {
 		mux, err := e.Router.BuildMux()
 		s.h = mux
@@ -182,7 +201,7 @@ func (s *server) want(r res, code int, what string) {
 
 var (
 	A = map[string]float64{"lat": -6.2, "lon": 106.82}  // Jakarta
-	B = map[string]float64{"lat": -6.28, "lon": 106.82} // 8.9 km south: 11.6 km by the estimate, Rp 29.500
+	B = map[string]float64{"lat": -6.28, "lon": 106.82} // 8.9 km south: 14.8 km by the estimate, Rp 38.000
 )
 
 func TestRide(t *testing.T) {
@@ -229,7 +248,7 @@ func TestRide(t *testing.T) {
 	s.want(q, 200, "public quote")
 	if opts, _ := q.body["options"].([]any); len(opts) != 2 || q.body["zone"] != "II" {
 		t.Fatalf("quote: %v", q.body)
-	} else if bike, car := opts[0].(map[string]any), opts[1].(map[string]any); bike["service"] != "bike" || bike["fare"] != 29500.0 ||
+	} else if bike, car := opts[0].(map[string]any), opts[1].(map[string]any); bike["service"] != "bike" || bike["fare"] != 38000.0 ||
 		bike["drivers_nearby"] != 2.0 || bike["estimated"] != true || car["service"] != "car" || car["drivers_nearby"] != 0.0 ||
 		car["fare"] != floorOf("car", car["distance_m"]) || bike["surge"] != 0.0 || bike["riders_waiting"] != 0.0 {
 		t.Fatalf("quote options: %v", opts)
@@ -242,10 +261,10 @@ func TestRide(t *testing.T) {
 
 	s.want(s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 1}), 409, "ordering at a fare never quoted")
 	// Trip 1: both drivers are offered it; exactly one of two racing accepts wins.
-	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 29500, "status": "completed", "pickup_address": "Jl. Sudirman", "pay_with": 50000})
+	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 38000, "status": "completed", "pickup_address": "Jl. Sudirman", "pay_with": 50000})
 	s.want(r, 200, "ordering")
 	trip := r.body["id"].(string)
-	if r.body["fare"] != 29500.0 || r.body["status"] != "requested" || r.body["driver"] != "" {
+	if r.body["fare"] != 38000.0 || r.body["status"] != "requested" || r.body["driver"] != "" {
 		t.Fatalf("client-sent fare or status was used: %v", r.body)
 	}
 	s.want(s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B}), 409, "second active trip")
@@ -255,7 +274,7 @@ func TestRide(t *testing.T) {
 			t.Fatal("no offer for a nearby driver")
 		}
 	}
-	if o := s.record("offers", offers[ids[0]]); o.GetInt("fare") != 29500 || o.GetInt("pay_with") != 50000 || o.GetInt("pickup_m") == 0 {
+	if o := s.record("offers", offers[ids[0]]); o.GetInt("fare") != 38000 || o.GetInt("pay_with") != 50000 || o.GetInt("pickup_m") == 0 {
 		t.Fatalf("offer is missing what the driver needs: %v", o)
 	}
 	s.want(s.post("/api/fj/offers/"+offers[ids[0]]+"/accept", rt, nil), 404, "rider accepting a driver's offer")
@@ -652,4 +671,221 @@ func TestWeb(t *testing.T) {
 	if r := s.do("GET", "/api/health", "", nil); r.raw.Header().Get("Content-Security-Policy") != "" {
 		t.Fatal("the API got the web app's headers")
 	}
+}
+
+// driver adds an approved bike driver near A, with fields on top.
+func (s *server) driver(name string, fields map[string]any) (*core.Record, string) {
+	u, tok := s.user(name, "")
+	col, _ := s.app.FindCollectionByNameOrId("drivers")
+	d := core.NewRecord(col)
+	d.Load(map[string]any{"user": u.Id, "status": "approved", "vehicle_type": "bike", "vehicle_brand": "Honda", "vehicle_model": "Beat",
+		"vehicle_color": "Hitam", "plate": "B 1234 XYZ", "location": types.GeoPoint{Lat: -6.201, Lon: 106.82}})
+	d.Load(fields)
+	if err := s.app.Save(d); err != nil {
+		s.t.Fatal(err)
+	}
+	return d, tok
+}
+
+// device subscribes a user to push with junk keys, so nothing is ever sent.
+func (s *server) device(user string) {
+	col, _ := s.app.FindCollectionByNameOrId("devices")
+	d := core.NewRecord(col)
+	d.Load(map[string]any{"user": user, "endpoint": "https://push.invalid/" + user, "p256dh": "x", "auth": "y"})
+	if err := s.app.Save(d); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+func ago(d time.Duration) types.DateTime { return types.NowDateTime().Add(-d) }
+
+// With nobody near who has the app open, a driver with the app in the background gets the offer by push, an offline
+// driver who asked for it is woken, and the search waits longer for them.
+func TestStandbyAndWake(t *testing.T) {
+	s := serve(t, Config{Wave: 2 * time.Second, SearchTimeout: 2 * time.Second})
+	_, rt := s.user("Rina", "+6281234567890")
+	standby, st := s.driver("Standby", map[string]any{"online": true, "location_at": ago(5 * time.Minute)})
+	deaf, _ := s.driver("Deaf", map[string]any{"online": true, "location_at": ago(5 * time.Minute)}) // no push: can't hear it
+	gone, _ := s.driver("Gone", map[string]any{"online": true, "location_at": ago(20 * time.Minute)})
+	sleeper, sleeperTok := s.driver("Sleeper", map[string]any{"wake": true})
+	asleep, _ := s.driver("Asleep", nil)
+	for _, d := range []*core.Record{standby, gone, sleeper, asleep} {
+		s.device(d.GetString("user"))
+	}
+
+	start := time.Now()
+	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 38000})
+	s.want(r, 200, "ordering")
+	id := r.body["id"].(string)
+	o := s.pending(standby.GetString("user"), time.Second)
+	if o == "" {
+		t.Fatal("no offer for the driver on standby")
+	}
+	if s.record("offers", o).GetDateTime("expires_at").Time().Before(start.Add(3 * time.Second)) {
+		t.Fatal("a standby offer has no extra time to answer")
+	}
+	for _, d := range []*core.Record{deaf, gone, sleeper, asleep} {
+		if _, err := s.app.FindFirstRecordByFilter("offers", "driver = {:d}", dbx.Params{"d": d.GetString("user")}); err == nil {
+			t.Fatalf("%s got an offer", d.GetString("plate"))
+		}
+	}
+	if s.record("drivers", sleeper.Id).GetDateTime("woken_at").IsZero() || !s.record("drivers", asleep.Id).GetDateTime("woken_at").IsZero() {
+		t.Fatal("woke the wrong drivers")
+	}
+	s.want(s.post("/api/fj/offers/"+o+"/decline", st, nil), 200, "declining")
+
+	// Past the usual search time, the search still waits for the driver it woke; their going online brings the offer at once.
+	time.Sleep(time.Until(start.Add(2300 * time.Millisecond)))
+	if st := s.record("trips", id).GetString("status"); st != "requested" {
+		t.Fatalf("trip %s before the longer search ran out", st)
+	}
+	s.want(s.post("/api/fj/driver/online", sleeperTok, map[string]any{"online": true, "lat": -6.201, "lon": 106.82}), 200, "woken driver going online")
+	if o = s.pending(sleeper.GetString("user"), 500*time.Millisecond); o == "" {
+		t.Fatal("the driver who woke waited for the next wave")
+	}
+	s.want(s.post("/api/fj/offers/"+o+"/accept", sleeperTok, nil), 200, "accepting")
+}
+
+// Trips a driver walked away from don't stay stuck: the rider can end the ride, and the sweep hands back or closes the rest.
+func TestSweepAndEnd(t *testing.T) {
+	s := serve(t, Config{Wave: time.Second, SearchTimeout: time.Second})
+	f := s.f
+	_, rt := s.user("Rina", "+6281234567890")
+	d, dt := s.driver("Budi", nil)
+	driver := d.GetString("user")
+	ride := func(steps ...string) string {
+		s.want(s.post("/api/fj/driver/online", dt, map[string]any{"online": true, "lat": -6.201, "lon": 106.82}), 200, "going online")
+		r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 38000})
+		s.want(r, 200, "ordering")
+		id := r.body["id"].(string)
+		s.want(s.post("/api/fj/offers/"+s.pending(driver, 2*time.Second)+"/accept", dt, nil), 200, "accepting")
+		for _, step := range steps {
+			s.want(s.post("/api/fj/trips/"+id+"/"+step, dt, nil), 200, step)
+		}
+		return id
+	}
+	age := func(id string, d time.Duration) { // as if everything on the trip happened d ago
+		tr := s.record("trips", id)
+		for _, k := range []string{"driver_location_at", "accepted_at", "arrived_at", "started_at"} {
+			if !tr.GetDateTime(k).IsZero() {
+				tr.Set(k, ago(d))
+			}
+		}
+		if err := s.app.Save(tr); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// The rider can end a ride only once the driver's app has gone quiet.
+	id := ride("arrive", "start")
+	s.want(s.post("/api/fj/trips/"+id+"/end", dt, nil), 403, "the driver ending as the rider")
+	s.want(s.post("/api/fj/trips/"+id+"/end", rt, nil), 409, "ending while the driver is active")
+	age(id, 3*time.Minute)
+	s.want(s.post("/api/fj/trips/"+id+"/end", rt, nil), 200, "ending for a silent driver")
+	if tr := s.record("trips", id); tr.GetString("status") != "completed" || tr.GetString("ended_by") != "rider" || tr.GetString("rider_phone") != "" {
+		t.Fatalf("ended trip: %v", tr)
+	}
+
+	// Silent on the way to the pickup: warned at 5 minutes; at 10 the trip goes back to the search and the driver offline.
+	id = ride()
+	age(id, 6*time.Minute)
+	f.sweep()
+	if f.warned[id] == "" || s.record("trips", id).GetString("status") != "accepted" {
+		t.Fatal("a driver silent for 6 minutes wasn't warned, or already lost the trip")
+	}
+	age(id, 11*time.Minute)
+	f.sweep()
+	if tr := s.record("trips", id); tr.GetString("status") != "requested" || tr.GetString("driver") != "" || tr.GetString("driver_phone") != "" {
+		t.Fatalf("a silent driver kept the trip: %v", tr)
+	}
+	if s.record("drivers", d.Id).GetBool("online") {
+		t.Fatal("the silent driver is still online")
+	}
+	s.want(s.post("/api/fj/trips/"+id+"/cancel", rt, nil), 200, "cancelling the handed-back trip")
+
+	// A ride long past its time is completed; a pickup nobody moved on from in an hour is cancelled.
+	id = ride("arrive", "start")
+	age(id, 3*time.Hour)
+	f.sweep()
+	if tr := s.record("trips", id); tr.GetString("status") != "completed" || tr.GetString("ended_by") != "system" {
+		t.Fatalf("overdue ride: %v", tr)
+	}
+	id = ride("arrive")
+	age(id, 61*time.Minute)
+	f.sweep()
+	if tr := s.record("trips", id); tr.GetString("status") != "cancelled" || tr.GetString("cancelled_by") != "system" || tr.GetString("rider_phone") != "" {
+		t.Fatalf("stuck pickup: %v", tr)
+	}
+	if n := s.record("drivers", d.Id).GetInt("trip_count"); n != 2 {
+		t.Fatalf("trip_count %d, want 2", n)
+	}
+}
+
+// A driver's personal link makes them a rider's favorite. Only staff make staff, and staff hear of new drivers and SOS.
+func TestDriverLinkAndStaff(t *testing.T) {
+	s := serve(t, Config{})
+	staff := s.staff()
+	rider, rt := s.user("Rina", "+6281234567890")
+	d, dt := s.driver("Budi", nil)
+	code := d.GetString("code")
+	if len(code) != 8 {
+		t.Fatalf("driver code %q", code)
+	}
+	r := s.do("GET", "/api/fj/d/"+code, "", nil)
+	s.want(r, 200, "opening a driver link")
+	if r.body["driver_name"] != "Budi" || r.body["plate"] != "B 1234 XYZ" || r.body["vehicle"] != "Honda Beat Hitam" || r.body["favorite"] != false || r.body["driver_phone"] != nil {
+		t.Fatalf("driver link: %v", r.body)
+	}
+	s.want(s.do("GET", "/api/fj/d/abcdefgh", "", nil), 404, "a wrong code")
+	s.want(s.post("/api/fj/d/"+code, "", nil), 401, "favoriting signed out")
+	s.want(s.post("/api/fj/d/"+code, dt, nil), 400, "favoriting yourself")
+	s.want(s.post("/api/fj/d/"+code, rt, nil), 204, "favoriting")
+	s.want(s.post("/api/fj/d/"+code, rt, nil), 204, "favoriting twice")
+	if n, _ := s.app.CountRecords("favorites", dbx.HashExp{"user": rider.Id, "driver": d.GetString("user")}); n != 1 {
+		t.Fatalf("%d favorites, want 1", n)
+	}
+	if r := s.do("GET", "/api/fj/d/"+code, rt, nil); r.body["favorite"] != true {
+		t.Fatalf("driver link once a favorite: %v", r.body)
+	}
+	// Drivers can't pick their code; a suspended driver's link stops working.
+	s.want(s.do("PATCH", "/api/collections/drivers/records/"+d.Id, dt, map[string]any{"code": "aaaaaaaa", "wake": true}), 200, "driver edit")
+	if r := s.record("drivers", d.Id); r.GetString("code") != code || !r.GetBool("wake") {
+		t.Fatalf("driver edit: code %q, wake %v", r.GetString("code"), r.GetBool("wake"))
+	}
+	s.want(s.do("PATCH", "/api/collections/drivers/records/"+d.Id, staff, map[string]any{"status": "suspended"}), 200, "suspending")
+	s.want(s.do("GET", "/api/fj/d/"+code, "", nil), 404, "a suspended driver's link")
+
+	if r := s.do("PATCH", "/api/collections/users/records/"+rider.Id, rt, map[string]any{"staff": true}); r.code == 200 {
+		t.Fatal("a user made themselves staff")
+	}
+	s.want(s.do("PATCH", "/api/collections/users/records/"+rider.Id, staff, map[string]any{"staff": true}), 200, "staff making staff")
+	var hits atomic.Int32
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer fake.Close()
+	key, _ := ecdh.P256().GenerateKey(rand.Reader)
+	secret := make([]byte, 16)
+	_, _ = rand.Read(secret)
+	col, _ := s.app.FindCollectionByNameOrId("devices")
+	dev := core.NewRecord(col)
+	b64 := base64.RawURLEncoding.EncodeToString
+	dev.Load(map[string]any{"user": rider.Id, "endpoint": fake.URL + "/staff", "p256dh": b64(key.PublicKey().Bytes()), "auth": b64(secret)})
+	if err := s.app.Save(dev); err != nil {
+		t.Fatal(err)
+	}
+	heard := func(want int32, what string) {
+		for end := time.Now().Add(3 * time.Second); hits.Load() < want; time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatalf("staff weren't told of %s", what)
+			}
+		}
+	}
+	u, tok := s.user("Agus", "")
+	s.want(s.post("/api/collections/drivers/records", tok, map[string]any{"user": u.Id, "vehicle_type": "bike", "vehicle_brand": "Honda",
+		"vehicle_model": "Vario", "vehicle_color": "Putih", "plate": "B 4321 XYZ"}), 200, "driver signup")
+	heard(1, "a new driver")
+	s.want(s.post("/api/collections/reports/records", tok, map[string]any{"user": u.Id, "kind": "sos"}), 200, "SOS")
+	heard(2, "an SOS")
 }

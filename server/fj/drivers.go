@@ -9,8 +9,8 @@ import (
 )
 
 // serverWritten are the driver fields the server keeps up to date; staffOnly adds what only staff may set.
-var serverWritten = []string{"online", "location", "location_at", "rating_up", "rating_count", "trip_count"}
-var staffOnly = append([]string{"user", "status", "note", "vouched_by"}, serverWritten...)
+var serverWritten = []string{"online", "location", "location_at", "rating_up", "rating_count", "trip_count", "woken_at"}
+var staffOnly = append([]string{"user", "status", "note", "vouched_by", "code"}, serverWritten...)
 
 // verified are what staff checked before approving; changing one sends the driver back for review.
 var verified = []string{"vehicle_type", "vehicle_brand", "vehicle_model", "vehicle_color", "plate", "photo", "sim", "stnk"}
@@ -19,9 +19,10 @@ var verified = []string{"vehicle_type", "vehicle_brand", "vehicle_model", "vehic
 // stats, and a changed vehicle or document is checked again. When staff approve someone, the KTP and selfie
 // are deleted: they were only needed to check who the driver is. The write happens in a transaction that
 // re-reads the record, so a form loaded earlier can't overwrite a rating or location that changed meanwhile.
+// Staff hear of every new driver and every changed document.
 func (f *fj) guardDriver(e *core.RecordRequestEvent) error {
-	r := e.Record
-	return e.App.RunInTransaction(func(tx core.App) error {
+	r, review := e.Record, false
+	err := e.App.RunInTransaction(func(tx core.App) error {
 		old := r.Original()
 		if !r.IsNew() {
 			fresh, err := tx.FindRecordById("drivers", r.Id)
@@ -54,10 +55,15 @@ func (f *fj) guardDriver(e *core.RecordRequestEvent) error {
 				r.Set("status", "pending")
 				r.Set("online", false)
 			}
+			review = r.IsNew() || changed && old.GetString("status") != "pending"
 		}
 		e.App = tx
 		return e.Next()
 	})
+	if err == nil && review {
+		f.notifyStaff("staff_driver", e.Auth.GetString("name"), r.GetString("plate"))
+	}
+	return err
 }
 
 // keepRatings does the same for users: their rider rating is only written by the server.
@@ -107,7 +113,9 @@ func (f *fj) driverOnline(e *core.RequestEvent) error {
 	if err != nil {
 		return reply(e, err)
 	}
-	if !b.Online { // let the search move on instead of waiting out the offer
+	if b.Online {
+		f.kickAll() // e.g. woken for a rider nearby: the offer comes now, not after the wave
+	} else { // let the search move on instead of waiting out the offer
 		offers, _ := f.app.FindRecordsByFilter("offers", "driver = {:u} && status = 'pending'", "", 0, 0, dbx.Params{"u": e.Auth.Id})
 		for _, o := range offers {
 			f.setOffer(o.Id, "pending", "declined")
@@ -150,6 +158,49 @@ func (f *fj) driverPing(e *core.RequestEvent) error {
 		return reply(e, err)
 	}
 	return e.JSON(http.StatusOK, map[string]any{"online": online})
+}
+
+// driverLink shows who is behind a driver's personal link (freejek.org/d/<code>), which riders open to make
+// them a favorite: what a rider sees on a trip, and nothing to contact them by.
+func (f *fj) driverLink(e *core.RequestEvent) error {
+	d, u, err := f.linked(e.Request.PathValue("code"))
+	if err != nil {
+		return reply(e, err)
+	}
+	out := card(u, d)
+	out["service"], out["trips"] = d.GetString("vehicle_type"), d.GetInt("trip_count")
+	out["rating"], out["rating_count"] = percent(d.GetInt("rating_up"), d.GetInt("rating_count")), d.GetInt("rating_count")
+	out["favorite"], out["mine"] = false, e.Auth != nil && e.Auth.Id == u.Id
+	if e.Auth != nil {
+		_, err := f.app.FindFirstRecordByFilter("favorites", "user = {:u} && driver = {:d}", dbx.Params{"u": e.Auth.Id, "d": u.Id})
+		out["favorite"] = err == nil
+	}
+	return e.JSON(http.StatusOK, out)
+}
+
+func (f *fj) favoriteLink(e *core.RequestEvent) error {
+	d, u, err := f.linked(e.Request.PathValue("code"))
+	if err != nil {
+		return reply(e, err)
+	}
+	if u.Id == e.Auth.Id {
+		return reply(e, fail(http.StatusBadRequest, "own_link"))
+	}
+	if err := f.app.RunInTransaction(func(tx core.App) error { return favor(tx, e.Auth.Id, u.Id, card(u, d)) }); err != nil {
+		return err
+	}
+	return e.NoContent(http.StatusNoContent)
+}
+
+func (f *fj) linked(code string) (d, u *core.Record, err error) {
+	d, err = f.app.FindFirstRecordByFilter("drivers", "code = {:c} && status = 'approved'", dbx.Params{"c": code})
+	if err == nil {
+		u, err = f.app.FindRecordById("users", d.GetString("user"))
+	}
+	if err != nil || code == "" {
+		return nil, nil, fail(http.StatusNotFound, "not_found")
+	}
+	return d, u, nil
 }
 
 // forgetUser runs before an account is deleted. Not during a trip; and the person's name, phone and photo are

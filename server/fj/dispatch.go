@@ -14,6 +14,10 @@ const available = "status = 'approved' && online = true && location_at > {:since
 
 func fresh() string { return types.NowDateTime().Add(-2 * time.Minute).String() }
 
+// standbyFor is how long a driver who put the app in the background (to take another app's ride, say) still gets
+// offers by push, with twice the time to answer, once nobody with the app open is near.
+const standbyFor = 15 * time.Minute
+
 const liveStatuses = "(status = 'accepted' || status = 'arrived' || status = 'ongoing')"
 
 // radii are how far each wave looks, in km: nearest drivers first, then further out.
@@ -26,10 +30,7 @@ func (f *fj) dispatch(id string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if ch, ok := f.kicks[id]; ok {
-		select {
-		case ch <- struct{}{}:
-		default:
-		}
+		nudge(ch)
 		return
 	}
 	ch := make(chan struct{}, 1)
@@ -56,10 +57,23 @@ func (f *fj) kick(id string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if ch, ok := f.kicks[id]; ok {
-		select {
-		case ch <- struct{}{}:
-		default:
-		}
+		nudge(ch)
+	}
+}
+
+// kickAll wakes every running search, e.g. when a driver comes online, so they get an offer without waiting out a wave.
+func (f *fj) kickAll() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, ch := range f.kicks {
+		nudge(ch)
+	}
+}
+
+func nudge(ch chan struct{}) {
+	select {
+	case ch <- struct{}{}:
+	default:
 	}
 }
 
@@ -79,8 +93,11 @@ func (f *fj) resume() {
 
 // search offers the trip in waves: the rider's favorite driver alone first if they asked for one, then up to
 // three of the nearest free drivers per wave, each wave looking further out, until someone accepts or time runs out.
+// When nobody near has the app open, drivers on standby get offers by push and drivers who asked to be woken get a
+// nudge, and the search runs longer to give them time to come.
 func (f *fj) search(id string, kick <-chan struct{}) {
-	deadline := time.Now().Add(f.cfg.SearchTimeout)
+	start := time.Now()
+	deadline, woken := start.Add(f.cfg.SearchTimeout), false
 	for wave := -1; ; wave++ {
 		trip, err := f.app.FindRecordById("trips", id)
 		if err != nil || trip.GetString("status") != "requested" {
@@ -91,20 +108,37 @@ func (f *fj) search(id string, kick <-chan struct{}) {
 			return
 		}
 		var offers []string
+		standby := false
 		if wave < 0 {
 			if pd := trip.GetString("preferred_driver"); pd != "" {
-				offers = f.offer(trip, radii[len(radii)-1], pd)
+				if offers = f.offer(trip, radii[len(radii)-1], pd, false); len(offers) == 0 {
+					offers, standby = f.offer(trip, radii[len(radii)-1], pd, true), true
+				}
 			}
 			if len(offers) == 0 {
 				continue
 			}
 		} else {
-			offers = f.offer(trip, radii[min(wave, len(radii)-1)], "")
+			offers = f.offer(trip, radii[min(wave, len(radii)-1)], "", false)
 			if len(offers) == 0 && wave < len(radii)-1 {
 				continue // nobody this close: look further at once
 			}
+			if len(offers) == 0 {
+				woke := 0
+				if !woken {
+					woke, woken = f.wake(trip), true
+				}
+				offers, standby = f.offer(trip, radii[len(radii)-1], "", true), true
+				if woke+len(offers) > 0 {
+					deadline = start.Add(f.cfg.SearchTimeout * 5 / 2)
+				}
+			}
 		}
-		f.wait(id, offers, kick, deadline)
+		span := f.cfg.Wave
+		if standby && len(offers) > 0 {
+			span *= 2
+		}
+		f.wait(id, offers, kick, min(span, time.Until(deadline)))
 		for _, o := range offers {
 			f.setOffer(o, "pending", "expired")
 		}
@@ -112,8 +146,8 @@ func (f *fj) search(id string, kick <-chan struct{}) {
 }
 
 // wait returns when the wave is over: its time is up, the trip was taken or cancelled, or every driver answered.
-func (f *fj) wait(id string, offers []string, kick <-chan struct{}, deadline time.Time) {
-	timer := time.NewTimer(min(f.cfg.Wave, time.Until(deadline)))
+func (f *fj) wait(id string, offers []string, kick <-chan struct{}, span time.Duration) {
+	timer := time.NewTimer(span)
 	defer timer.Stop()
 	for {
 		select {
@@ -139,14 +173,21 @@ func (f *fj) waiting(id string, offers []string) bool {
 	return false
 }
 
-// offer sends the trip to up to perWave of the nearest free drivers within km (or only to `only`) and returns the offer ids.
-func (f *fj) offer(trip *core.Record, km float64, only string) []string {
+// offer sends the trip to up to perWave of the nearest free drivers within km (or only to `only`) and returns the
+// offer ids. With standby, it goes to drivers whose app is in the background instead, if they can get a push.
+func (f *fj) offer(trip *core.Record, km float64, only string, standby bool) []string {
 	pickup := trip.GetGeoPoint("pickup")
 	filter := available + " && vehicle_type = {:service} && user != {:rider} && geoDistance(location.lon, location.lat, {:lon}, {:lat}) <= {:km}"
 	params := dbx.Params{"since": fresh(), "service": trip.GetString("service"), "rider": trip.GetString("rider"),
 		"lon": pickup.Lon, "lat": pickup.Lat, "km": km, "only": only}
 	if only != "" {
 		filter += " && user = {:only}"
+	}
+	span := f.cfg.Wave
+	if standby {
+		filter += " && location_at <= {:fresh}"
+		params["since"], params["fresh"] = types.NowDateTime().Add(-standbyFor).String(), fresh()
+		span *= 2
 	}
 	drivers, err := f.app.FindRecordsByFilter("drivers", filter, "", 500, 0, params)
 	if err != nil || len(drivers) == 0 {
@@ -173,14 +214,14 @@ func (f *fj) offer(trip *core.Record, km float64, only string) []string {
 				break
 			}
 			user := d.GetString("user")
-			if skip[user] {
+			if skip[user] || standby && !reachable(tx, user) {
 				continue
 			}
 			o := core.NewRecord(col)
 			o.Set("trip", t.Id)
 			o.Set("driver", user)
 			o.Set("status", "pending")
-			o.Set("expires_at", types.NowDateTime().Add(f.cfg.Wave))
+			o.Set("expires_at", types.NowDateTime().Add(span))
 			o.Set("pickup_m", int(haversine(d.GetGeoPoint("location"), pickup)))
 			o.Set("favorite", only != "")
 			for _, k := range []string{"service", "pickup", "pickup_address", "pickup_note", "dropoff", "dropoff_address", "route", "distance_m", "fare", "surge", "payment", "pay_with"} {
@@ -208,9 +249,57 @@ func (f *fj) offer(trip *core.Record, km float64, only string) []string {
 		return nil
 	}
 	for i, user := range notify {
-		f.notify(user, "offer", "/driver", f.cfg.Wave, rupiah(trip.GetInt("fare")), distance(pickups[i]), cut(trip.GetString("pickup_address"), 60))
+		f.notify(user, "offer", "/driver", span, rupiah(trip.GetInt("fare")), distance(pickups[i]), cut(trip.GetString("pickup_address"), 60))
 	}
 	return ids
+}
+
+// reachable says whether a user can get a push: a background app hears of nothing else.
+func reachable(app core.App, user string) bool {
+	n, _ := app.CountRecords("devices", dbx.HashExp{"user": user})
+	return n > 0
+}
+
+// wake pushes up to five offline drivers within 3 km of the pickup (as of when they went offline) who asked to hear
+// when riders there find nobody, each at most once in 10 minutes, and returns how many it reached.
+func (f *fj) wake(trip *core.Record) int {
+	pickup := trip.GetGeoPoint("pickup")
+	drivers, err := f.app.FindRecordsByFilter("drivers", "status = 'approved' && wake = true && online = false && "+
+		"vehicle_type = {:service} && user != {:rider} && (woken_at = '' || woken_at < {:again}) && "+
+		"geoDistance(location.lon, location.lat, {:lon}, {:lat}) <= 3", "", 500, 0,
+		dbx.Params{"service": trip.GetString("service"), "rider": trip.GetString("rider"),
+			"again": types.NowDateTime().Add(-10 * time.Minute).String(), "lon": pickup.Lon, "lat": pickup.Lat})
+	if err != nil {
+		return 0
+	}
+	skip := f.unavailable(trip)
+	sort.Slice(drivers, func(i, j int) bool {
+		return haversine(drivers[i].GetGeoPoint("location"), pickup) < haversine(drivers[j].GetGeoPoint("location"), pickup)
+	})
+	woke := 0
+	for _, d := range drivers {
+		if woke == 5 {
+			break
+		}
+		user := d.GetString("user")
+		if skip[user] || !reachable(f.app, user) {
+			continue
+		}
+		err := f.app.RunInTransaction(func(tx core.App) error {
+			d, err := tx.FindRecordById("drivers", d.Id) // re-read, so a ping meanwhile isn't overwritten
+			if err != nil {
+				return err
+			}
+			d.Set("woken_at", types.NowDateTime())
+			return tx.Save(d)
+		})
+		if err != nil {
+			continue
+		}
+		woke++
+		f.notify(user, "wake", "/driver", f.cfg.SearchTimeout*5/2, rupiah(trip.GetInt("fare")), distance(int(haversine(d.GetGeoPoint("location"), pickup))))
+	}
+	return woke
 }
 
 // unavailable lists drivers who must not get this trip: asked already (unless their offer was withdrawn),

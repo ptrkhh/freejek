@@ -88,6 +88,7 @@ var actions = map[string]map[string]bool{
 	"arrive":   {"driver": true},
 	"start":    {"driver": true},
 	"complete": {"driver": true},
+	"end":      {"rider": true}, // for a ride whose driver's app has gone quiet
 }
 
 func (f *fj) tripAction(e *core.RequestEvent) error {
@@ -159,14 +160,18 @@ func (f *fj) tripAction(e *core.RequestEvent) error {
 		case action == "start" && st == "arrived":
 			t.Load(map[string]any{"status": "ongoing", "started_at": now})
 		case action == "complete" && st == "ongoing":
-			t.Load(map[string]any{"status": "completed", "completed_at": now})
-			if d, err := tx.FindFirstRecordByFilter("drivers", "user = {:u}", dbx.Params{"u": driver}); err == nil {
-				d.Set("trip_count", d.GetInt("trip_count")+1)
-				if err := tx.Save(d); err != nil {
-					return err
-				}
+			if err := complete(tx, t, ""); err != nil {
+				return err
 			}
 			after = func() { f.notify(rider, "completed", "/", time.Hour, rupiah(fare)) }
+		case action == "end" && st == "ongoing":
+			if now.Time().Sub(heard(t)) < riderMayEnd {
+				return fail(http.StatusConflict, "driver_active")
+			}
+			if err := complete(tx, t, "rider"); err != nil {
+				return err
+			}
+			after = func() { f.notify(driver, "ended", "/driver", time.Hour) }
 		default:
 			return fail(http.StatusConflict, "bad_state")
 		}
@@ -184,6 +189,17 @@ func (f *fj) tripAction(e *core.RequestEvent) error {
 		after()
 	}
 	return e.JSON(http.StatusOK, trip)
+}
+
+// complete ends a ride; by says who did it for a driver who didn't: the rider, or the system long after.
+func complete(tx core.App, t *core.Record, by string) error {
+	t.Load(map[string]any{"status": "completed", "completed_at": types.NowDateTime(), "ended_by": by})
+	d, err := tx.FindFirstRecordByFilter("drivers", "user = {:u}", dbx.Params{"u": t.GetString("driver")})
+	if err != nil {
+		return nil
+	}
+	d.Set("trip_count", d.GetInt("trip_count")+1)
+	return tx.Save(d)
 }
 
 // clearDriver undoes an accept: the trip goes back to the search without the driver's or rider's details.
@@ -262,23 +278,29 @@ func snapshot(t, rider, user, d *core.Record) {
 		}
 		return ""
 	}
-	file := func(field string) string {
-		if name := d.GetString(field); name != "" {
-			return "/api/files/drivers/" + d.Id + "/" + name
-		}
-		return ""
-	}
+	t.Load(card(user, d))
 	t.Load(map[string]any{
 		"rider_name": rider.GetString("name"), "rider_phone": phone(rider),
 		"rider_rating": percent(rider.GetInt("rating_up"), rider.GetInt("rating_count")), "rider_rating_count": rider.GetInt("rating_count"),
-		"driver_name": user.GetString("name"), "driver_phone": phone(user), "driver_photo": file("photo"),
+		"driver_phone":  phone(user),
 		"driver_rating": percent(d.GetInt("rating_up"), d.GetInt("rating_count")), "driver_rating_count": d.GetInt("rating_count"),
-		"driver_trips": d.GetInt("trip_count"), "driver_qris": file("qris"),
-		"vehicle":            strings.TrimSpace(d.GetString("vehicle_brand") + " " + d.GetString("vehicle_model") + " " + d.GetString("vehicle_color")),
-		"plate":              d.GetString("plate"),
+		"driver_trips": d.GetInt("trip_count"), "driver_qris": driverFile(d, "qris"),
 		"driver_location":    d.GetGeoPoint("location"),
 		"driver_location_at": d.GetDateTime("location_at"),
 	})
+}
+
+// card is how a rider recognises a driver, on a trip and in their favorites.
+func card(user, d *core.Record) map[string]any {
+	return map[string]any{"driver_name": user.GetString("name"), "driver_photo": driverFile(d, "photo"), "plate": d.GetString("plate"),
+		"vehicle": strings.TrimSpace(d.GetString("vehicle_brand") + " " + d.GetString("vehicle_model") + " " + d.GetString("vehicle_color"))}
+}
+
+func driverFile(d *core.Record, field string) string {
+	if name := d.GetString(field); name != "" {
+		return "/api/files/drivers/" + d.Id + "/" + name
+	}
+	return ""
 }
 
 // rate records a thumbs up or down for the other person on a trip, once. Blocking keeps the two apart in
@@ -350,23 +372,28 @@ func (f *fj) rate(e *core.RequestEvent, id string) error {
 		if me != rider || !b.Favorite || b.Block {
 			return nil
 		}
-		fav, err := tx.FindFirstRecordByFilter("favorites", "user = {:u} && driver = {:d}", dbx.Params{"u": me, "d": subject})
-		if err != nil {
-			favs, err := tx.FindCachedCollectionByNameOrId("favorites")
-			if err != nil {
-				return err
-			}
-			fav = core.NewRecord(favs)
-			fav.Load(map[string]any{"user": me, "driver": subject})
-		}
-		fav.Load(map[string]any{"driver_name": t.GetString("driver_name"), "driver_photo": t.GetString("driver_photo"),
+		return favor(tx, me, subject, map[string]any{"driver_name": t.GetString("driver_name"), "driver_photo": t.GetString("driver_photo"),
 			"vehicle": t.GetString("vehicle"), "plate": t.GetString("plate")})
-		return tx.Save(fav)
 	})
 	if err != nil {
 		return reply(e, err)
 	}
 	return e.NoContent(http.StatusNoContent)
+}
+
+// favor saves a driver as one of the user's favorites, or refreshes how they look there.
+func favor(tx core.App, user, driver string, card map[string]any) error {
+	fav, err := tx.FindFirstRecordByFilter("favorites", "user = {:u} && driver = {:d}", dbx.Params{"u": user, "d": driver})
+	if err != nil {
+		col, err := tx.FindCachedCollectionByNameOrId("favorites")
+		if err != nil {
+			return err
+		}
+		fav = core.NewRecord(col)
+		fav.Load(map[string]any{"user": user, "driver": driver})
+	}
+	fav.Load(card)
+	return tx.Save(fav)
 }
 
 // share shows a trip to whoever has its link (family, friends), only while it is live and for an hour after.

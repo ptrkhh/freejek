@@ -145,6 +145,55 @@ var notices = map[string]map[string]notice{
 		"id": {"{1}", "{2}"},
 		"en": {"{1}", "{2}"},
 	},
+	"wake": {
+		"id": {"Ada penumpang di dekat Anda", "Order {1}, jemput sekitar {2} dari Anda. Buka Freejek dan mulai menerima order."},
+		"en": {"A rider near you needs a ride", "A {1} ride, pickup about {2} from you. Open Freejek and start taking rides."},
+	},
+	"silent": {
+		"id": {"Buka Freejek", "Posisi Anda tidak terkirim. Buka aplikasinya, atau order dialihkan ke driver lain dalam 5 menit."},
+		"en": {"Open Freejek", "We're not getting your location. Open the app, or the ride goes to another driver in 5 minutes."},
+	},
+	"handed_over": {
+		"id": {"Order dialihkan", "Posisi Anda tidak terkirim selama 10 menit, jadi penumpang dicarikan driver lain."},
+		"en": {"Ride reassigned", "We had no location from you for 10 minutes, so the rider is getting another driver."},
+	},
+	"driver_lost": {
+		"id": {"Mencari driver lain", "Driver tidak bisa dihubungi. Kami carikan driver lain untukmu."},
+		"en": {"Finding another driver", "We lost contact with your driver, so we're finding you another one."},
+	},
+	"ended": {
+		"id": {"Perjalanan selesai", "Penumpang menandai sudah sampai di tujuan."},
+		"en": {"Ride finished", "The rider marked the ride as finished."},
+	},
+	// For staff.
+	"staff_driver": {
+		"id": {"Driver perlu diperiksa", "{1} · {2}. Periksa dokumennya di dasbor."},
+		"en": {"Driver to check", "{1} · {2}. Check their documents in the dashboard."},
+	},
+	"staff_report": {
+		"id": {"Laporan baru", "{1} · {2}: {3}"},
+		"en": {"New report", "{1} · {2}: {3}"},
+	},
+	"staff_sos": {
+		"id": {"SOS!", "{1} menekan tombol darurat. Lokasinya ada di laporan, di dasbor."},
+		"en": {"SOS!", "{1} pressed the emergency button. Their location is in the report, in the dashboard."},
+	},
+	"staff_handed": {
+		"id": {"Driver hilang kontak", "{1} ({2}) tidak mengirim posisi 10 menit dalam perjalanan menjemput. Order dialihkan."},
+		"en": {"Driver went silent", "{1} ({2}) sent no location for 10 minutes on the way to a pickup. The ride was reassigned."},
+	},
+	"staff_closed": {
+		"id": {"Perjalanan ditutup otomatis", "{1} ({2}) tidak menyelesaikan perjalanan jauh melewati waktunya. Cek apakah semua baik-baik saja."},
+		"en": {"Ride closed automatically", "{1} ({2}) never finished a ride long past its time. Check that all is well."},
+	},
+}
+
+// notifyStaff alerts everyone marked staff; the dashboard is where they act on it.
+func (f *fj) notifyStaff(key string, args ...string) {
+	staff, _ := f.app.FindRecordsByFilter("users", "staff = true", "", 50, 0)
+	for _, u := range staff {
+		f.notify(u.Id, key, "/_/", time.Hour, args...)
+	}
 }
 
 func fill(s string, args []string) string {
@@ -186,6 +235,20 @@ func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 			}
 		}
 	}()
+}
+
+// reportPush alerts staff to a new report, an SOS above all.
+func (f *fj) reportPush(e *core.RecordEvent) error {
+	name := "?"
+	if u, err := e.App.FindRecordById("users", e.Record.GetString("user")); err == nil {
+		name = u.GetString("name")
+	}
+	if e.Record.GetString("kind") == "sos" {
+		f.notifyStaff("staff_sos", name)
+	} else {
+		f.notifyStaff("staff_report", name, e.Record.GetString("kind"), cut(e.Record.GetString("text"), 100))
+	}
+	return e.Next()
 }
 
 // chatPush tells the other person about a chat message, for when the app is in the background.

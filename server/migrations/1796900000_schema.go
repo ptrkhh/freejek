@@ -59,7 +59,8 @@ func init() {
 			&core.TextField{Name: "vehicle_model", Max: 40, Required: true},
 			&core.TextField{Name: "vehicle_color", Max: 30, Required: true},
 			&core.TextField{Name: "plate", Max: 12, Required: true, Pattern: `^[A-Z]{1,2} [0-9]{1,4}( [A-Z]{1,3})?$`},
-			// Face photo the matched rider sees. Not protected: its unguessable URL is only handed to that rider.
+			// Face photo riders see. Not protected: its unguessable URL is only handed to matched riders and, through the
+			// driver's personal link, to whoever the driver gives that link.
 			&core.FileField{Name: "photo", MaxSelect: 1, MaxSize: 5 << 20, MimeTypes: images, Thumbs: []string{"160x160"}},
 			// Verification documents, readable by the driver and staff only. KTP and selfie are deleted on approval.
 			&core.FileField{Name: "ktp", MaxSelect: 1, MaxSize: 10 << 20, MimeTypes: docs, Protected: true},
