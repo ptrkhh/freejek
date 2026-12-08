@@ -23,7 +23,7 @@ Status: motorbike and car rides work end to end as an installable web app (PWA),
 | Cancel with a reason, until the ride starts | Earnings today, this week and this month, and what an 8% cut would have taken |
 | Rate the driver (thumbs up or down, with tags), make them your favourite, or never be matched with them again. A receipt, and a way to report a problem | Trip history and reports, as for riders |
 
-Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help and your reports), `/donasi`, `/transparansi` (every cost and donation), `/tentang`, `/privasi`, `/syarat`. Staff use the PocketBase admin UI at `/_/` to approve drivers and read reports.
+Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help and your reports), `/donasi`, `/transparansi` (every cost and donation), `/tentang`, `/privasi`, `/syarat`. Staff use the PocketBase admin UI at `/admin` (it forwards to PocketBase's fixed `/_/`) to approve drivers and read reports.
 
 ## Decisions
 

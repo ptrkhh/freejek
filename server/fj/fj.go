@@ -80,6 +80,8 @@ func register(app core.App, cfg Config) *fj {
 }
 
 func (f *fj) routes(r *router.Router[*core.RequestEvent]) {
+	// PocketBase's dashboard sits at a fixed /_/; this is the address people remember.
+	r.GET("/admin", func(e *core.RequestEvent) error { return e.Redirect(http.StatusFound, "/_/") })
 	g := r.Group("/api/fj")
 	g.GET("/config", f.config)
 	g.GET("/places/search", f.placeSearch)

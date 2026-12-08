@@ -28,6 +28,36 @@ services:
       - photon:/data
     restart: unless-stopped
 
+  # Copies PocketBase's nightly backup (02:00 WIB) off this machine at 02:30 and keeps 30 days of copies there. Off
+  # unless .env sets BACKUP_TO; for MEGA: BACKUP_TO=mega:Freejek/backups, MEGA_USER, and MEGA_PASS from `rclone obscure`.
+  # Restore: download a zip from there, then upload and restore it at /admin → Settings → Backups.
+  # shortcut: logs in with the password, so it breaks if the MEGA account turns on two-step login; failures only show
+  #   in `docker compose logs backup`, no alert.
+  backup:
+    image: rclone/rclone:1.76
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        [ -n "$$BACKUP_TO" ] || { echo "BACKUP_TO is not set: no off-site backup"; exec sleep infinity; }
+        while :; do
+          sleep $$(( (70200 - $$(date +%s) % 86400 + 86400) % 86400 ))
+          if rclone copy --include '*.zip' /data/backups "$$BACKUP_TO" && rclone delete --min-age 30d "$$BACKUP_TO"; then
+            echo "$$(date -u +%FT%TZ) copied"
+          else
+            echo "$$(date -u +%FT%TZ) FAILED"
+          fi
+          sleep 60
+        done
+    environment:
+      BACKUP_TO: ${BACKUP_TO:-}
+      RCLONE_CONFIG_MEGA_TYPE: mega
+      RCLONE_CONFIG_MEGA_USER: ${MEGA_USER:-}
+      RCLONE_CONFIG_MEGA_PASS: ${MEGA_PASS:-}
+    volumes:
+      - data:/data:ro
+    restart: unless-stopped
+
   cloudflared:
     image: cloudflare/cloudflared
     command: tunnel --no-autoupdate run
