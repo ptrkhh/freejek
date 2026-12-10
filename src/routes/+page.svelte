@@ -1,0 +1,573 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
+  import MapView, { type Point, type Zone } from "#lib/Map.svelte";
+  import Sheet from "#lib/Sheet.svelte";
+  import Menu from "#lib/Menu.svelte";
+  import Dialog from "#lib/Dialog.svelte";
+  import Icon from "#lib/Icon.svelte";
+  import PlaceSearch from "#lib/rider/PlaceSearch.svelte";
+  import QuoteSheet, { type Order } from "#lib/rider/QuoteSheet.svelte";
+  import TripSheet from "#lib/rider/TripSheet.svelte";
+  import DoneSheet from "#lib/rider/DoneSheet.svelte";
+  import { type ApiError, errorCode, fj, q, sb, watch } from "#lib/api.ts";
+  import { boot, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
+  import { message } from "#lib/errors.ts";
+  import { t } from "#lib/i18n.svelte.ts";
+  import { firstName, phone as toPhone, when } from "#lib/fmt.ts";
+  import { haversine, position } from "#lib/geo.ts";
+  import { toast } from "#lib/toast.svelte.ts";
+  import { active, located, type Place, type Quote, type Row, type Trip } from "#lib/types.ts";
+
+  type Mode = "home" | "search" | "pin" | "quote" | "trip" | "done";
+  type Suggestion = { name: string; note: string; center: Point };
+
+  let mode = $state<Mode>("home");
+  let me = $state<Point | null>(null);
+  let pickup = $state<Place | null>(null);
+  let pickupAuto = true; // still the GPS position, so a better fix may replace it
+  let dropoff = $state<Place | null>(null);
+  let field = $state<"pickup" | "dropoff">("dropoff");
+  let quote = $state<Quote | null>(null);
+  let problem = $state("");
+  let suggestion = $state<Suggestion | null>(null);
+  let order = $state<Order>({ service: "bike", payment: "cash", pay_with: 0, pickup_note: "", driver: "" });
+  let ordering = $state(false);
+  let trip = $state<Trip | null>(null);
+  let rated = $state(false);
+  let saved = $state<Row[]>([]);
+  let recent = $state<Place[]>([]);
+  let favorites = $state<Row[]>([]);
+  let zones = $state<Zone[]>([]);
+  let pinAt = $state<Point | null>(null);
+  let pinPlace = $state<Place | null>(null);
+  let sheetH = $state(0);
+  let width = $state(innerWidth);
+  let menu = $state(false);
+  let askPhone = $state(false);
+  let phoneInput = $state("");
+  let sharePhone = $state(true);
+  let phoneError = $state("");
+  let map: MapView | undefined = $state();
+  const wide = $derived(width >= 760);
+  const kinds: Record<string, string> = { home: "Rumah", work: "Kantor", other: "Tersimpan" };
+
+  onMount(() => {
+    // Drivers land on their own screen when they open the app; the menu's "Mode penumpang" link opts out.
+    if (page.url.searchParams.has("rider")) localStorage.removeItem("mode");
+    else if (localStorage.getItem("mode") === "driver") {
+      goto("/driver", { replaceState: true });
+      return;
+    }
+    boot().then(load);
+    locate(false);
+    q<Zone[]>(sb.from("zones").select("id,kind,name,center,radius_m"))
+      .then((z) => (zones = z))
+      .catch(() => {});
+    const visible = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      document.removeEventListener("visibilitychange", visible);
+      unwatch();
+    };
+  });
+
+  async function load() {
+    const user = session.user;
+    if (!user) return;
+    const [last, places, favs] = await Promise.all([
+      q<Trip[]>(sb.from("trips").select().eq("rider", user.id).order("created", { ascending: false }).range(0, 19)).catch(() => null),
+      q<Row[]>(sb.from("places").select().order("kind").order("created")).catch(() => []),
+      q<Row[]>(sb.from("favorites").select().order("created", { ascending: false })).catch(() => []),
+    ]);
+    saved = places;
+    favorites = favs;
+    const seen = new Set<string>();
+    recent = (last ?? [])
+      .filter((x) => x.status === "completed" && x.dropoff_address && !seen.has(x.dropoff_address) && seen.add(x.dropoff_address))
+      .slice(0, 4)
+      .map((x) => place(x.dropoff_address, x.dropoff));
+    const latest = last?.[0];
+    if (latest && active(latest.status)) return follow(latest);
+    // A trip that ended while the app was closed: show its receipt (or why it was cancelled) once.
+    if (latest && localStorage.getItem("seen") !== latest.id) {
+      const ago = Date.now() - when(latest.updated).getTime();
+      if (latest.status === "completed" && ago < 3 * 3600e3) {
+        const mine = await q(sb.from("ratings").select("id").eq("trip", latest.id).limit(1)).catch(() => null);
+        rated = !mine || mine.length > 0;
+        trip = latest;
+        mode = "done";
+        return;
+      }
+      if (latest.status !== "completed" && ago < 10 * 60e3) {
+        trip = latest;
+        mode = "done";
+        return;
+      }
+    }
+    restoreDraft();
+  }
+
+  // An order started while signed out continues after signing in.
+  function restoreDraft() {
+    const draft = sessionStorage.getItem("draft");
+    if (!draft) return;
+    sessionStorage.removeItem("draft");
+    const d = JSON.parse(draft) as { pickup: Place; dropoff: Place; order: Order };
+    pickup = d.pickup;
+    pickupAuto = false;
+    dropoff = d.dropoff;
+    order = { ...order, ...d.order };
+    mode = "quote";
+    getQuote();
+  }
+
+  /** "Name, address" as stored on a trip, back into a Place. */
+  function place(label: string, at: Point): Place {
+    const [name, ...rest] = label.split(", ");
+    return { name, address: rest.join(", "), lat: at.lat, lon: at.lon };
+  }
+  const label = (p: Place) => [p.name, p.address].filter(Boolean).join(", ").slice(0, 200);
+
+  async function nameOf(p: Point): Promise<Place | null> {
+    const [r] = await fj<Place[]>(`places/reverse?lat=${p.lat}&lon=${p.lon}`).catch(() => []);
+    return r ? { name: r.name, address: r.address, lat: p.lat, lon: p.lon } : null;
+  }
+
+  async function locate(recenter = true) {
+    const p = await position();
+    if (!p) {
+      if (recenter) toast(t("Lokasimu tidak terbaca. Izinkan akses lokasi, atau pilih titik di peta."));
+      return;
+    }
+    me = p;
+    if (pickupAuto && (mode === "home" || mode === "search")) {
+      pickup = { name: "", address: "", ...p };
+      nameOf(p).then((named) => named && pickupAuto && pickup?.lat === p.lat && (pickup = named));
+    }
+    if (recenter) map?.center(p);
+  }
+
+  function openSearch(which: "pickup" | "dropoff") {
+    field = which;
+    mode = "search";
+  }
+
+  function pick(which: "pickup" | "dropoff", p: Place) {
+    if (which === "pickup") {
+      pickup = p;
+      pickupAuto = false;
+    } else dropoff = p;
+    if (!p.name)
+      nameOf(p).then((named) => {
+        if (named && which === "pickup" && pickup?.lat === p.lat) pickup = named;
+        if (named && which === "dropoff" && dropoff?.lat === p.lat) dropoff = named;
+      });
+    if (pickup && dropoff) {
+      mode = "quote";
+      getQuote();
+    } else openSearch(pickup ? "dropoff" : "pickup");
+  }
+
+  function startPin(which: "pickup" | "dropoff") {
+    field = which;
+    mode = "pin";
+    pinPlace = null;
+    pinAt = (which === "pickup" ? pickup : dropoff) ?? pickup ?? me;
+    // After the smaller sheet has been measured, so the pin and the camera agree on the centre.
+    if (pinAt) setTimeout(() => pinAt && map?.center(pinAt, 17), 50);
+  }
+
+  let pinTimer: ReturnType<typeof setTimeout>;
+  let pinSeq = 0;
+  function moved(c: Point) {
+    if (mode !== "pin") return;
+    pinAt = c;
+    pinPlace = null;
+    clearTimeout(pinTimer);
+    pinTimer = setTimeout(async () => {
+      const mine = ++pinSeq;
+      const named = await nameOf(c);
+      if (mine === pinSeq) pinPlace = named ?? { name: "", address: "", ...c };
+    }, 400);
+  }
+
+  let quoteSeq = 0;
+  async function getQuote() {
+    if (!pickup || !dropoff) return;
+    const mine = ++quoteSeq;
+    quote = null;
+    problem = "";
+    suggestion = null;
+    try {
+      const next = await fj<Quote>("quote", { pickup: { lat: pickup.lat, lon: pickup.lon }, dropoff: { lat: dropoff.lat, lon: dropoff.lon } });
+      if (mine !== quoteSeq) return;
+      quote = next;
+      if (!next.options.some((o) => o.service === order.service)) order.service = next.options[0].service;
+      if (order.pay_with && order.pay_with <= next.options.find((o) => o.service === order.service)!.fare) order.pay_with = 0;
+    } catch (e) {
+      if (mine !== quoteSeq) return;
+      problem = message(e);
+      if (errorCode(e) === "no_pickup_zone") {
+        const d = (e as ApiError).data as { zone: string; note: string; suggestion: Suggestion | null };
+        problem = t("Driver tidak boleh menjemput di area {1}.", d.zone) + (d.note ? " " + d.note : "");
+        suggestion = d.suggestion;
+      }
+    }
+  }
+
+  function useSuggestion() {
+    if (!suggestion) return;
+    pick("pickup", { name: suggestion.name, address: suggestion.note, lat: suggestion.center.lat, lon: suggestion.center.lon });
+  }
+
+  async function placeOrder() {
+    if (!pickup || !dropoff || !quote) return;
+    if (!session.user) {
+      sessionStorage.setItem("draft", JSON.stringify({ pickup, dropoff, order }));
+      return goto("/masuk?next=/");
+    }
+    if (!session.user.phone) {
+      askPhone = true;
+      return;
+    }
+    ordering = true;
+    // Started inside the tap, so browsers allow the permission prompt. Ordering doesn't wait for it.
+    enablePush().catch(() => {});
+    try {
+      follow(
+        await fj<Trip>("trips", {
+          pickup: { lat: pickup.lat, lon: pickup.lon },
+          dropoff: { lat: dropoff.lat, lon: dropoff.lon },
+          pickup_address: label(pickup),
+          dropoff_address: label(dropoff),
+          pickup_note: order.pickup_note.trim(),
+          payment: order.payment,
+          pay_with: order.payment === "cash" ? order.pay_with : 0,
+          driver: order.driver,
+          service: order.service,
+          fare: quote.options.find((o) => o.service === order.service)?.fare ?? 0,
+        }),
+      );
+    } catch (e) {
+      const code = errorCode(e);
+      if (code === "active_trip") return load();
+      if (code === "phone_required") return void (askPhone = true);
+      toast(message(e));
+      if (["outside_area", "too_close", "too_far", "no_pickup_zone", "fare_changed"].includes(code)) getQuote();
+    } finally {
+      ordering = false;
+    }
+  }
+
+  async function savePhone() {
+    const e164 = toPhone(phoneInput);
+    if (!e164) return void (phoneError = t("Nomor belum benar. Contoh: 0812-3456-7890."));
+    try {
+      await saveProfile({ phone: e164, share_phone: sharePhone });
+      askPhone = false;
+      placeOrder();
+    } catch (e) {
+      phoneError = message(e);
+    }
+  }
+
+  // Live trip: realtime updates, plus a reload after reconnecting or coming back to the app.
+  let stop: (() => void) | null = null;
+  function unwatch() {
+    stop?.();
+    stop = null;
+  }
+  function follow(next: Trip) {
+    apply(next);
+    if (!active(next.status)) return;
+    unwatch();
+    stop = watch<Trip>("trips", `id=eq.${next.id}`, apply, refresh);
+  }
+  async function refresh() {
+    if (trip && active(trip.status)) apply(await q<Trip>(sb.from("trips").select().eq("id", trip.id).single()).catch(() => trip!));
+  }
+  function apply(next: Trip) {
+    const before = trip?.id === next.id ? trip.status : null;
+    trip = next;
+    if (before && before !== next.status) {
+      if (next.status === "accepted" && before === "requested") navigator.vibrate?.([120, 80, 120]);
+      if (next.status === "requested") toast(t("Driver membatalkan. Kami carikan driver lain."));
+      if (next.status === "arrived") navigator.vibrate?.([200, 100, 200]);
+    }
+    if (active(next.status)) mode = "trip";
+    else {
+      if (mode !== "done") rated = false;
+      mode = "done";
+      unwatch();
+    }
+  }
+
+  function closeDone() {
+    if (trip) localStorage.setItem("seen", trip.id);
+    trip = null;
+    dropoff = null;
+    quote = null;
+    order = { service: order.service, payment: order.payment, pay_with: 0, pickup_note: "", driver: "" };
+    mode = "home";
+    load();
+  }
+
+  function retry() {
+    if (!trip) return;
+    localStorage.setItem("seen", trip.id);
+    pickup = place(trip.pickup_address, trip.pickup);
+    pickupAuto = false;
+    dropoff = place(trip.dropoff_address, trip.dropoff);
+    trip = null;
+    mode = "quote";
+    getQuote();
+  }
+
+  const goTo = (p: Place) => pick("dropoff", p);
+
+  const shown = $derived.by(() => {
+    if ((mode === "trip" || mode === "done") && trip)
+      return { pickup: trip.pickup, dropoff: trip.dropoff, route: trip.route, driver: trip.status === "requested" ? null : located(trip.driver_location) };
+    return { pickup, dropoff: mode === "home" ? null : dropoff, route: mode === "quote" ? (quote?.options.find((o) => o.service === order.service)?.route ?? "") : "", driver: null };
+  });
+  // The blue "you are here" dot, unless it sits on the pickup marker anyway.
+  const meShown = $derived(me && shown.pickup && haversine(me, shown.pickup) < 25 ? null : me);
+</script>
+
+<svelte:window bind:innerWidth={width} />
+
+<main>
+  <MapView
+    bind:this={map}
+    pickup={shown.pickup}
+    dropoff={shown.dropoff}
+    driver={shown.driver}
+    vehicle={trip?.service}
+    route={shown.route}
+    me={meShown}
+    {zones}
+    pin={mode === "pin"}
+    bottom={wide ? 0 : sheetH}
+    left={wide ? 416 : 0}
+    onmoveend={moved} />
+
+  {#if mode !== "search"}
+    <div class="top" class:wide>
+      {#if mode === "pin"}
+        <button class="icon-btn" aria-label={t("Kembali")} onclick={() => openSearch(field)}><Icon name="back" /></button>
+      {:else}
+        <button class="icon-btn" aria-label={t("Menu")} onclick={() => (menu = true)}><Icon name="menu" /></button>
+      {/if}
+    </div>
+    {#if mode === "home" || mode === "pin" || mode === "quote"}
+      <button class="icon-btn locate" style:bottom="{(wide ? 0 : sheetH) + 16}px" aria-label={t("Ke lokasiku")} onclick={() => locate()}>
+        <Icon name="locate" />
+      </button>
+    {/if}
+  {/if}
+
+  {#if mode === "home"}
+    <Sheet bind:height={sheetH} label={t("Pesan perjalanan")}>
+      <div class="stack">
+        <h1>{session.user?.name ? t("Halo, {1}", firstName(session.user.name)) : t("Mau ke mana hari ini?")}</h1>
+        <button class="where" onclick={() => openSearch("dropoff")}><Icon name="search" /><span>{t("Mau ke mana?")}</span></button>
+        <button class="from" onclick={() => openSearch("pickup")}>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="grow ellipsis"><span class="muted">{t("Jemput di")}</span> {pickup?.name || t("Lokasimu sekarang")}</span>
+          <span class="link">{t("Ubah")}</span>
+        </button>
+        {#if saved.length || recent.length}
+          <ul class="quick">
+            {#each saved as s (s.id)}
+              <li>
+                <button onclick={() => goTo({ name: s.name || t(kinds[s.kind]), address: s.address, lat: s.location.lat, lon: s.location.lon })}>
+                  <Icon name={s.kind === "home" ? "home" : s.kind === "work" ? "work" : "heart"} />
+                  <span class="grow"><strong>{s.name || t(kinds[s.kind])}</strong><br /><span class="small muted ellipsis">{s.address}</span></span>
+                </button>
+              </li>
+            {/each}
+            {#each recent.slice(0, 3) as p (p.lat + "," + p.lon)}
+              <li>
+                <button onclick={() => goTo(p)}>
+                  <Icon name="clock" />
+                  <span class="grow"><strong class="ellipsis">{p.name}</strong><span class="small muted ellipsis">{p.address}</span></span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        <p class="promise small"><Icon name="heart" size={16} />{t("0% potongan. Seluruh ongkos untuk driver.")} <a href="/tentang">{t("Kenapa?")}</a></p>
+      </div>
+    </Sheet>
+  {:else if mode === "search"}
+    <Sheet full bind:height={sheetH} label={t("Cari tempat")}>
+      <PlaceSearch {pickup} {dropoff} {me} bind:field {saved} {recent} onpick={pick} onpin={startPin} onclose={() => (mode = pickup && dropoff ? "quote" : "home")} />
+    </Sheet>
+  {:else if mode === "pin"}
+    <Sheet bind:height={sheetH} label={t("Pilih titik di peta")}>
+      <div class="stack">
+        <h2>{field === "pickup" ? t("Geser peta ke titik jemput") : t("Geser peta ke tujuan")}</h2>
+        <p class="card pinned" aria-live="polite">
+          {#if pinPlace}
+            <strong>{pinPlace.name || t("Titik di peta")}</strong>{#if pinPlace.address}<br /><span class="small muted">{pinPlace.address}</span>{/if}
+          {:else}
+            <span class="muted">{t("Mencari alamat…")}</span>
+          {/if}
+        </p>
+        <button class="btn primary block" disabled={!pinAt} onclick={() => pinAt && pick(field, pinPlace ?? { name: "", address: "", ...pinAt })}>
+          {field === "pickup" ? t("Jemput di sini") : t("Antar ke sini")}
+        </button>
+      </div>
+    </Sheet>
+  {:else if mode === "quote" && pickup && dropoff}
+    <Sheet bind:height={sheetH} max="62dvh" label={t("Ongkos")}>
+      <QuoteSheet
+        {pickup}
+        {dropoff}
+        {quote}
+        {problem}
+        {suggestion}
+        {favorites}
+        busy={ordering}
+        bind:order
+        onorder={placeOrder}
+        onedit={openSearch}
+        onback={() => ((mode = "home"), (dropoff = null), (quote = null))}
+        onsuggest={useSuggestion} />
+    </Sheet>
+  {:else if mode === "trip" && trip}
+    <Sheet bind:height={sheetH} label={t("Perjalanan")}>
+      <TripSheet {trip} onupdate={apply} />
+    </Sheet>
+  {:else if mode === "done" && trip}
+    <Sheet bind:height={sheetH} label={t("Ringkasan perjalanan")}>
+      <DoneSheet {trip} {rated} onclose={closeDone} onretry={retry} />
+    </Sheet>
+  {/if}
+</main>
+
+<Menu bind:open={menu} />
+
+<Dialog bind:open={askPhone} title={t("Nomor WhatsApp kamu")}>
+  <p>{t("Driver perlu cara menghubungimu kalau titik jemput sulit ditemukan.")}</p>
+  <label class="field">
+    <span>{t("Nomor WhatsApp")}</span>
+    <input type="tel" inputmode="tel" autocomplete="tel" bind:value={phoneInput} placeholder="0812-3456-7890" />
+  </label>
+  <label class="check">
+    <input type="checkbox" bind:checked={sharePhone} />
+    <span>{t("Tampilkan nomor ini ke driver selama perjalanan. Kalau tidak, driver hanya bisa chat lewat aplikasi.")}</span>
+  </label>
+  {#if phoneError}<p class="error" role="alert">{phoneError}</p>{/if}
+  {#snippet actions()}
+    <button class="btn primary block" onclick={savePhone}>{t("Simpan dan pesan")}</button>
+    <button class="btn block" onclick={() => (askPhone = false)}>{t("Batal")}</button>
+  {/snippet}
+</Dialog>
+
+<style>
+  main {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+  }
+  .top {
+    position: absolute;
+    top: calc(12px + var(--safe-top));
+    left: 16px;
+    z-index: 5;
+  }
+  .top.wide {
+    left: 432px;
+  }
+  .locate {
+    position: absolute;
+    right: 16px;
+    z-index: 5;
+  }
+  h1 {
+    font-size: 1.35rem;
+  }
+  .where {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink-2);
+    font: 600 1.05rem var(--font);
+    text-align: left;
+    cursor: pointer;
+  }
+  .where :global(svg) {
+    color: var(--nila);
+  }
+  .from {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 0.95rem var(--font);
+    text-align: left;
+    cursor: pointer;
+  }
+  .dot {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin: 0 2px;
+    border-radius: 50%;
+    background: var(--nila);
+  }
+  .link {
+    color: var(--nila);
+    font-weight: 600;
+  }
+  .quick {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .quick button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 58px;
+    padding: 6px 2px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .quick :global(svg) {
+    color: var(--ink-2);
+  }
+  .promise {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    color: var(--ink-2);
+  }
+  .promise :global(svg) {
+    color: var(--nila);
+  }
+  .pinned {
+    min-height: 64px;
+  }
+</style>

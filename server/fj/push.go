@@ -1,0 +1,261 @@
+package fj
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	webpush "github.com/SherClockHolmes/webpush-go"
+
+	"github.com/ptrkhh/freejek/server/store"
+)
+
+// pushHosts are the browsers' push services. Subscriptions to anything else are refused, or anyone could make
+// the server send requests to a URL of their choosing.
+var pushHosts = []string{"fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com", "android.googleapis.com"}
+
+// loadVAPID reads the server's Web Push key pair, making one on first start. Losing it unsubscribes every browser.
+func (f *fj) loadVAPID() error {
+	const read = "select value from kv where key = 'vapid'"
+	err := f.app.QueryRow(read).Scan(&f.vapid)
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if f.vapid.Private, f.vapid.Public, err = webpush.GenerateVAPIDKeys(); err != nil {
+		return err
+	}
+	// Two servers starting at once each make a pair: the first one stored wins, and both use it.
+	if _, err := f.app.Exec("insert into kv (key, value) values ('vapid', $1) on conflict (key) do nothing", f.vapid); err != nil {
+		return err
+	}
+	return f.app.QueryRow(read).Scan(&f.vapid)
+}
+
+func pushable(endpoint string) bool {
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Scheme != "https" || len(endpoint) > 1000 {
+		return false
+	}
+	for _, h := range pushHosts {
+		if u.Hostname() == h || strings.HasSuffix(u.Hostname(), "."+h) {
+			return true
+		}
+	}
+	return false
+}
+
+// subscribe saves a browser's push subscription (the PushSubscription JSON) for the signed-in user.
+func (f *fj) subscribe(e *Event) error {
+	var b struct {
+		Endpoint string `json:"endpoint"`
+		Keys     struct {
+			P256dh string `json:"p256dh"`
+			Auth   string `json:"auth"`
+		} `json:"keys"`
+	}
+	if err := e.BindBody(&b); err != nil || !pushable(b.Endpoint) || b.Keys.P256dh == "" || b.Keys.Auth == "" {
+		return reply(e, fail(http.StatusBadRequest, "bad_subscription"))
+	}
+	err := f.app.RunInTransaction(func(tx *store.DB) error {
+		d, err := tx.FindFirstRecordByFilter("devices", "endpoint = {:e}", store.Params{"e": b.Endpoint})
+		if errors.Is(err, sql.ErrNoRows) {
+			d = store.NewRecord("devices")
+		} else if err != nil {
+			return err
+		}
+		d.Load(map[string]any{"user_id": e.Auth.Id, "endpoint": b.Endpoint, "p256dh": b.Keys.P256dh, "auth": b.Keys.Auth})
+		if err := tx.Save(d); err != nil {
+			return err
+		}
+		// Only a user's newest few browsers get pushes, so one account can't make the server send thousands.
+		old, err := tx.FindRecordsByFilter("devices", "user_id = {:u}", "-created", 0, 5, store.Params{"u": e.Auth.Id})
+		for _, o := range old {
+			if err := tx.Delete(o); err != nil {
+				return err
+			}
+		}
+		return err
+	})
+	if err != nil {
+		return reply(e, err)
+	}
+	return e.NoContent(http.StatusNoContent)
+}
+
+func (f *fj) unsubscribe(e *Event) error {
+	var b struct {
+		Endpoint string `json:"endpoint"`
+	}
+	_ = e.BindBody(&b)
+	d, err := f.app.FindFirstRecordByFilter("devices", "endpoint = {:e} and user_id = {:u}", store.Params{"e": b.Endpoint, "u": e.Auth.Id})
+	if err == nil {
+		if err := f.app.Delete(d); err != nil {
+			return err
+		}
+	}
+	return e.NoContent(http.StatusNoContent)
+}
+
+type notice struct{ title, body string }
+
+// notices are the push messages; {1}, {2}… are notify's arguments. Riders are "kamu", drivers "Anda".
+var notices = map[string]map[string]notice{
+	"offer": {
+		"id": {"Order baru · {1}", "Jemput {2} dari Anda · {3}"},
+		"en": {"New ride · {1}", "Pickup {2} away · {3}"},
+	},
+	"accepted": {
+		"id": {"Driver ditemukan", "{1} · {2} sedang menuju kamu."},
+		"en": {"Driver found", "{1} · {2} is on the way."},
+	},
+	"arrived": {
+		"id": {"Driver sudah sampai", "{1} ({2}) menunggu di titik jemput."},
+		"en": {"Your driver is here", "{1} ({2}) is waiting at the pickup."},
+	},
+	"completed": {
+		"id": {"Sampai tujuan", "Bayar {1} langsung ke driver. Terima kasih sudah naik Freejek!"},
+		"en": {"You've arrived", "Pay {1} straight to your driver. Thanks for riding Freejek!"},
+	},
+	"expired": {
+		"id": {"Belum ada driver", "Maaf, belum ada driver yang bisa menjemput. Coba lagi sebentar lagi."},
+		"en": {"No driver found", "Sorry, no driver could take your ride. Please try again shortly."},
+	},
+	"requeued": {
+		"id": {"Mencari driver lain", "Driver membatalkan. Kami carikan driver lain untukmu."},
+		"en": {"Finding another driver", "Your driver cancelled. We're finding you another one."},
+	},
+	"no_show": {
+		"id": {"Order dibatalkan", "Driver sudah menunggu di titik jemput tapi tidak bertemu kamu."},
+		"en": {"Ride cancelled", "Your driver waited at the pickup but couldn't find you."},
+	},
+	"cancelled": {
+		"id": {"Order dibatalkan", "Penumpang membatalkan order ini."},
+		"en": {"Ride cancelled", "The rider cancelled this ride."},
+	},
+	"message": {
+		"id": {"{1}", "{2}"},
+		"en": {"{1}", "{2}"},
+	},
+	"wake": {
+		"id": {"Ada penumpang di dekat Anda", "Order {1}, jemput sekitar {2} dari Anda. Buka Freejek dan mulai menerima order."},
+		"en": {"A rider near you needs a ride", "A {1} ride, pickup about {2} from you. Open Freejek and start taking rides."},
+	},
+	"silent": {
+		"id": {"Buka Freejek", "Posisi Anda tidak terkirim. Buka aplikasinya, atau order dialihkan ke driver lain dalam 5 menit."},
+		"en": {"Open Freejek", "We're not getting your location. Open the app, or the ride goes to another driver in 5 minutes."},
+	},
+	"handed_over": {
+		"id": {"Order dialihkan", "Posisi Anda tidak terkirim selama 10 menit, jadi penumpang dicarikan driver lain."},
+		"en": {"Ride reassigned", "We had no location from you for 10 minutes, so the rider is getting another driver."},
+	},
+	"driver_lost": {
+		"id": {"Mencari driver lain", "Driver tidak bisa dihubungi. Kami carikan driver lain untukmu."},
+		"en": {"Finding another driver", "We lost contact with your driver, so we're finding you another one."},
+	},
+	"ended": {
+		"id": {"Perjalanan selesai", "Penumpang menandai sudah sampai di tujuan."},
+		"en": {"Ride finished", "The rider marked the ride as finished."},
+	},
+	// For staff.
+	"staff_driver": {
+		"id": {"Driver perlu diperiksa", "{1} · {2}. Periksa dokumennya di dasbor."},
+		"en": {"Driver to check", "{1} · {2}. Check their documents in the dashboard."},
+	},
+	"staff_report": {
+		"id": {"Laporan baru", "{1} · {2}: {3}"},
+		"en": {"New report", "{1} · {2}: {3}"},
+	},
+	"staff_sos": {
+		"id": {"SOS!", "{1} menekan tombol darurat. Lokasinya ada di laporan, di dasbor."},
+		"en": {"SOS!", "{1} pressed the emergency button. Their location is in the report, in the dashboard."},
+	},
+	"staff_handed": {
+		"id": {"Driver hilang kontak", "{1} ({2}) tidak mengirim posisi 10 menit dalam perjalanan menjemput. Order dialihkan."},
+		"en": {"Driver went silent", "{1} ({2}) sent no location for 10 minutes on the way to a pickup. The ride was reassigned."},
+	},
+	"staff_closed": {
+		"id": {"Perjalanan ditutup otomatis", "{1} ({2}) tidak menyelesaikan perjalanan jauh melewati waktunya. Cek apakah semua baik-baik saja."},
+		"en": {"Ride closed automatically", "{1} ({2}) never finished a ride long past its time. Check that all is well."},
+	},
+}
+
+// notifyStaff alerts everyone marked staff; the dashboard is where they act on it.
+func (f *fj) notifyStaff(key string, args ...string) {
+	staff, _ := f.app.FindRecordsByFilter("users", "staff = true", "", 50, 0)
+	for _, u := range staff {
+		f.notify(u.Id, key, "/admin", time.Hour, args...)
+	}
+}
+
+func fill(s string, args []string) string {
+	for i, a := range args {
+		s = strings.ReplaceAll(s, "{"+strconv.Itoa(i+1)+"}", a)
+	}
+	return s
+}
+
+// notify pushes a notice to the user's browsers in the background; url is the page a tap opens. ttl is how
+// long the push service keeps trying a phone that is offline: an offer is worthless after its wave.
+func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
+	go func() {
+		u, err := f.app.FindRecordById("users", user)
+		if err != nil {
+			return
+		}
+		devices, err := f.app.FindRecordsByFilter("devices", "user_id = {:u}", "", 0, 0, store.Params{"u": user})
+		if err != nil || len(devices) == 0 {
+			return
+		}
+		n, ok := notices[key][u.GetString("locale")]
+		if !ok {
+			n = notices[key]["id"]
+		}
+		msg, _ := json.Marshal(map[string]string{"title": fill(n.title, args), "body": fill(n.body, args), "url": url, "tag": key})
+		for _, d := range devices {
+			res, err := webpush.SendNotification(msg,
+				&webpush.Subscription{Endpoint: d.GetString("endpoint"), Keys: webpush.Keys{P256dh: d.GetString("p256dh"), Auth: d.GetString("auth")}},
+				&webpush.Options{Subscriber: "https://freejek.org", VAPIDPublicKey: f.vapid.Public, VAPIDPrivateKey: f.vapid.Private,
+					TTL: int(ttl.Seconds()), Urgency: webpush.UrgencyHigh, HTTPClient: f.web})
+			if err != nil {
+				f.app.Logger().Warn("push failed", "user", user, "error", err)
+				continue
+			}
+			res.Body.Close()
+			if res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusGone {
+				_ = f.app.Delete(d) // the browser dropped the subscription
+			}
+		}
+	}()
+}
+
+// reportPush alerts staff to a new report, an SOS above all.
+func (f *fj) reportPush(r *store.Record) {
+	name := "?"
+	if u, err := f.app.FindRecordById("users", r.GetString("user_id")); err == nil {
+		name = u.GetString("name")
+	}
+	if r.GetString("kind") == "sos" {
+		f.notifyStaff("staff_sos", name)
+	} else {
+		f.notifyStaff("staff_report", name, r.GetString("kind"), cut(r.GetString("text"), 100))
+	}
+}
+
+// chatPush tells the other person about a chat message, for when the app is in the background.
+func (f *fj) chatPush(m *store.Record) {
+	if t, err := f.app.FindRecordById("trips", m.GetString("trip")); err == nil {
+		to, from, page := t.GetString("driver"), t.GetString("rider_name"), "/driver"
+		if m.GetString("sender") == to {
+			to, from, page = t.GetString("rider"), t.GetString("driver_name"), "/"
+		}
+		if from == "" {
+			from = "Freejek"
+		}
+		f.notify(to, "message", page, 10*time.Minute, from, cut(m.GetString("text"), 100))
+	}
+}

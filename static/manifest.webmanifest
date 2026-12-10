@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Freejek: ojek dan taksi tanpa potongan",
+  "short_name": "Freejek",
+  "description": "Ojek dan taksi online tanpa potongan: 100% ongkos untuk driver.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icons/192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/512x512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
