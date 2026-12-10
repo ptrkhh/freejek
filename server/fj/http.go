@@ -160,6 +160,10 @@ func (f *fj) handle(mux *http.ServeMux, pattern string, auth bool, maxBody int64
 			_ = reply(e, fail(http.StatusTooManyRequests, "rate_limited"))
 			return
 		}
+		if r.ContentLength > maxBody {
+			_ = reply(e, fail(http.StatusRequestEntityTooLarge, "too_large"))
+			return
+		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 		if tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
 			e.Auth = f.signedIn(tok) // a bad token on a public route is a guest: the app may hold an old one

@@ -64,11 +64,14 @@ func (f *fj) serveWeb(mux *http.ServeMux) error {
 	}
 	hashed := http.StripPrefix("/_app/immutable/", http.FileServerFS(immutable))
 	mux.HandleFunc("GET /_app/immutable/{path...}", func(w http.ResponseWriter, r *http.Request) {
-		cache := "no-cache" // a file this build lacks, e.g. asked for by a newer index.html mid-deploy: don't let Cloudflare keep the 404
-		if _, err := fs.Stat(immutable, r.PathValue("path")); err == nil {
-			cache = "public, max-age=31536000, immutable"
+		if _, err := fs.Stat(immutable, r.PathValue("path")); err != nil {
+			// A file this build lacks, e.g. asked for by a newer index.html mid-deploy: don't let Cloudflare keep the 404.
+			// Not through the file server, whose errors drop Cache-Control (Go 1.23+).
+			w.Header().Set("Cache-Control", "no-cache")
+			http.Error(w, "404 page not found", http.StatusNotFound)
+			return
 		}
-		w.Header().Set("Cache-Control", cache)
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		hashed.ServeHTTP(w, r)
 	})
 	files := http.FileServerFS(site)

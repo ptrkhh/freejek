@@ -71,7 +71,7 @@ func (s *server) supabase(w http.ResponseWriter, r *http.Request) {
 	object, isObject := strings.CutPrefix(r.URL.Path, "/storage/v1/object/")
 	switch {
 	case r.URL.Path == "/auth/v1/.well-known/jwks.json":
-		b := signer.PublicKey.Bytes() // 4, x, y
+		b, _ := signer.PublicKey.Bytes() // 4, x, y
 		b64 := base64.RawURLEncoding.EncodeToString
 		_ = json.NewEncoder(w).Encode(map[string]any{"keys": []map[string]string{
 			{"kid": "test", "kty": "EC", "crv": "P-256", "alg": "ES256", "x": b64(b[1:33]), "y": b64(b[33:])}}})
