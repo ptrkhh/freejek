@@ -1,5 +1,5 @@
-// Package store is the part of PocketBase's record API that Freejek's server used, over Postgres (Supabase): rows as
-// records, filters with {:name} parameters, and serializable transactions that run again when they lose a race.
+// Package store is Freejek's database layer over Postgres (Supabase): rows as records, filters with {:name}
+// parameters, and serializable transactions that run again when they lose a race.
 package store
 
 import (

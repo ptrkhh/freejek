@@ -20,9 +20,6 @@ services:
       FJ_DONATION_BANK: ${FJ_DONATION_BANK:-}
       FJ_SUPPORT_WHATSAPP: ${FJ_SUPPORT_WHATSAPP:-}
       FJ_SUPPORT_HOURS: ${FJ_SUPPORT_HOURS:-}
-    networks:
-      default:
-        aliases: [pocketbase] # the tunnel's public hostname still points at http://pocketbase:8090
     logging: *logs
     restart: unless-stopped
 

@@ -106,7 +106,7 @@ The server serves the API and the web app on one domain. It runs in Docker on an
 docker compose up -d --build --remove-orphans    # builds the app and server, then runs them with cloudflared; restarted on boot
 ```
 
-`.env` (never committed) holds `TUNNEL_TOKEN` from Cloudflare → Networking → Tunnels; `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_DB_URL` from the Supabase project; `BACKUP_TO`, `MEGA_USER` and `MEGA_PASS` for the backups; and optionally the `FJ_*` settings above. In the tunnel, publish the domain to `http://pocketbase:8090` (an alias of the app, from before Supabase). To deploy a change: `git pull && docker compose up -d --build --remove-orphans`. Migrations run on start.
+`.env` (never committed) holds `TUNNEL_TOKEN` from Cloudflare → Networking → Tunnels; `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_DB_URL` from the Supabase project; `BACKUP_TO`, `MEGA_USER` and `MEGA_PASS` for the backups; and optionally the `FJ_*` settings above. In the tunnel, publish the domain to `http://app:8090`. To deploy a change: `git pull && docker compose up -d --build --remove-orphans`. Migrations run on start.
 
 - **Install:** riders and drivers open the address in Chrome and tap ⋮ → *Instal aplikasi*. On iPhone: Safari → Bagikan → *Tambahkan ke Layar Utama*. Location needs HTTPS.
 - **Web app limits:** the driver's position updates only while Freejek is open (it keeps the screen on). A driver who switches to another app gets offers as push notifications for 2 minutes, then none until they come back, and riders see their position freeze while they navigate in Google Maps. The Android build fixes this (see roadmap).

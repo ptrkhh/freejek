@@ -51,7 +51,7 @@ We also searched for Eva, a co-op ride app, and found nothing.
 | [Ridy](https://codecanyon.net/item/ridy-flutter-full-taxi-solution/34659003) | Paid | Flutter taxi app template | Closed source |
 
 **Decision: we build our own small stack rather than fork one.**
-- Freejek's MVP is about 540 lines on PocketBase, plus tests.
+- Freejek's MVP was about 540 lines, plus tests.
 - Each candidate is far larger, built for a different domain, or tied to a paid backend.
 - Revisit for food delivery: Fleetbase, or CoopCycle if a yayasan qualifies under Coopyleft.
 
