@@ -188,6 +188,9 @@ func (f *fj) offer(trip *store.Record, km float64, only string, standby bool) []
 		span *= 2
 	}
 	drivers, err := f.app.FindRecordsByFilter("drivers", filter, "", 500, 0, params)
+	if err != nil {
+		f.app.Logger().Error("dispatch: finding drivers failed", "trip", trip.Id, "error", err)
+	}
 	if err != nil || len(drivers) == 0 {
 		return nil
 	}
