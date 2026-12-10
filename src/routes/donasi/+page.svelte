@@ -1,7 +1,7 @@
 <script lang="ts">
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { origin } from "#lib/pb.ts";
+  import { origin } from "#lib/api.ts";
   import { session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { donated } from "#lib/donate.ts";

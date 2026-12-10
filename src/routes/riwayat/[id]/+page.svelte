@@ -8,7 +8,7 @@
   import Icon from "#lib/Icon.svelte";
   import MapView from "#lib/Map.svelte";
   import Rating from "#lib/Rating.svelte";
-  import { fileUrl, pb } from "#lib/pb.ts";
+  import { fileUrl, pb } from "#lib/api.ts";
   import { boot, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";

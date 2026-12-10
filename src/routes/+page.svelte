@@ -2,7 +2,6 @@
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import type { ClientResponseError, RecordModel } from "pocketbase";
   import MapView, { type Point, type Zone } from "#lib/Map.svelte";
   import Sheet from "#lib/Sheet.svelte";
   import Menu from "#lib/Menu.svelte";
@@ -12,14 +11,14 @@
   import QuoteSheet, { type Order } from "#lib/rider/QuoteSheet.svelte";
   import TripSheet from "#lib/rider/TripSheet.svelte";
   import DoneSheet from "#lib/rider/DoneSheet.svelte";
-  import { errorCode, fj, pb } from "#lib/pb.ts";
+  import { type ApiError, errorCode, fj, pb } from "#lib/api.ts";
   import { boot, enablePush, session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { firstName, phone as toPhone, when } from "#lib/fmt.ts";
   import { haversine, position } from "#lib/geo.ts";
   import { toast } from "#lib/toast.svelte.ts";
-  import { active, located, type Place, type Quote, type Trip } from "#lib/types.ts";
+  import { active, located, type Place, type Quote, type Row, type Trip } from "#lib/types.ts";
 
   type Mode = "home" | "search" | "pin" | "quote" | "trip" | "done";
   type Suggestion = { name: string; note: string; center: Point };
@@ -37,9 +36,9 @@
   let ordering = $state(false);
   let trip = $state<Trip | null>(null);
   let rated = $state(false);
-  let saved = $state<RecordModel[]>([]);
+  let saved = $state<Row[]>([]);
   let recent = $state<Place[]>([]);
-  let favorites = $state<RecordModel[]>([]);
+  let favorites = $state<Row[]>([]);
   let zones = $state<Zone[]>([]);
   let pinAt = $state<Point | null>(null);
   let pinPlace = $state<Place | null>(null);
@@ -212,7 +211,7 @@
       if (mine !== quoteSeq) return;
       problem = message(e);
       if (errorCode(e) === "no_pickup_zone") {
-        const d = (e as ClientResponseError).response?.data as { zone: string; note: string; suggestion: Suggestion | null };
+        const d = (e as ApiError).data as { zone: string; note: string; suggestion: Suggestion | null };
         problem = t("Driver tidak boleh menjemput di area {1}.", d.zone) + (d.note ? " " + d.note : "");
         suggestion = d.suggestion;
       }

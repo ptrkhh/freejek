@@ -1,14 +1,13 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import type { RecordModel } from "pocketbase";
   import Icon from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
-  import { pb } from "./pb";
+  import { pb } from "./api";
   import { message } from "./errors";
   import { t } from "./i18n.svelte";
   import { time } from "./fmt";
   import { toast } from "./toast.svelte";
-  import type { Trip } from "./types";
+  import type { Row, Trip } from "./types";
 
   // Trip chat. Mounted for the whole trip so unread messages can be counted while it is closed.
   let {
@@ -30,7 +29,7 @@
 
   let el: HTMLDialogElement;
   let list: HTMLElement;
-  let msgs = $state<RecordModel[]>([]);
+  let msgs = $state<Row[]>([]);
   let text = $state("");
   let sending = $state(false);
 
@@ -39,7 +38,7 @@
     list?.scrollTo({ top: list.scrollHeight });
   }
 
-  function add(m: RecordModel) {
+  function add(m: Row) {
     if (msgs.some((x) => x.id === m.id)) return false;
     msgs.push(m);
     return true;

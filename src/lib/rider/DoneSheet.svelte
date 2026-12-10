@@ -4,7 +4,7 @@
   import Dialog from "../Dialog.svelte";
   import Rating from "../Rating.svelte";
   import Install from "../Install.svelte";
-  import { fileUrl, pb } from "../pb";
+  import { fileUrl, pb } from "../api";
   import { session } from "../session.svelte";
   import { t } from "../i18n.svelte";
   import { dateTime, firstName, km, rupiah } from "../fmt";

@@ -5,7 +5,7 @@
   import AppBar from "#lib/AppBar.svelte";
   import Avatar from "#lib/Avatar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { fileUrl, fj } from "#lib/pb.ts";
+  import { fileUrl, fj } from "#lib/api.ts";
   import { message } from "#lib/errors.ts";
   import { boot, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";

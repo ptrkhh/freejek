@@ -6,7 +6,7 @@
   import Chat from "../Chat.svelte";
   import Sos from "../Sos.svelte";
   import Rating from "../Rating.svelte";
-  import { fj, openExternal } from "../pb";
+  import { fj, openExternal } from "../api";
   import { message } from "../errors";
   import { t } from "../i18n.svelte";
   import { firstName, km, rupiah, when } from "../fmt";

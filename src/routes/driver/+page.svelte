@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import type { RecordModel } from "pocketbase";
   import MapView, { type Point } from "#lib/Map.svelte";
   import Sheet from "#lib/Sheet.svelte";
   import Icon from "#lib/Icon.svelte";
@@ -10,19 +9,19 @@
   import OfferCard from "#lib/driver/Offer.svelte";
   import Job from "#lib/driver/Job.svelte";
   import { renderSVG } from "uqr";
-  import { fj, origin, pb } from "#lib/pb.ts";
+  import { fj, origin, pb } from "#lib/api.ts";
   import { boot, enablePush, pushState, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { rupiah } from "#lib/fmt.ts";
   import { haversine, position } from "#lib/geo.ts";
   import { toast } from "#lib/toast.svelte.ts";
-  import { live, type Offer, type Trip } from "#lib/types.ts";
+  import { live, type Offer, type Row, type Trip } from "#lib/types.ts";
 
   const PING_MS = 15000; // the server stops offering to a driver it hasn't heard from in 2 minutes
 
   let view = $state<"loading" | "signedout" | "none" | "review" | "work">("loading");
-  let driver = $state<RecordModel | null>(null);
+  let driver = $state<Row | null>(null);
   let me = $state<Point | null>(null);
   let offers = $state<Offer[]>([]);
   let job = $state<Trip | null>(null);
@@ -94,7 +93,7 @@
       pb
         .collection("trips")
         .getFullList({ filter: pb.filter("driver = {:id} && status = 'completed' && completed_at >= {:day}", { id, day: midnight() }), fields: "fare" })
-        .catch(() => [] as RecordModel[]),
+        .catch(() => [] as Row[]),
     ]);
     if (active) follow(active);
     // The trip ended while the app slept: show how (null when the rider was handed to another driver).
@@ -165,7 +164,7 @@
       const at = online ? await position(10000) : me;
       if (online && !at) return toast(t("Nyalakan lokasi (GPS) untuk mulai menerima order."));
       if (at) me = at;
-      driver = await fj<RecordModel>("driver/online", { online, ...(at ?? { lat: 0, lon: 0 }) });
+      driver = await fj<Row>("driver/online", { online, ...(at ?? { lat: 0, lon: 0 }) });
       if (online) {
         startTracking();
         if (push === "default") enablePush().then(() => (push = pushState()));

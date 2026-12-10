@@ -4,7 +4,7 @@
   import MapView, { type Point } from "#lib/Map.svelte";
   import Sheet from "#lib/Sheet.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { errorCode, fj } from "#lib/pb.ts";
+  import { errorCode, fj } from "#lib/api.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { time, when } from "#lib/fmt.ts";
   import { active, located, type Service, type TripStatus } from "#lib/types.ts";

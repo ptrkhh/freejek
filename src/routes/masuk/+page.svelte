@@ -3,7 +3,7 @@
   import { page } from "$app/state";
   import AppBar from "#lib/AppBar.svelte";
   import Dialog from "#lib/Dialog.svelte";
-  import { pb } from "#lib/pb.ts";
+  import { pb } from "#lib/api.ts";
   import { session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";

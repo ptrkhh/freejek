@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import type { RecordModel } from "pocketbase";
+  import type { Row } from "#lib/types.ts";
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { openExternal, pb } from "#lib/pb.ts";
+  import { openExternal, pb } from "#lib/api.ts";
   import { boot, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
@@ -21,7 +21,7 @@
     other: "Lainnya",
   };
 
-  let reports = $state<RecordModel[]>([]);
+  let reports = $state<Row[]>([]);
   let kind = $state("");
   let text = $state("");
   let busy = $state(false);

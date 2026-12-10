@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
   import Dialog from "./Dialog.svelte";
-  import { openExternal, origin, pb } from "./pb";
+  import { openExternal, origin, pb } from "./api";
   import { session } from "./session.svelte";
   import { t } from "./i18n.svelte";
   import { showPhone, whatsapp } from "./fmt";

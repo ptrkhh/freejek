@@ -1,19 +1,18 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
-  import type { RecordModel } from "pocketbase";
   import AppBar from "#lib/AppBar.svelte";
   import Avatar from "#lib/Avatar.svelte";
   import Dialog from "#lib/Dialog.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { fileUrl, fj, pb } from "#lib/pb.ts";
+  import { fileUrl, fj, pb } from "#lib/api.ts";
   import { boot, enablePush, pushState, session, signOut } from "#lib/session.svelte.ts";
   import { lang, setLocale, t, type Locale } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { phone, showPhone } from "#lib/fmt.ts";
   import { position } from "#lib/geo.ts";
   import { toast } from "#lib/toast.svelte.ts";
-  import type { Place } from "#lib/types.ts";
+  import type { Place, Row } from "#lib/types.ts";
 
   const kinds = { home: "Rumah", work: "Kantor", other: "Tempat lain" } as const;
   type Kind = keyof typeof kinds;
@@ -24,8 +23,8 @@
   let sos = $state("");
   let saving = $state(false);
   let error = $state("");
-  let places = $state<RecordModel[]>([]);
-  let favorites = $state<RecordModel[]>([]);
+  let places = $state<Row[]>([]);
+  let favorites = $state<Row[]>([]);
   let push = $state(pushState());
 
   let adding = $state<Kind | null>(null);

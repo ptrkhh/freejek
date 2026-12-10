@@ -1,19 +1,18 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
-  import type { RecordModel } from "pocketbase";
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { pb } from "#lib/pb.ts";
+  import { pb } from "#lib/api.ts";
   import { boot, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { phone } from "#lib/fmt.ts";
-  import type { Service } from "#lib/types.ts";
+  import type { Row, Service } from "#lib/types.ts";
 
   type Doc = "photo" | "ktp" | "sim" | "stnk" | "selfie" | "qris";
 
-  let driver = $state<RecordModel | null>(null);
+  let driver = $state<Row | null>(null);
   let ready = $state(false);
   let vehicle = $state<Service>("bike");
   let brand = $state("");

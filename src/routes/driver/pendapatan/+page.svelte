@@ -3,7 +3,7 @@
   import { goto } from "$app/navigation";
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { pb } from "#lib/pb.ts";
+  import { pb } from "#lib/api.ts";
   import { boot, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { dateTime, km, rupiah, when } from "#lib/fmt.ts";

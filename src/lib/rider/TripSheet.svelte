@@ -5,7 +5,7 @@
   import Dialog from "../Dialog.svelte";
   import Chat from "../Chat.svelte";
   import Sos from "../Sos.svelte";
-  import { fileUrl, fj, openExternal, origin } from "../pb";
+  import { fileUrl, fj, openExternal, origin } from "../api";
   import { message } from "../errors";
   import { t } from "../i18n.svelte";
   import { firstName, rupiah, time, when } from "../fmt";

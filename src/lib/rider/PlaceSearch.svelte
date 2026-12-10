@@ -1,10 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import type { RecordModel } from "pocketbase";
   import Icon from "../Icon.svelte";
   import type { Point } from "../Map.svelte";
-  import type { Place } from "../types";
-  import { fj } from "../pb";
+  import type { Place, Row } from "../types";
+  import { fj } from "../api";
   import { message } from "../errors";
   import { t } from "../i18n.svelte";
   import { km } from "../fmt";
@@ -25,7 +24,7 @@
     dropoff: Place | null;
     me: Point | null;
     field?: "pickup" | "dropoff";
-    saved?: RecordModel[];
+    saved?: Row[];
     recent?: Place[];
     onpick: (which: "pickup" | "dropoff", p: Place) => void;
     onpin: (which: "pickup" | "dropoff") => void;

@@ -1,4 +1,4 @@
-import { fj } from "./pb";
+import { fj } from "./api";
 
 // The donation ask, Wikipedia-style but gentler: riders only, never a pop-up, never while ordering or riding.
 // T1: a monthly recap on a receipt. T2: the menu item. T3: once in January. Everything is remembered on this phone only.

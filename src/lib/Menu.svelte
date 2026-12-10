@@ -3,7 +3,7 @@
   import Avatar from "./Avatar.svelte";
   import { session, signOut } from "./session.svelte";
   import { lang, setLocale, t } from "./i18n.svelte";
-  import { pb } from "./pb";
+  import { pb } from "./api";
   import { count } from "./donate";
 
   let { open = $bindable(false), mode = "rider" }: { open?: boolean; mode?: "rider" | "driver" } = $props();

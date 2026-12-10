@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  import { errorCode, fj } from "./pb";
+  import { errorCode, fj } from "./api";
   import { message } from "./errors";
   import { t } from "./i18n.svelte";
   import { firstName } from "./fmt";

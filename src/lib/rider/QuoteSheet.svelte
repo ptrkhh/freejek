@@ -1,10 +1,9 @@
 <script lang="ts" module>
-  import type { QuoteOption, Service } from "../types";
+  import type { QuoteOption, Row, Service } from "../types";
   export type Order = { service: Service; payment: "cash" | "qris"; pay_with: number; pickup_note: string; driver: string };
 </script>
 
 <script lang="ts">
-  import type { RecordModel } from "pocketbase";
   import Icon from "../Icon.svelte";
   import Dialog from "../Dialog.svelte";
   import type { Place, Quote } from "../types";
@@ -31,7 +30,7 @@
     quote: Quote | null;
     problem?: string;
     suggestion?: { name: string; note: string; center: { lat: number; lon: number } } | null;
-    favorites?: RecordModel[];
+    favorites?: Row[];
     busy?: boolean;
     order?: Order;
     onorder: () => void;

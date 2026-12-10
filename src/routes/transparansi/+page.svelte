@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { fj } from "#lib/pb.ts";
+  import { fj } from "#lib/api.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { date, rupiah } from "#lib/fmt.ts";
 

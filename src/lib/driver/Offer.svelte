@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import Icon from "../Icon.svelte";
-  import { errorCode, fj } from "../pb";
+  import { errorCode, fj } from "../api";
   import { message } from "../errors";
   import { session } from "../session.svelte";
   import { t } from "../i18n.svelte";

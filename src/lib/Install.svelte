@@ -9,7 +9,7 @@
 
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  import { inTauri } from "./pb";
+  import { inTauri } from "./api";
   import { t } from "./i18n.svelte";
 
   let { why }: { why: string } = $props();
