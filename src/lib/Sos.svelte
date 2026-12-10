@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
   import Dialog from "./Dialog.svelte";
-  import { openExternal, origin, pb } from "./api";
+  import { fj, openExternal, origin } from "./api";
   import { session } from "./session.svelte";
   import { t } from "./i18n.svelte";
   import { showPhone, whatsapp } from "./fmt";
@@ -17,10 +17,7 @@
     if (reported || !session.user) return;
     reported = true;
     const at = await position(5000);
-    await pb
-      .collection("reports")
-      .create({ user: session.user.id, trip: trip.id, kind: "sos", text: "SOS", ...(at ? { location: at } : {}) })
-      .catch(() => (reported = false));
+    await fj("reports", { trip: trip.id, kind: "sos", text: "SOS", ...(at ? { location: at } : {}) }).catch(() => (reported = false));
   }
 
   function call() {

@@ -1,9 +1,8 @@
 <script lang="ts">
   import Icon, { type IconName } from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
-  import { session, signOut } from "./session.svelte";
+  import { saveProfile, session, signOut } from "./session.svelte";
   import { lang, setLocale, t } from "./i18n.svelte";
-  import { pb } from "./api";
   import { count } from "./donate";
 
   let { open = $bindable(false), mode = "rider" }: { open?: boolean; mode?: "rider" | "driver" } = $props();
@@ -26,7 +25,7 @@
   async function toggleLang() {
     const l = lang.locale === "id" ? "en" : "id";
     setLocale(l);
-    if (session.user) await pb.collection("users").update(session.user.id, { locale: l }).catch(() => {});
+    if (session.user) await saveProfile({ locale: l }).catch(() => {});
   }
 </script>
 
