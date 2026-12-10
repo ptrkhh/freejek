@@ -1,29 +1,18 @@
 package fj
 
 import (
-	"bytes"
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
-	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/pocketbase/dbx"
-	"github.com/pocketbase/pocketbase/apis"
-	"github.com/pocketbase/pocketbase/core"
-	"github.com/pocketbase/pocketbase/tests"
-	"github.com/pocketbase/pocketbase/tools/types"
-
-	_ "github.com/ptrkhh/freejek/server/migrations"
+	"github.com/ptrkhh/freejek/server/store"
 )
 
 func TestFareAndZones(t *testing.T) {
@@ -61,7 +50,7 @@ func TestFareAndZones(t *testing.T) {
 		{"Semarang", -6.97, 110.42, "I"}, {"Denpasar", -8.65, 115.22, "I"}, {"Mataram", -8.58, 116.1, "III"},
 		{"Pontianak", -0.03, 109.33, "III"}, {"Makassar", -5.14, 119.42, "III"}, {"Medan", 3.6, 98.67, "I"},
 	} {
-		if got := zoneOf(types.GeoPoint{Lat: c.lat, Lon: c.lon}); got != c.want {
+		if got := zoneOf(store.GeoPoint{Lat: c.lat, Lon: c.lon}); got != c.want {
 			t.Errorf("zoneOf(%s) = %s, want %s", c.name, got, c.want)
 		}
 	}
@@ -72,7 +61,6 @@ func TestFareAndZones(t *testing.T) {
 
 func TestRide(t *testing.T) {
 	s := serve(t, Config{Wave: time.Second, SearchTimeout: 4 * time.Second})
-	staff := s.staff()
 	rider, rt := s.user("Rina", "+6281234567890")
 	_, nophone := s.user("Nophone", "")
 
@@ -81,28 +69,28 @@ func TestRide(t *testing.T) {
 	var ids []string
 	for i, name := range []string{"Budi Santoso", "Agus"} {
 		u, tok := s.user(name, "+628111111111"+string(rune('0'+i)))
-		r := s.post("/api/collections/drivers/records", tok, map[string]any{
-			"user": u.Id, "status": "approved", "rating_up": 99, "rating_count": 99, "online": true,
-			"vehicle_type": "bike", "vehicle_brand": "Honda", "vehicle_model": "Beat", "vehicle_color": "Hitam", "plate": "B 123" + string(rune('0'+i)) + " XYZ",
-		})
+		form := vehicle("B 123" + string(rune('0'+i)) + " XYZ")
+		form["vehicle_model"], form["vehicle_color"] = "Beat", "Hitam"
+		form["status"], form["rating_up"], form["rating_count"], form["online"] = "approved", "99", "99", "true" // not theirs to set
+		r := s.signup(tok, form, "photo", "sim", "stnk", "ktp", "selfie")
 		s.want(r, 200, "driver signup")
 		if r.body["status"] != "pending" || r.body["rating_up"] != 0.0 || r.body["online"] != false {
 			t.Fatalf("driver set their own status or stats: %v", r.body)
 		}
 		s.want(s.post("/api/fj/driver/online", tok, map[string]any{"online": true, "lat": -6.201, "lon": 106.82}), 403, "unapproved driver going online")
-		s.want(s.do("PATCH", "/api/collections/drivers/records/"+r.body["id"].(string), staff, map[string]any{"status": "approved"}), 200, "staff approval")
+		s.approve(r.body["id"].(string))
 		drivers[u.Id] = tok
 		ids = append(ids, u.Id)
 	}
 	// A changed plate goes back to staff.
-	d0, _ := s.app.FindFirstRecordByFilter("drivers", "user = {:u}", dbx.Params{"u": ids[0]})
-	s.want(s.do("PATCH", "/api/collections/drivers/records/"+d0.Id, drivers[ids[0]], map[string]any{"plate": "B 999 ZZZ"}), 200, "plate change")
+	d0, _ := s.app.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": ids[0]})
+	s.want(s.signup(drivers[ids[0]], map[string]string{"plate": "B 999 ZZZ"}), 200, "plate change")
 	if st := s.record("drivers", d0.Id).GetString("status"); st != "pending" {
 		t.Fatalf("plate change kept status %q", st)
 	}
-	s.want(s.do("PATCH", "/api/collections/drivers/records/"+d0.Id, staff, map[string]any{"status": "approved"}), 200, "re-approval")
+	s.approve(d0.Id)
 	// Riders can't award themselves ratings.
-	if r := s.do("PATCH", "/api/collections/users/records/"+rider.Id, rt, map[string]any{"rating_up": 5, "rating_count": 5}); r.code == 200 {
+	if _, err := s.as(rider.Id, "update users set rating_up = 5, rating_count = 5 where id = $1", rider.Id); err == nil {
 		t.Fatal("rider set their own rating")
 	}
 
@@ -123,14 +111,17 @@ func TestRide(t *testing.T) {
 	s.want(s.post("/api/fj/quote", "", map[string]any{"pickup": A, "dropoff": map[string]float64{"lat": -33.87, "lon": 151.21}}), 400, "Sydney")
 	s.want(s.post("/api/fj/trips", "", map[string]any{"pickup": A, "dropoff": B}), 401, "ordering signed out")
 	s.want(s.post("/api/fj/trips", nophone, map[string]any{"pickup": A, "dropoff": B}), 400, "ordering without a phone")
-	s.want(s.post("/api/collections/trips/records", rt, map[string]any{"rider": rider.Id, "status": "requested", "pickup": A, "dropoff": B, "fare": 1, "service": "bike", "payment": "cash"}), 403, "direct trip insert")
+	if _, err := s.as(rider.Id, "insert into trips (rider, status, pickup, dropoff, fare, service, payment) values ($1, 'requested', $2, $3, 1, 'bike', 'cash')",
+		rider.Id, A, B); err == nil {
+		t.Fatal("a rider created a trip around the server")
+	}
 
 	s.want(s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 1}), 409, "ordering at a fare never quoted")
 	// Trip 1: both drivers are offered it; exactly one of two racing accepts wins.
 	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 38000, "status": "completed", "pickup_address": "Jl. Sudirman", "pay_with": 50000})
 	s.want(r, 200, "ordering")
 	trip := r.body["id"].(string)
-	if r.body["fare"] != 38000.0 || r.body["status"] != "requested" || r.body["driver"] != "" {
+	if r.body["fare"] != 38000.0 || r.body["status"] != "requested" || r.body["driver"] != nil {
 		t.Fatalf("client-sent fare or status was used: %v", r.body)
 	}
 	s.want(s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B}), 409, "second active trip")
@@ -169,7 +160,9 @@ func TestRide(t *testing.T) {
 	if tr.GetString("driver") != winner || tr.GetString("status") != "accepted" || tr.GetString("rider_phone") != "+6281234567890" || tr.GetString("plate") == "" {
 		t.Fatalf("accepted trip: %v", tr)
 	}
-	s.want(s.do("GET", "/api/collections/trips/records/"+trip, drivers[loser], nil), 404, "the other driver reading the trip")
+	if n, _ := s.as(loser, "select 1 from trips where id = $1", trip); n != 0 {
+		t.Fatal("the other driver read a trip that wasn't theirs")
+	}
 	s.want(s.post("/api/fj/trips/"+trip+"/complete", drivers[winner], nil), 409, "completing before the ride")
 	s.want(s.post("/api/fj/trips/"+trip+"/arrive", rt, nil), 403, "rider marking arrival")
 	s.want(s.post("/api/fj/trips/"+trip+"/fly", drivers[winner], nil), 404, "unknown action")
@@ -178,7 +171,7 @@ func TestRide(t *testing.T) {
 	// withdrawn, is asked again.
 	r = s.post("/api/fj/trips/"+trip+"/cancel", drivers[winner], nil)
 	s.want(r, 200, "driver cancel")
-	if r.body["status"] != "requested" || r.body["driver"] != "" || r.body["rider_phone"] != "" {
+	if r.body["status"] != "requested" || r.body["driver"] != nil || r.body["rider_phone"] != "" {
 		t.Fatalf("requeued trip kept the driver: %v", r.body)
 	}
 	again := s.pending(loser, 3*time.Second)
@@ -222,14 +215,14 @@ func TestRide(t *testing.T) {
 	s.want(s.post("/api/fj/trips/"+trip+"/rate", rt, map[string]any{"good": false}), 409, "rating twice")
 	s.want(s.post("/api/fj/trips/"+trip+"/rate", drivers[loser], map[string]any{"good": true}), 204, "driver rating")
 	s.want(s.post("/api/fj/trips/"+trip+"/rate", drivers[winner], map[string]any{"good": false}), 404, "ex-driver rating")
-	d, _ := s.app.FindFirstRecordByFilter("drivers", "user = {:u}", dbx.Params{"u": loser})
+	d, _ := s.app.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": loser})
 	if d.GetInt("rating_up") != 1 || d.GetInt("rating_count") != 1 || d.GetInt("trip_count") != 1 {
 		t.Fatalf("driver stats: %v", d)
 	}
 	if u := s.record("users", rider.Id); u.GetInt("rating_up") != 1 || u.GetInt("rating_count") != 1 {
 		t.Fatalf("rider stats: %v", u)
 	}
-	if _, err := s.app.FindFirstRecordByFilter("favorites", "user = {:u} && driver = {:d}", dbx.Params{"u": rider.Id, "d": loser}); err != nil {
+	if _, err := s.app.FindFirstRecordByFilter("favorites", "user_id = {:u} and driver = {:d}", store.Params{"u": rider.Id, "d": loser}); err != nil {
 		t.Fatal("favorite not saved")
 	}
 
@@ -253,7 +246,7 @@ func TestRide(t *testing.T) {
 	s.want(s.post("/api/fj/trips/"+trip2+"/arrive", drivers[winner], nil), 200, "arrive trip 2")
 	s.want(s.post("/api/fj/trips/"+trip2+"/cancel", drivers[winner], map[string]any{"reason": "penumpang tidak datang"}), 409, "no-show before the wait")
 	waited := s.record("trips", trip2)
-	waited.Set("arrived_at", types.NowDateTime().Add(-5*time.Minute))
+	waited.Set("arrived_at", store.NowDateTime().Add(-5*time.Minute))
 	if err := s.app.Save(waited); err != nil {
 		t.Fatal(err)
 	}
@@ -276,21 +269,21 @@ func TestRide(t *testing.T) {
 	if s.pending(winner, 200*time.Millisecond) != "" {
 		t.Fatal("a blocked pair was matched")
 	}
-	s.want(s.do("DELETE", "/api/collections/users/records/"+rider.Id, rt, nil), 409, "deleting an account mid-trip")
+	s.want(s.do("DELETE", "/api/fj/account", rt, nil), 409, "deleting an account mid-trip")
 	s.want(s.post("/api/fj/trips/"+trip3+"/cancel", rt, nil), 200, "rider cancel")
 	if s.pending(loser, 100*time.Millisecond) != "" {
 		t.Fatal("offers outlived the cancelled trip")
 	}
 
 	// Deleting the account keeps the drivers' history and the rider's reports, without the rider's name.
-	r = s.post("/api/collections/reports/records", rt, map[string]any{"user": rider.Id, "trip": trip, "kind": "driver", "text": "Minta tambahan"})
+	r = s.post("/api/fj/reports", rt, map[string]any{"trip": trip, "kind": "driver", "text": "Minta tambahan"})
 	s.want(r, 200, "report")
 	report := r.body["id"].(string)
-	s.want(s.do("DELETE", "/api/collections/users/records/"+rider.Id, rt, nil), 204, "account deletion")
+	s.want(s.do("DELETE", "/api/fj/account", rt, nil), 204, "account deletion")
 	if t1 := s.record("trips", trip); t1.GetString("rider") != "" || t1.GetString("rider_name") != "" || t1.GetString("driver") != loser {
 		t.Fatalf("history after deletion: %v", t1)
 	}
-	if rep := s.record("reports", report); rep.GetString("user") != "" || rep.GetString("text") != "Minta tambahan" {
+	if rep := s.record("reports", report); rep.GetString("user_id") != "" || rep.GetString("text") != "Minta tambahan" {
 		t.Fatalf("report after deletion: %v", rep)
 	}
 }
@@ -298,16 +291,15 @@ func TestRide(t *testing.T) {
 // Car and motorbike drivers each get only their own kind of order.
 func TestCar(t *testing.T) {
 	s := serve(t, Config{Wave: time.Second, SearchTimeout: 3 * time.Second})
-	staff := s.staff()
 	_, rt := s.user("Rina", "+6281234567890")
 	ids := map[string]string{} // vehicle type -> driver's user id
 	for i, v := range []string{"bike", "car"} {
 		u, tok := s.user("Driver "+v, "+628111111111"+string(rune('0'+i)))
-		r := s.post("/api/collections/drivers/records", tok, map[string]any{
-			"user": u.Id, "vehicle_type": v, "vehicle_brand": "Toyota", "vehicle_model": "Avanza", "vehicle_color": "Putih", "plate": "B 1" + string(rune('0'+i)) + "0 CAR",
-		})
+		form := vehicle("B 1" + string(rune('0'+i)) + "0 CAR")
+		form["vehicle_type"], form["vehicle_brand"], form["vehicle_model"], form["vehicle_color"] = v, "Toyota", "Avanza", "Putih"
+		r := s.signup(tok, form, "photo", "sim", "stnk", "ktp", "selfie")
 		s.want(r, 200, "driver signup")
-		s.want(s.do("PATCH", "/api/collections/drivers/records/"+r.body["id"].(string), staff, map[string]any{"status": "approved"}), 200, "approval")
+		s.approve(r.body["id"].(string))
 		s.want(s.post("/api/fj/driver/online", tok, map[string]any{"online": true, "lat": -6.201, "lon": 106.82}), 200, "going online")
 		ids[v] = u.Id
 	}
@@ -400,12 +392,11 @@ func TestExpireAndZones(t *testing.T) {
 		}
 	}
 
-	col, _ := s.app.FindCollectionByNameOrId("zones")
 	for _, z := range []map[string]any{
 		{"kind": "no_pickup", "name": "Stasiun", "center": A, "radius_m": 200, "active": true},
 		{"kind": "pickup_point", "name": "Gerbang Timur", "center": map[string]float64{"lat": -6.203, "lon": 106.82}, "radius_m": 50, "active": true},
 	} {
-		rec := core.NewRecord(col)
+		rec := store.NewRecord("zones")
 		rec.Load(z)
 		if err := s.app.Save(rec); err != nil {
 			t.Fatal(err)
@@ -427,9 +418,9 @@ func TestCountsAndConfig(t *testing.T) {
 	s.want(s.post("/api/fj/count", "", map[string]string{"name": "../etc"}), 400, "unknown counter")
 	s.want(s.post("/api/fj/error", "", map[string]string{"message": "x is undefined", "stack": "at y", "path": "/"}), 204, "client error")
 	s.want(s.post("/api/fj/error", "", map[string]string{"message": strings.Repeat("x", 20<<10)}), 413, "oversized client error")
-	c, err := s.app.FindFirstRecordByFilter("counters", "name = 'shown'")
-	if err != nil || c.GetInt("count") != 2 {
-		t.Fatalf("counter: %v %v", c, err)
+	var count int
+	if err := s.app.QueryRow("select count from counters where day = $1 and name = $2", time.Now().In(wib).Format("2006-01-02"), "shown").Scan(&count); err != nil || count != 2 {
+		t.Fatalf("counter: %d %v", count, err)
 	}
 	r := s.do("GET", "/api/fj/config", "", nil)
 	if r.code != 200 || r.body["push_key"] == "" || r.body["donation"] != nil {
@@ -472,20 +463,16 @@ func TestPush(t *testing.T) {
 	for i := range 7 {
 		s.want(s.post("/api/fj/push", other, map[string]any{"endpoint": "https://fcm.googleapis.com/fcm/send/" + string(rune('a'+i)), "keys": keys}), 204, "subscribe")
 	}
-	if n, _ := s.app.CountRecords("devices"); n != 5 {
+	if n, _ := s.app.CountRecords("devices", ""); n != 5 {
 		t.Fatalf("%d subscriptions kept, want 5", n)
 	}
 
-	col, _ := s.app.FindCollectionByNameOrId("devices")
-	dev := core.NewRecord(col)
-	dev.Load(map[string]any{"user": u.Id, "endpoint": fake.URL + "/push/1", "p256dh": keys["p256dh"], "auth": keys["auth"]})
+	dev := store.NewRecord("devices")
+	dev.Load(map[string]any{"user_id": u.Id, "endpoint": fake.URL + "/push/1", "p256dh": keys["p256dh"], "auth": keys["auth"]})
 	if err := s.app.Save(dev); err != nil {
 		t.Fatal(err)
 	}
-	f := &fj{app: s.app, web: http.DefaultClient}
-	if err := f.loadVAPID(); err != nil {
-		t.Fatal(err)
-	}
+	f := s.f // start() already loaded its VAPID keys
 	f.notify(u.Id, "arrived", "/", time.Minute, "Budi", "B 1234 XYZ")
 	for end := time.Now().Add(3 * time.Second); hits.Load() == 0; time.Sleep(10 * time.Millisecond) {
 		if time.Now().After(end) {
@@ -522,23 +509,23 @@ func TestStandbyAndWake(t *testing.T) {
 	gone, _ := s.driver("Gone", map[string]any{"online": true, "location_at": ago(20 * time.Minute)})
 	sleeper, sleeperTok := s.driver("Sleeper", map[string]any{"wake": true})
 	asleep, _ := s.driver("Asleep", nil)
-	for _, d := range []*core.Record{standby, gone, sleeper, asleep} {
-		s.device(d.GetString("user"))
+	for _, d := range []*store.Record{standby, gone, sleeper, asleep} {
+		s.device(d.GetString("user_id"))
 	}
 
 	start := time.Now()
 	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 38000})
 	s.want(r, 200, "ordering")
 	id := r.body["id"].(string)
-	o := s.pending(standby.GetString("user"), time.Second)
+	o := s.pending(standby.GetString("user_id"), time.Second)
 	if o == "" {
 		t.Fatal("no offer for the driver on standby")
 	}
 	if s.record("offers", o).GetDateTime("expires_at").Time().Before(start.Add(3 * time.Second)) {
 		t.Fatal("a standby offer has no extra time to answer")
 	}
-	for _, d := range []*core.Record{deaf, gone, sleeper, asleep} {
-		if _, err := s.app.FindFirstRecordByFilter("offers", "driver = {:d}", dbx.Params{"d": d.GetString("user")}); err == nil {
+	for _, d := range []*store.Record{deaf, gone, sleeper, asleep} {
+		if _, err := s.app.FindFirstRecordByFilter("offers", "driver = {:d}", store.Params{"d": d.GetString("user_id")}); err == nil {
 			t.Fatalf("%s got an offer", d.GetString("plate"))
 		}
 	}
@@ -553,7 +540,7 @@ func TestStandbyAndWake(t *testing.T) {
 		t.Fatalf("trip %s before the longer search ran out", st)
 	}
 	s.want(s.post("/api/fj/driver/online", sleeperTok, map[string]any{"online": true, "lat": -6.201, "lon": 106.82}), 200, "woken driver going online")
-	if o = s.pending(sleeper.GetString("user"), 500*time.Millisecond); o == "" {
+	if o = s.pending(sleeper.GetString("user_id"), 500*time.Millisecond); o == "" {
 		t.Fatal("the driver who woke waited for the next wave")
 	}
 	s.want(s.post("/api/fj/offers/"+o+"/accept", sleeperTok, nil), 200, "accepting")
@@ -565,7 +552,7 @@ func TestSweepAndEnd(t *testing.T) {
 	f := s.f
 	_, rt := s.user("Rina", "+6281234567890")
 	d, dt := s.driver("Budi", nil)
-	driver := d.GetString("user")
+	driver := d.GetString("user_id")
 	ride := func(steps ...string) string {
 		s.want(s.post("/api/fj/driver/online", dt, map[string]any{"online": true, "lat": -6.201, "lon": 106.82}), 200, "going online")
 		r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": B, "fare": 38000})

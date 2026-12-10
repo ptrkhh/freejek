@@ -73,7 +73,8 @@ func TestSignIn(t *testing.T) {
 		str, _ := t.SignedString(key)
 		return str
 	}
-	hs, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(signer.PublicKey.Bytes())
+	pub, _ := signer.PublicKey.Bytes()
+	hs, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(pub) // the public key as an HMAC secret: the classic algorithm swap
 	none, _ := jwt.NewWithClaims(jwt.SigningMethodNone, claims).SignedString(jwt.UnsafeAllowNoneSignatureType)
 	report := map[string]any{"kind": "nonsense"} // refused once signed in, so nothing is kept
 	if r := s.post("/api/fj/reports", sign(claims, "test", signer), report); r.code != 400 {
