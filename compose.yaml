@@ -1,0 +1,82 @@
+# Runs Freejek on this machine and puts it online through a Cloudflare tunnel (no open ports):
+#   docker compose up -d --build --remove-orphans     # also how to deploy a change, after git pull
+# The data, sign-in and files are in Supabase; this machine only runs the server, so any machine with Docker can.
+# .env holds TUNNEL_TOKEN, SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_DB_URL (the session pooler's postgres URL),
+# and optionally the FJ_* settings (see README).
+x-logs: &logs
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: ${SUPABASE_DB_URL:?set SUPABASE_DB_URL in .env}
+      SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL in .env}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?set SUPABASE_SECRET_KEY in .env}
+      FJ_PHOTON_URL: ${FJ_PHOTON_URL:-http://photon:2322}
+      # shortcut: the public Valhalla is for light use only; self-host it before launch (docs/roadmap.md).
+      FJ_VALHALLA_URL: ${FJ_VALHALLA_URL:-https://valhalla1.openstreetmap.de}
+      FJ_DONATION_QRIS: ${FJ_DONATION_QRIS:-}
+      FJ_DONATION_BANK: ${FJ_DONATION_BANK:-}
+      FJ_SUPPORT_WHATSAPP: ${FJ_SUPPORT_WHATSAPP:-}
+      FJ_SUPPORT_HOURS: ${FJ_SUPPORT_HOURS:-}
+    logging: *logs
+    restart: unless-stopped
+
+  # Place search. Its first start downloads and loads Indonesia's places (a minute or two); refresh monthly with
+  #   docker compose run --rm photon import && docker compose restart photon
+  photon:
+    build: ./photon
+    volumes:
+      - photon:/data
+    logging: *logs
+    restart: unless-stopped
+
+  # Supabase's free plan keeps no backups, so this dumps the database at every start and nightly at 02:30 WIB to
+  # BACKUP_TO, keeping 30 days there. Off unless .env sets BACKUP_TO; for MEGA: BACKUP_TO=mega:Freejek/backups,
+  # MEGA_USER, and MEGA_PASS from `rclone obscure`. Restore into an empty project, accounts first:
+  #   pg_restore -d "$URL" --data-only DAY-auth.dump && pg_restore -d "$URL" --no-owner DAY-public.dump
+  # shortcut: the files (driver photos and documents in Supabase Storage) aren't copied, so drivers re-upload them if
+  #   they're lost, and the restore line is untested. Failures only show in `docker compose logs backup`, no alert.
+  backup:
+    build:
+      dockerfile_inline: |
+        FROM postgres:17-alpine
+        RUN apk add --no-cache rclone
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        [ -n "$$BACKUP_TO" ] || { echo "BACKUP_TO is not set: no off-site backup"; exec sleep infinity; }
+        cd /tmp
+        while :; do
+          d=$$(date -u +%F)
+          if pg_dump "$$DATABASE_URL" -Fc --no-owner --no-privileges -n public -f public.dump &&
+            pg_dump "$$DATABASE_URL" -Fc --data-only -t auth.users -t auth.identities -f auth.dump &&
+            rclone copyto public.dump "$$BACKUP_TO/$$d-public.dump" && rclone copyto auth.dump "$$BACKUP_TO/$$d-auth.dump" &&
+            rclone delete --min-age 30d "$$BACKUP_TO"; then
+            echo "$$(date -u +%FT%TZ) backed up, $$(cat public.dump auth.dump | wc -c) bytes"
+          else
+            echo "$$(date -u +%FT%TZ) FAILED"
+          fi
+          sleep $$(( (70200 - $$(date +%s) % 86400 + 86400) % 86400 + 60 ))
+        done
+    environment:
+      DATABASE_URL: ${SUPABASE_DB_URL:-}
+      BACKUP_TO: ${BACKUP_TO:-}
+      RCLONE_CONFIG_MEGA_TYPE: mega
+      RCLONE_CONFIG_MEGA_USER: ${MEGA_USER:-}
+      RCLONE_CONFIG_MEGA_PASS: ${MEGA_PASS:-}
+    logging: *logs
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+    logging: *logs
+    restart: unless-stopped
+
+volumes:
+  photon:

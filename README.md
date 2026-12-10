@@ -1,1 +1,128 @@
-PYTHONPATH=$(pwd) streamlit run frontend/main.py
+# Freejek
+
+**Ojek dan taksi online tanpa potongan.** A non-profit, zero-commission alternative to Gojek and Grab for Indonesia: motorbike and car rides.
+
+- Riders pay the driver directly, in cash or to the driver's own QRIS. Freejek never touches the fare, so **100% goes to the driver**.
+- Running costs (servers, maps, staff) are paid by donations and grants, never by the people doing the work. Riders are asked Wikipedia-style: rarely, honestly, and never while they are ordering or riding.
+- Food delivery may come later on the same principle.
+
+Status: motorbike and car rides work end to end as an installable web app (PWA), checked with two-sided browser runs: a rider and a driver on separate phones. Not launched. What comes next, and why it waits: [docs/roadmap.md](docs/roadmap.md). Similar projects: [docs/landscape.md](docs/landscape.md).
+
+## What works
+
+| Rider | Driver |
+| --- | --- |
+| Search places (OpenStreetMap), save Rumah, Kantor and others, or tap the map | Sign up in the app as a motorbike or car driver: vehicle, plate, SIM (C or A), STNK, KTP and a selfie. Staff approve; the KTP and selfie are then deleted |
+| Choose Motor or Mobil, each with its fare, road distance and route, before ordering. Car routes avoid toll roads; tolls the rider asks for, and parking, are the rider's to pay. Pay cash (say which note, so the driver brings change) or to the driver's QRIS | Go online. Offers for your vehicle come one wave at a time, with push notifications even when the app is in the background |
+| A pickup note for the driver ("depan gerbang"). Where ojol pickups are banned (stations, some malls), the app moves you to the nearest allowed pickup point | Each offer shows the fare (all of it is yours), the distance to the pickup, the route, and the rider's rating, or "Penumpang baru" |
+| Searching: the nearest drivers get the order first, your favourite driver before anyone | 15 seconds to answer. Declining or missing an offer costs nothing |
+| The driver's name, photo, vehicle, plate and rating; their live position on the map | Navigate with Google Maps; chat with quick replies; call the rider |
+| Chat with the driver, or call them if they share their number; numbers disappear when the trip ends | Hand an order back before arrival (it goes to another driver), or cancel as a no-show after waiting at the pickup |
+| Share the live trip with family: a link that opens without an account | Confirm payment, then rate the rider |
+| SOS: call 112, or send your live location and the plate to your emergency contact on WhatsApp | SOS, as for riders |
+| Cancel with a reason, until the ride starts | Earnings today, this week and this month, and what an 8% cut would have taken |
+| Rate the driver (thumbs up or down, with tags), make them your favourite, or never be matched with them again. A receipt, and a way to report a problem | Trip history and reports, as for riders |
+
+Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help and your reports), `/donasi`, `/transparansi` (every cost and donation), `/tentang`, `/privasi`, `/syarat`. Staff use Supabase's dashboard (`/admin` forwards there) to approve drivers and read reports.
+
+## Decisions
+
+| Decision | Why | Revisit when |
+| --- | --- | --- |
+| Motorbike and car rides; food later | Car drivers lose the same cut elsewhere, and riders compare both on one screen. Food needs merchants and three-party payouts | Rides are stable in the launch city |
+| No money handling: the rider pays the driver directly | 0% commission needs no escrow or payment licence, and there is nothing to skim | Riders demand in-app payment |
+| Fare = the lower bound of Kepmenhub KP 667/2022 for the pickup's zone, rounded up to Rp500: zone I Rp8,000 for the first 4 km then Rp2,000/km, zone II Rp10,200 then Rp2,550/km, zone III Rp9,200 then Rp2,300/km. Cars, Jabodetabek only: the Kemenhub taksi online floor of Rp3,500/km (band Rp3,500–6,000, unchanged since 2017), at least Rp14,000 for the first 4 km but never above Rp6,000/km. Surge: when riders waiting within 3 km of the pickup outnumber free drivers there, the fare rises toward the upper bound (zone I Rp10,000 then Rp2,500/km, II Rp11,200 then Rp2,800/km, III Rp11,000 then Rp2,750/km; cars Rp6,000/km) by the share (waiting − free) / (free + 2), at most 1, rounded down to Rp500. A fare is fixed once ordered and never above what the rider was shown | The lowest fare the law allows, and the driver keeps all of it. The server computes it and shows it before ordering. Surge brings drivers to where riders are stranded (rain, rush hour); the law caps it and all of it goes to the driver Cars stay in Jabodetabek because each province sets its own car tariff (Jawa Tengah and Jawa Timur higher, Sulawesi Tengah lower) | **A lawyer checks the current tariffs before launch**; the car band comes from news reports, not the decree |
+| Road distance from Valhalla, avoiding toll roads (motorbikes are banned there; car tolls aren't in the fare); straight line × 1.5 + 1.5 km if routing is down (on the safe side for the driver) | Fair fares need real roads | Self-host Valhalla before launch (see roadmap) |
+| Offers in waves: up to 3 of the nearest free drivers of the chosen vehicle at a time, 1 km out, then up to 10 km; the rider's favourite driver alone first. No acceptance rates, no penalties | Riders get the closest driver; drivers stay free to say no | Many drivers per area |
+| Two-way ratings: thumbs up or down with tags, shown as a percent after 5 ratings ("Penumpang baru" before that). Either side can block the other. No automatic suspension | One bad first rating shouldn't define anyone, and a person, not a formula, decides who leaves | Enough trips to see patterns |
+| Phone numbers only with consent and only during the trip; chat stays in the app | Neither side should keep the other's number | — |
+| Donations: riders only, on the receipt, at most once a month, from their 3rd trip that month, with that month's real numbers. "Nanti saja" snoozes 30 days, "Jangan tampilkan lagi" stops it. Drivers are never asked | Ask the people who save money, when they have just seen the savings, and never block a trip | The anonymous daily counts in `counters` (shown, tapped, snoozed, never, done) show it annoys people |
+| Safety reports outlive account deletion, without name or number | A report about a driver must stay actionable even if the rider leaves | A lawyer says otherwise |
+| Supabase (Postgres, sign-in, files, live updates) on its free plan, plus one small Go server for the trip logic | The data lives off our machine, so the server holds nothing and any machine with Docker can run it; the schema and its access rules are plain SQL anyone can audit | The free plan's limits (500 MB database, 1 GB files, 200 live connections): Supabase Pro, $25 a month |
+| PWA first; Tauri 2 for Android and iOS later | No store fees, works on iPhones, and a fix reaches every phone at once | Drivers need GPS with the screen off: ship the Android build, registered to the yayasan |
+| Yayasan (foundation), funded by donations, grants and impact funding | Non-profit by law, no shareholders | A lawyer says otherwise |
+| Licence: [AGPL-3.0-or-later](LICENSE) | Anyone who runs a modified Freejek, even only as a website, must publish their changes. Same as Namma Yatri | — |
+
+Brand: Nila `#2F3BD9` on ink `#16181D`; danger `#B42318`, success `#0E7A4B`. Riders are addressed as *kamu*, drivers as *Anda*. A driver is a "driver", never a "mitra".
+
+## Architecture
+
+```
+server/                 One Go binary: Freejek's API, on Supabase's Postgres
+  main.go               Starts the server; -publicDir serves the web app
+  fj/                   /api/fj/*: fares, quotes, dispatch, the trip lifecycle, offers, push, place search, stats
+  store/                A thin layer over Postgres (pgx)
+  migrations/           The SQL schema with its row security; applied on start
+src/                    SvelteKit app (static SPA): MapLibre GL with OpenFreeMap tiles, supabase-js
+  routes/               One folder per screen: / (rider), /driver, /riwayat, /akun, /s/[token] (shared trip) …
+  lib/                  Shared components; i18n/en.json holds the English for the Indonesian strings
+  service-worker/       Push notifications only: no offline cache, so every load gets the current version
+src-tauri/              Tauri 2 shell for desktop and, later, Android and iOS
+static/                 Icons, manifest, the transparansi CSVs
+```
+
+Clients sign in with Supabase and read their own rows straight from it, with live updates (row security decides which rows), but every write to a trip, offer or rating goes through `server/fj`. It checks who is calling and the trip's state, computes the fare itself, and keeps one active trip per person. Accepting is atomic: two drivers tapping at once get one winner.
+
+```
+requested --accept--> accepted --arrive--> arrived --start--> ongoing --complete--> completed
+    ^                    |                    |
+    +----driver cancels--+                    +--driver cancels after waiting: no-show--> cancelled
+requested / accepted / arrived --rider cancels--> cancelled
+requested --nobody accepts in 2 minutes--> expired
+```
+
+Public numbers: `GET /api/fj/stats` returns completed trips, the fares paid to drivers, and active drivers.
+
+## Run it locally
+
+Needs Node 22+, Go 1.27+, and for the desktop app Rust plus the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+
+```sh
+npm install
+npm run build                       # the web app, into build/
+set -a && . ./.env && set +a        # SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_DB_URL (Supabase → Connect → Session pooler)
+DATABASE_URL=$SUPABASE_DB_URL FJ_VALHALLA_URL=https://valhalla1.openstreetmap.de npm run server
+                                    # app and API on http://127.0.0.1:8090
+npm run dev                         # or: a live-reloading app on http://localhost:1420, API proxied to :8090
+npm test                            # server tests; they download and start their own Postgres
+npm run check                       # type check
+```
+
+- **Make a driver:** sign up, open *Daftar jadi driver*, fill in the form, then approve it in Supabase's dashboard (Table Editor → `drivers` → status `approved`).
+- **No GPS on a desktop?** Chrome DevTools → Sensors sets a location.
+
+| Setting | What it does |
+| --- | --- |
+| `FJ_PHOTON_URL` | Place search ([Photon](https://github.com/komoot/photon)). Empty: search is off, riders tap the map |
+| `FJ_VALHALLA_URL` | Road routing ([Valhalla](https://github.com/valhalla/valhalla)). Empty: straight line × 1.5 + 1.5 km |
+| `FJ_DONATION_QRIS`, `FJ_DONATION_BANK` | The yayasan's QRIS image URL and bank line. Both empty: no donation asks anywhere |
+| `FJ_SUPPORT_WHATSAPP`, `FJ_SUPPORT_HOURS` | The support number (E.164) and hours shown in `/bantuan` |
+
+## Put it online
+
+The server serves the API and the web app on one domain. It runs in Docker on any always-on Linux machine, and a Cloudflare Tunnel connects it to the internet, so no ports are opened:
+
+```sh
+docker compose up -d --build --remove-orphans    # builds the app and server, then runs them with cloudflared; restarted on boot
+```
+
+`.env` (never committed) holds `TUNNEL_TOKEN` from Cloudflare → Networking → Tunnels; `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_DB_URL` from the Supabase project; `BACKUP_TO`, `MEGA_USER` and `MEGA_PASS` for the backups; and optionally the `FJ_*` settings above. In the tunnel, publish the domain to `http://app:8090`. To deploy a change: `git pull && docker compose up -d --build --remove-orphans`. Migrations run on start.
+
+- **Install:** riders and drivers open the address in Chrome and tap ⋮ → *Instal aplikasi*. On iPhone: Safari → Bagikan → *Tambahkan ke Layar Utama*. Location needs HTTPS.
+- **Web app limits:** the driver's position updates only while Freejek is open (it keeps the screen on). A driver who switches to another app gets offers as push notifications for 2 minutes, then none until they come back, and riders see their position freeze while they navigate in Google Maps. The Android build fixes this (see roadmap).
+- **Backups:** Supabase's free plan keeps none, so the `backup` service dumps the database to MEGA at every start and nightly at 02:30 WIB, keeping 30 days (restore steps in `compose.yaml`). Driver photos and documents in Supabase Storage aren't backed up.
+- **Rate limits:** requests are limited per visitor IP, taken from Cloudflare's `CF-Connecting-IP` header, so never expose port 8090 directly: anyone could fake that header.
+- **Crashes** in riders' and drivers' browsers are sent to `POST /api/fj/error` and logged as `client error` with their stack (`docker compose logs app`); the app shows a reload button instead of a bare "500".
+
+## Needs a human
+
+These involve signing, paying, registering or speaking for Freejek:
+
+1. Register the Yayasan and get legal advice on PSE registration (Komdigi), Permenhub 12/2019, Perpres 27/2026, the tariffs, and the `/syarat` and `/privasi` drafts.
+   - **Cars are blocked on this before launch.** Under PM 118/2018 a taksi online app may only onboard cars of a licensed angkutan sewa khusus (ASK) operator: a PT, cooperative, BUMN/BUMD or small business. Each car needs a KESP card, renewed yearly, and each driver a SIM A Umum. So Freejek needs a partner operator (a driver cooperative fits) or its own licence. The app asks for SIM A Umum but not yet for KESP. The 8% commission cap of Perpres 27/2026 covers motorbikes only.
+2. Renew `freejek.org` before 6 Dec 2027: it is registered at Rumahweb with auto-renew off, and its DNS is at Cloudflare. Or transfer it to Cloudflare, which charges cost price. Later: bank account and QRIS for donations, Android developer verification (US$25; organisations need a D-U-N-S number) and an Apple developer account.
+3. Trademark: [PDKI](https://pdki-indonesia.dgip.go.id) has no mark "freejek" (searched 5 Dec 2026) and no app or company of that name turned up on the web, so file the mark along with the yayasan's other paperwork. `freejek.com` was registered on 5 Nov 2026 by an unknown owner (Hostinger, "Coming soon" page).
+4. A support WhatsApp number and a 24/7 safety contact, and people to staff them.
+5. Approve outreach to driver communities, donors and grant makers.
+
+Earlier versions (a Python/Streamlit prototype, then a vanilla TypeScript app with JavaScript server hooks) remain in git history.
