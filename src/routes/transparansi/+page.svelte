@@ -89,7 +89,7 @@
     </section>
   {/each}
 
-  <a class="row link" href="https://github.com/ptrkhh/freejek/tree/tauri-rewrite/static/transparansi" target="_blank" rel="noopener">
+  <a class="row link" href="https://github.com/ptrkhh/freejek/tree/main/static/transparansi" target="_blank" rel="noopener">
     <Icon name="doc" /><span class="grow">{t("Lihat berkas aslinya dan riwayat perubahannya di GitHub")}</span><Icon name="right" />
   </a>
   <a class="btn primary block" href="/donasi"><Icon name="heart" />{t("Dukung Freejek")}</a>
