@@ -12,9 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/pocketbase/dbx"
-	"github.com/pocketbase/pocketbase/core"
-	"github.com/pocketbase/pocketbase/tools/types"
+	"github.com/ptrkhh/freejek/server/store"
 )
 
 type route struct {
@@ -25,7 +23,7 @@ type route struct {
 }
 
 // route asks Valhalla for the road route of a service and falls back to an estimate, so ordering never depends on it.
-func (f *fj) route(ctx context.Context, service string, a, b types.GeoPoint) route {
+func (f *fj) route(ctx context.Context, service string, a, b store.GeoPoint) route {
 	if f.cfg.ValhallaURL != "" {
 		r, err := f.valhalla(ctx, service, a, b)
 		if err == nil {
@@ -39,7 +37,7 @@ func (f *fj) route(ctx context.Context, service string, a, b types.GeoPoint) rou
 	return route{Meters: int(m), Seconds: int(m/6) + 60, Estimated: true} // about 22 km/h in traffic
 }
 
-func (f *fj) valhalla(ctx context.Context, service string, a, b types.GeoPoint) (route, error) {
+func (f *fj) valhalla(ctx context.Context, service string, a, b store.GeoPoint) (route, error) {
 	costing, options := "motor_scooter", map[string]any{"top_speed": 50} // keeps off toll roads, where motorbikes are banned
 	if service == "car" {
 		costing, options = "auto", map[string]any{"use_tolls": 0} // tolls aren't in the fare, so the priced route avoids them
@@ -82,7 +80,7 @@ type place struct {
 	Lon     float64 `json:"lon"`
 }
 
-func (f *fj) placeSearch(e *core.RequestEvent) error {
+func (f *fj) placeSearch(e *Event) error {
 	q := strings.TrimSpace(e.Request.URL.Query().Get("q"))
 	if len([]rune(q)) < 2 || len(q) > 100 {
 		return e.JSON(http.StatusOK, []place{})
@@ -95,7 +93,7 @@ func (f *fj) placeSearch(e *core.RequestEvent) error {
 	return f.photon(e, "/api?"+v.Encode())
 }
 
-func (f *fj) placeReverse(e *core.RequestEvent) error {
+func (f *fj) placeReverse(e *Event) error {
 	p, ok := queryPoint(e)
 	if !ok {
 		return reply(e, fail(http.StatusBadRequest, "outside_area"))
@@ -105,16 +103,16 @@ func (f *fj) placeReverse(e *core.RequestEvent) error {
 	return f.photon(e, "/reverse?"+v.Encode())
 }
 
-func queryPoint(e *core.RequestEvent) (types.GeoPoint, bool) {
+func queryPoint(e *Event) (store.GeoPoint, bool) {
 	q := e.Request.URL.Query()
 	lat, err1 := strconv.ParseFloat(q.Get("lat"), 64)
 	lon, err2 := strconv.ParseFloat(q.Get("lon"), 64)
-	p := types.GeoPoint{Lat: lat, Lon: lon}
+	p := store.GeoPoint{Lat: lat, Lon: lon}
 	return p, err1 == nil && err2 == nil && inIndonesia(p)
 }
 
 // photon proxies a Photon (OpenStreetMap) search, so riders' devices never talk to the geocoder directly.
-func (f *fj) photon(e *core.RequestEvent, path string) error {
+func (f *fj) photon(e *Event, path string) error {
 	if f.cfg.PhotonURL == "" {
 		return reply(e, fail(http.StatusServiceUnavailable, "search_off"))
 	}
@@ -178,8 +176,8 @@ func contains(list []string, s string) bool {
 }
 
 type tripReq struct {
-	Pickup         types.GeoPoint `json:"pickup"`
-	Dropoff        types.GeoPoint `json:"dropoff"`
+	Pickup         store.GeoPoint `json:"pickup"`
+	Dropoff        store.GeoPoint `json:"dropoff"`
 	PickupAddress  string         `json:"pickup_address"`
 	PickupNote     string         `json:"pickup_note"`
 	DropoffAddress string         `json:"dropoff_address"`
@@ -199,7 +197,7 @@ type priced struct {
 	Ceiling       int // the legal maximum for this trip
 	Free, Waiting int // free drivers and waiting riders within 3 km of the pickup
 	EtaS          int // when the nearest free driver could arrive
-	PickupPoint   *core.Record
+	PickupPoint   *store.Record
 }
 
 // price checks a ride and computes its fare. Quote and ordering share it, so riders pay what they were shown.
@@ -224,7 +222,7 @@ func (f *fj) price(ctx context.Context, r tripReq) (*priced, error) {
 	if err != nil {
 		return nil, err
 	}
-	var point *core.Record
+	var point *store.Record
 	for _, z := range zones {
 		if haversine(z.GetGeoPoint("center"), r.Pickup) > z.GetFloat("radius_m") {
 			continue
@@ -248,8 +246,8 @@ func (f *fj) price(ctx context.Context, r tripReq) (*priced, error) {
 		Free: free, Waiting: waiting, EtaS: eta, PickupPoint: point}, nil
 }
 
-func nearestPoint(zones []*core.Record, p types.GeoPoint) map[string]any {
-	var best *core.Record
+func nearestPoint(zones []*store.Record, p store.GeoPoint) map[string]any {
+	var best *store.Record
 	for _, z := range zones {
 		if z.GetString("kind") == "pickup_point" && (best == nil || haversine(z.GetGeoPoint("center"), p) < haversine(best.GetGeoPoint("center"), p)) {
 			best = z
@@ -262,7 +260,7 @@ func nearestPoint(zones []*core.Record, p types.GeoPoint) map[string]any {
 }
 
 // quote prices a ride by motorbike and by car without an account, so people can compare fares before signing up.
-func (f *fj) quote(e *core.RequestEvent) error {
+func (f *fj) quote(e *Event) error {
 	var r tripReq
 	if err := e.BindBody(&r); err != nil {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
@@ -304,16 +302,16 @@ func (f *fj) quote(e *core.RequestEvent) error {
 }
 
 // nearby counts free drivers of a service within 3 km of p and estimates when the nearest could arrive.
-func (f *fj) nearby(p types.GeoPoint, service string) (n int, etaS int) {
-	drivers, err := f.app.FindRecordsByFilter("drivers", available+" && vehicle_type = {:service} && geoDistance(location.lon, location.lat, {:lon}, {:lat}) <= 3",
-		"", 200, 0, dbx.Params{"since": fresh(), "service": service, "lon": p.Lon, "lat": p.Lat})
+func (f *fj) nearby(p store.GeoPoint, service string) (n int, etaS int) {
+	drivers, err := f.app.FindRecordsByFilter("drivers", available+" and vehicle_type = {:service} and geo_km(location, {:p}) <= 3",
+		"", 200, 0, store.Params{"since": fresh(), "service": service, "p": p})
 	if err != nil {
 		return 0, 0
 	}
 	busy := f.busyDrivers()
 	best := math.Inf(1)
 	for _, d := range drivers {
-		if busy[d.GetString("user")] {
+		if busy[d.GetString("user_id")] {
 			continue
 		}
 		n++
@@ -327,9 +325,9 @@ func (f *fj) nearby(p types.GeoPoint, service string) (n int, etaS int) {
 
 // waitingRiders counts riders still waiting for a driver of a service within 3 km of p.
 // shortcut: loads whole trips to count them; use a COUNT query once requested trips nearby number in the hundreds.
-func (f *fj) waitingRiders(p types.GeoPoint, service string) int {
-	trips, err := f.app.FindRecordsByFilter("trips", "status = 'requested' && service = {:service} && geoDistance(pickup.lon, pickup.lat, {:lon}, {:lat}) <= 3",
-		"", 500, 0, dbx.Params{"service": service, "lon": p.Lon, "lat": p.Lat})
+func (f *fj) waitingRiders(p store.GeoPoint, service string) int {
+	trips, err := f.app.FindRecordsByFilter("trips", "status = 'requested' and service = {:service} and geo_km(pickup, {:p}) <= 3",
+		"", 500, 0, store.Params{"service": service, "p": p})
 	if err != nil {
 		return 0
 	}

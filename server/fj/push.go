@@ -1,20 +1,18 @@
 package fj
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
-	"io/fs"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
-	"github.com/pocketbase/dbx"
-	"github.com/pocketbase/pocketbase/core"
+
+	"github.com/ptrkhh/freejek/server/store"
 )
 
 // pushHosts are the browsers' push services. Subscriptions to anything else are refused, or anyone could make
@@ -52,7 +50,7 @@ func pushable(endpoint string) bool {
 }
 
 // subscribe saves a browser's push subscription (the PushSubscription JSON) for the signed-in user.
-func (f *fj) subscribe(e *core.RequestEvent) error {
+func (f *fj) subscribe(e *Event) error {
 	var b struct {
 		Endpoint string `json:"endpoint"`
 		Keys     struct {
@@ -63,21 +61,19 @@ func (f *fj) subscribe(e *core.RequestEvent) error {
 	if err := e.BindBody(&b); err != nil || !pushable(b.Endpoint) || b.Keys.P256dh == "" || b.Keys.Auth == "" {
 		return reply(e, fail(http.StatusBadRequest, "bad_subscription"))
 	}
-	err := f.app.RunInTransaction(func(tx core.App) error {
-		d, err := tx.FindFirstRecordByFilter("devices", "endpoint = {:e}", dbx.Params{"e": b.Endpoint})
-		if err != nil {
-			col, err := tx.FindCachedCollectionByNameOrId("devices")
-			if err != nil {
-				return err
-			}
-			d = core.NewRecord(col)
+	err := f.app.RunInTransaction(func(tx *store.DB) error {
+		d, err := tx.FindFirstRecordByFilter("devices", "endpoint = {:e}", store.Params{"e": b.Endpoint})
+		if errors.Is(err, sql.ErrNoRows) {
+			d = store.NewRecord("devices")
+		} else if err != nil {
+			return err
 		}
-		d.Load(map[string]any{"user": e.Auth.Id, "endpoint": b.Endpoint, "p256dh": b.Keys.P256dh, "auth": b.Keys.Auth})
+		d.Load(map[string]any{"user_id": e.Auth.Id, "endpoint": b.Endpoint, "p256dh": b.Keys.P256dh, "auth": b.Keys.Auth})
 		if err := tx.Save(d); err != nil {
 			return err
 		}
 		// Only a user's newest few browsers get pushes, so one account can't make the server send thousands.
-		old, err := tx.FindRecordsByFilter("devices", "user = {:u}", "-created", 0, 5, dbx.Params{"u": e.Auth.Id})
+		old, err := tx.FindRecordsByFilter("devices", "user_id = {:u}", "-created", 0, 5, store.Params{"u": e.Auth.Id})
 		for _, o := range old {
 			if err := tx.Delete(o); err != nil {
 				return err
@@ -91,12 +87,12 @@ func (f *fj) subscribe(e *core.RequestEvent) error {
 	return e.NoContent(http.StatusNoContent)
 }
 
-func (f *fj) unsubscribe(e *core.RequestEvent) error {
+func (f *fj) unsubscribe(e *Event) error {
 	var b struct {
 		Endpoint string `json:"endpoint"`
 	}
 	_ = e.BindBody(&b)
-	d, err := f.app.FindFirstRecordByFilter("devices", "endpoint = {:e} && user = {:u}", dbx.Params{"e": b.Endpoint, "u": e.Auth.Id})
+	d, err := f.app.FindFirstRecordByFilter("devices", "endpoint = {:e} and user_id = {:u}", store.Params{"e": b.Endpoint, "u": e.Auth.Id})
 	if err == nil {
 		if err := f.app.Delete(d); err != nil {
 			return err
@@ -192,7 +188,7 @@ var notices = map[string]map[string]notice{
 func (f *fj) notifyStaff(key string, args ...string) {
 	staff, _ := f.app.FindRecordsByFilter("users", "staff = true", "", 50, 0)
 	for _, u := range staff {
-		f.notify(u.Id, key, "/_/", time.Hour, args...)
+		f.notify(u.Id, key, "/admin", time.Hour, args...)
 	}
 }
 
@@ -211,7 +207,7 @@ func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 		if err != nil {
 			return
 		}
-		devices, err := f.app.FindRecordsByFilter("devices", "user = {:u}", "", 0, 0, dbx.Params{"u": user})
+		devices, err := f.app.FindRecordsByFilter("devices", "user_id = {:u}", "", 0, 0, store.Params{"u": user})
 		if err != nil || len(devices) == 0 {
 			return
 		}
@@ -223,7 +219,7 @@ func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 		for _, d := range devices {
 			res, err := webpush.SendNotification(msg,
 				&webpush.Subscription{Endpoint: d.GetString("endpoint"), Keys: webpush.Keys{P256dh: d.GetString("p256dh"), Auth: d.GetString("auth")}},
-				&webpush.Options{Subscriber: f.app.Settings().Meta.AppURL, VAPIDPublicKey: f.vapid.Public, VAPIDPrivateKey: f.vapid.Private,
+				&webpush.Options{Subscriber: "https://freejek.org", VAPIDPublicKey: f.vapid.Public, VAPIDPrivateKey: f.vapid.Private,
 					TTL: int(ttl.Seconds()), Urgency: webpush.UrgencyHigh, HTTPClient: f.web})
 			if err != nil {
 				f.app.Logger().Warn("push failed", "user", user, "error", err)
@@ -238,30 +234,28 @@ func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 }
 
 // reportPush alerts staff to a new report, an SOS above all.
-func (f *fj) reportPush(e *core.RecordEvent) error {
+func (f *fj) reportPush(r *store.Record) {
 	name := "?"
-	if u, err := e.App.FindRecordById("users", e.Record.GetString("user")); err == nil {
+	if u, err := f.app.FindRecordById("users", r.GetString("user_id")); err == nil {
 		name = u.GetString("name")
 	}
-	if e.Record.GetString("kind") == "sos" {
+	if r.GetString("kind") == "sos" {
 		f.notifyStaff("staff_sos", name)
 	} else {
-		f.notifyStaff("staff_report", name, e.Record.GetString("kind"), cut(e.Record.GetString("text"), 100))
+		f.notifyStaff("staff_report", name, r.GetString("kind"), cut(r.GetString("text"), 100))
 	}
-	return e.Next()
 }
 
 // chatPush tells the other person about a chat message, for when the app is in the background.
-func (f *fj) chatPush(e *core.RecordEvent) error {
-	if t, err := e.App.FindRecordById("trips", e.Record.GetString("trip")); err == nil {
+func (f *fj) chatPush(m *store.Record) {
+	if t, err := f.app.FindRecordById("trips", m.GetString("trip")); err == nil {
 		to, from, page := t.GetString("driver"), t.GetString("rider_name"), "/driver"
-		if e.Record.GetString("sender") == to {
+		if m.GetString("sender") == to {
 			to, from, page = t.GetString("rider"), t.GetString("driver_name"), "/"
 		}
 		if from == "" {
 			from = "Freejek"
 		}
-		f.notify(to, "message", page, 10*time.Minute, from, cut(e.Record.GetString("text"), 100))
+		f.notify(to, "message", page, 10*time.Minute, from, cut(m.GetString("text"), 100))
 	}
-	return e.Next()
 }
