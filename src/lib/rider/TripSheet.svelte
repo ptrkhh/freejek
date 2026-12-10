@@ -5,7 +5,7 @@
   import Dialog from "../Dialog.svelte";
   import Chat from "../Chat.svelte";
   import Sos from "../Sos.svelte";
-  import { fileUrl, fj, openExternal, origin } from "../api";
+  import { fj, openExternal, origin } from "../api";
   import { message } from "../errors";
   import { t } from "../i18n.svelte";
   import { firstName, rupiah, time, when } from "../fmt";
@@ -31,7 +31,7 @@
 
   const name = $derived(firstName(trip.driver_name));
   const driverAt = $derived(located(trip.driver_location));
-  const at = (s: string) => (s ? when(s).getTime() : 0);
+  const at = (s: string | null) => (s ? when(s).getTime() : 0);
   const age = $derived(now - at(trip.driver_location_at));
   const stale = $derived(!!trip.driver_location_at && age > STALE_MS);
   // As the server reckons it: the driver's last position or last step. After 2 minutes it lets the rider end the
@@ -89,7 +89,7 @@
   <div class="stack">
     <h2 aria-live="polite">{headline}</h2>
     {#if trip.status === "arrived"}
-      <p class="small muted">{t("Menunggu sejak {1}. Cocokkan plat nomor sebelum naik.", time(trip.arrived_at))}</p>
+      <p class="small muted">{t("Menunggu sejak {1}. Cocokkan plat nomor sebelum naik.", time(trip.arrived_at ?? trip.updated))}</p>
     {/if}
     {#if stale}
       <p class="small stale">
@@ -99,7 +99,7 @@
     {/if}
 
     <div class="driver row">
-      <Avatar name={trip.driver_name} src={trip.driver_photo ? fileUrl(trip.driver_photo) + "?thumb=160x160" : ""} size={60} />
+      <Avatar name={trip.driver_name} src={trip.driver_photo} size={60} />
       <div class="grow">
         <strong class="ellipsis">{trip.driver_name}</strong>
         <p class="small muted">
@@ -153,7 +153,7 @@
   <Chat {trip} mode="rider" bind:open={chat} bind:unread />
   <Sos bind:open={sos} {trip} mode="rider" />
   <Dialog bind:open={qris} title={t("QRIS {1}", name)}>
-    <img class="qris" src={fileUrl(trip.driver_qris)} alt={t("Kode QRIS milik {1}", trip.driver_name)} />
+    <img class="qris" src={trip.driver_qris} alt={t("Kode QRIS milik {1}", trip.driver_name)} />
     <p>{t("Scan dengan aplikasi bank atau dompet digitalmu, lalu masukkan {1}.", rupiah(trip.fare))}</p>
   </Dialog>
 {/if}

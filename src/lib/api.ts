@@ -50,10 +50,12 @@ export async function q<T>(query: PromiseLike<PostgrestSingleResponse<T>>): Prom
 /** Calls on with each row of table matching filter (PostgREST style: "id=eq.…") that is added or changed, as far as row
  * security lets this person see it, and ready whenever the live connection (re)starts, so a screen can reload what it
  * missed meanwhile. Returns the stop. */
-export function watch<T>(table: string, filter: string, on: (row: T, event: "INSERT" | "UPDATE" | "DELETE") => void, ready?: () => void) {
+export function watch<T>(table: string, filter: string, on: (row: T, event: "INSERT" | "UPDATE") => void, ready?: () => void) {
+  // Not DELETE: Supabase can't filter those, so they'd arrive for any row; and nothing deletes a row a screen shows.
   const ch = sb
     .channel(`${table}:${filter}:${crypto.randomUUID()}`)
-    .on("postgres_changes", { event: "*", schema: "public", table, filter }, (p) => on((p.eventType === "DELETE" ? p.old : p.new) as T, p.eventType))
+    .on("postgres_changes", { event: "INSERT", schema: "public", table, filter }, (p) => on(p.new as T, "INSERT"))
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table, filter }, (p) => on(p.new as T, "UPDATE"))
     .subscribe((status) => status === "SUBSCRIBED" && ready?.());
   return () => void sb.removeChannel(ch);
 }

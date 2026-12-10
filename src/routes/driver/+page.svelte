@@ -9,7 +9,7 @@
   import OfferCard from "#lib/driver/Offer.svelte";
   import Job from "#lib/driver/Job.svelte";
   import { renderSVG } from "uqr";
-  import { fj, origin, pb } from "#lib/api.ts";
+  import { fj, origin, q, sb, watch } from "#lib/api.ts";
   import { boot, enablePush, pushState, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
@@ -36,7 +36,7 @@
   const wide = $derived(width >= 760);
   const offer = $derived(job ? null : (offers[0] ?? null));
 
-  let watch = 0;
+  let gpsWatch = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
   let lastSent = 0;
   let lastAt: Point | null = null;
@@ -66,10 +66,7 @@
   async function start() {
     await boot();
     if (!session.user) return void (view = "signedout");
-    driver = await pb
-      .collection("drivers")
-      .getFirstListItem(pb.filter("user = {:me}", { me: session.user.id }))
-      .catch(() => null);
+    driver = await q<Row | null>(sb.from("drivers").select().eq("user_id", session.user.id).maybeSingle()).catch(() => null);
     if (!driver) return void (view = "none");
     // Only real drivers land here when they open the app, not a rider or guest who peeked at this screen.
     localStorage.setItem("mode", "driver");
@@ -85,19 +82,14 @@
   async function refresh() {
     const id = session.user!.id;
     const [active, open, done] = await Promise.all([
-      pb
-        .collection("trips")
-        .getFirstListItem<Trip>(pb.filter("driver = {:id} && (status = 'accepted' || status = 'arrived' || status = 'ongoing')", { id }))
-        .catch(() => null),
-      pb.collection("offers").getFullList<Offer>({ filter: "status = 'pending' && expires_at > @now", sort: "expires_at" }).catch(() => [] as Offer[]),
-      pb
-        .collection("trips")
-        .getFullList({ filter: pb.filter("driver = {:id} && status = 'completed' && completed_at >= {:day}", { id, day: midnight() }), fields: "fare" })
-        .catch(() => [] as Row[]),
+      q<Trip | null>(sb.from("trips").select().eq("driver", id).in("status", ["accepted", "arrived", "ongoing"]).limit(1).maybeSingle()).catch(() => null),
+      // Not filtered on expires_at: the server expires offers itself, and the phone's clock may be off.
+      q<Offer[]>(sb.from("offers").select().eq("status", "pending").eq("driver", id).order("expires_at")).catch(() => [] as Offer[]),
+      q<{ fare: number }[]>(sb.from("trips").select("fare").eq("driver", id).eq("status", "completed").gte("completed_at", midnight().toISOString())).catch(() => []),
     ]);
     if (active) follow(active);
     // The trip ended while the app slept: show how (null when the rider was handed to another driver).
-    else if (job && live(job.status)) job = await pb.collection("trips").getOne<Trip>(job.id).catch(() => null);
+    else if (job && live(job.status)) job = await q<Trip>(sb.from("trips").select().eq("id", job.id).single()).catch(() => null);
     offers = open;
     today = { fare: done.reduce((s, x) => s + x.fare, 0), trips: done.length };
   }
@@ -109,16 +101,20 @@
   }
 
   function listen() {
-    const sub = pb.collection("offers").subscribe<Offer>("*", (e) => {
-      if (e.record.status === "pending" && e.action !== "delete") {
-        if (!offers.some((o) => o.id === e.record.id)) {
-          offers = [...offers, e.record];
-          if (!job) ring();
-        }
-      } else offers = offers.filter((o) => o.id !== e.record.id);
-    });
-    const reconnect = pb.realtime.subscribe("PB_CONNECT", () => refresh());
-    stops.push(() => [sub, reconnect].forEach((p) => p.then((stop) => stop()).catch(() => {})));
+    const stop = watch<Offer>(
+      "offers",
+      `driver=eq.${session.user!.id}`,
+      (offer) => {
+        if (offer.status === "pending") {
+          if (!offers.some((o) => o.id === offer.id)) {
+            offers = [...offers, offer];
+            if (!job) ring();
+          }
+        } else offers = offers.filter((o) => o.id !== offer.id);
+      },
+      () => refresh(), // after a reconnect: what changed while the connection was down
+    );
+    stops.push(stop);
   }
 
   let unfollow: (() => void) | null = null;
@@ -127,8 +123,7 @@
     if (followed !== trip.id) {
       unfollow?.();
       followed = trip.id;
-      const sub = pb.collection("trips").subscribe<Trip>(trip.id, (e) => update(e.record));
-      unfollow = () => sub.then((stop) => stop()).catch(() => {});
+      unfollow = watch<Trip>("trips", `id=eq.${trip.id}`, update);
     }
     job = trip;
   }
@@ -185,7 +180,7 @@
     try {
       if (box.checked && !(await enablePush().catch(() => false))) return toast(t("Izinkan notifikasi untuk Freejek dulu, supaya kami bisa mengabari Anda."));
       push = pushState();
-      driver = await pb.collection("drivers").update(driver!.id, { wake: box.checked });
+      driver = await q<Row>(sb.from("drivers").update({ wake: box.checked }).eq("id", driver!.id).select().single());
     } catch (e) {
       toast(message(e));
     } finally {
@@ -203,8 +198,8 @@
 
   function startTracking() {
     keepAwake();
-    if (!watch && "geolocation" in navigator)
-      watch = navigator.geolocation.watchPosition(
+    if (!gpsWatch && "geolocation" in navigator)
+      gpsWatch = navigator.geolocation.watchPosition(
         (p) => {
           me = { lat: p.coords.latitude, lon: p.coords.longitude };
           // During a trip the rider watches the marker, so send real movement sooner.
@@ -218,8 +213,8 @@
   }
 
   function stopTracking() {
-    if (watch) navigator.geolocation.clearWatch(watch);
-    watch = 0;
+    if (gpsWatch) navigator.geolocation.clearWatch(gpsWatch);
+    gpsWatch = 0;
     clearInterval(timer);
     timer = undefined;
     lock?.release().catch(() => {});

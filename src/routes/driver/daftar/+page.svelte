@@ -3,8 +3,8 @@
   import { goto } from "$app/navigation";
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { pb } from "#lib/api.ts";
-  import { boot, session } from "#lib/session.svelte.ts";
+  import { fj, q, sb } from "#lib/api.ts";
+  import { boot, saveProfile, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { phone } from "#lib/fmt.ts";
@@ -34,10 +34,7 @@
   onMount(async () => {
     await boot();
     if (!session.user) return goto("/masuk?daftar&next=/driver/daftar", { replaceState: true });
-    driver = await pb
-      .collection("drivers")
-      .getFirstListItem(pb.filter("user = {:me}", { me: session.user.id }))
-      .catch(() => null);
+    driver = await q<Row | null>(sb.from("drivers").select().eq("user_id", session.user.id).maybeSingle()).catch(() => null);
     if (driver) {
       vehicle = driver.vehicle_type;
       brand = driver.vehicle_brand;
@@ -93,7 +90,7 @@
 
     busy = true;
     try {
-      if (e164) await pb.collection("users").update(session.user!.id, { phone: e164 });
+      if (e164) await saveProfile({ phone: e164 });
       const form = new FormData();
       form.set("vehicle_type", vehicle);
       form.set("vehicle_brand", brand.trim());
@@ -101,11 +98,7 @@
       form.set("vehicle_color", color.trim());
       form.set("plate", p);
       for (const [k, f] of Object.entries(files)) if (f) form.set(k, f);
-      if (driver) await pb.collection("drivers").update(driver.id, form);
-      else {
-        form.set("user", session.user!.id);
-        await pb.collection("drivers").create(form);
-      }
+      await fj("driver", form); // creates or updates this person's drivers row
       goto("/driver", { replaceState: true });
     } catch (err) {
       error = message(err);

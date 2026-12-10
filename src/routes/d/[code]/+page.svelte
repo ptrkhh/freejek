@@ -5,7 +5,7 @@
   import AppBar from "#lib/AppBar.svelte";
   import Avatar from "#lib/Avatar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { fileUrl, fj } from "#lib/api.ts";
+  import { fj } from "#lib/api.ts";
   import { message } from "#lib/errors.ts";
   import { boot, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
@@ -67,7 +67,7 @@
     <p class="muted" aria-busy="true">{t("Memuat…")}</p>
   {:else}
     <section class="who stack">
-      <Avatar name={d.driver_name} src={d.driver_photo ? fileUrl(d.driver_photo) + "?thumb=160x160" : ""} size={96} />
+      <Avatar name={d.driver_name} src={d.driver_photo} size={96} />
       <h1>{d.driver_name}</h1>
       <p class="muted"><Icon name={d.service} size={18} /> {d.vehicle} · <span class="num">{d.plate}</span></p>
       <p class="small">

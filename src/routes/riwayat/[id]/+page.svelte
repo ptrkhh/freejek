@@ -8,7 +8,7 @@
   import Icon from "#lib/Icon.svelte";
   import MapView from "#lib/Map.svelte";
   import Rating from "#lib/Rating.svelte";
-  import { fileUrl, pb } from "#lib/api.ts";
+  import { fj, q, sb } from "#lib/api.ts";
   import { boot, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
@@ -39,20 +39,17 @@
     await boot();
     const id = page.params.id ?? "";
     if (!session.user) return goto(`/masuk?next=/riwayat/${id}`, { replaceState: true });
-    trip = await pb.collection("trips").getOne<Trip>(id).catch(() => null);
+    trip = await q<Trip>(sb.from("trips").select().eq("id", id).single()).catch(() => null);
     if (!trip) return void (missing = true);
     if (trip.status === "completed")
-      rated = !!(await pb
-        .collection("ratings")
-        .getFirstListItem(pb.filter("trip = {:id} && author = {:me}", { id, me: session.user.id }))
-        .catch(() => null));
+      rated = !!(await q(sb.from("ratings").select("id").eq("trip", id).eq("author", session.user.id).limit(1).maybeSingle()).catch(() => null));
   });
 
   async function report(e: SubmitEvent) {
     e.preventDefault();
     busy = true;
     try {
-      await pb.collection("reports").create({ user: session.user!.id, trip: trip!.id, kind, text: text.trim() });
+      await fj("reports", { trip: trip!.id, kind, text: text.trim() });
       reporting = false;
       toast(t("Laporan terkirim. Balasan tim Freejek muncul di halaman Bantuan."));
     } catch (err) {
@@ -115,7 +112,7 @@
     {#if trip.driver_name}
       <div class="row who">
         {#if asRider}
-          <Avatar name={trip.driver_name} src={trip.driver_photo ? fileUrl(trip.driver_photo) + "?thumb=160x160" : ""} size={48} />
+          <Avatar name={trip.driver_name} src={trip.driver_photo} size={48} />
           <span class="grow"><strong>{trip.driver_name}</strong><br /><span class="small muted">{trip.vehicle} · {trip.plate}</span></span>
         {:else}
           <Avatar name={trip.rider_name} size={48} />

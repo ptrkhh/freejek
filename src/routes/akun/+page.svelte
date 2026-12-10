@@ -5,8 +5,8 @@
   import Avatar from "#lib/Avatar.svelte";
   import Dialog from "#lib/Dialog.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { fileUrl, fj, pb } from "#lib/api.ts";
-  import { boot, enablePush, pushState, session, signOut } from "#lib/session.svelte.ts";
+  import { fj, q, sb } from "#lib/api.ts";
+  import { boot, enablePush, pushState, saveProfile, session, signOut } from "#lib/session.svelte.ts";
   import { lang, setLocale, t, type Locale } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { phone, showPhone } from "#lib/fmt.ts";
@@ -28,7 +28,7 @@
   let push = $state(pushState());
 
   let adding = $state<Kind | null>(null);
-  let q = $state("");
+  let term = $state("");
   let found = $state<Place[]>([]);
   let near: { lat: number; lon: number } | null = null;
 
@@ -43,10 +43,9 @@
     tel = showPhone(u.phone);
     sharePhone = u.share_phone;
     sos = showPhone(u.emergency_phone);
-    const own = pb.filter("user = {:me}", { me: u.id });
     [places, favorites] = await Promise.all([
-      pb.collection("places").getFullList({ filter: own, sort: "kind,created" }).catch(() => []),
-      pb.collection("favorites").getFullList({ filter: own, sort: "-created" }).catch(() => []),
+      q<Row[]>(sb.from("places").select().eq("user_id", u.id).order("kind").order("created")).catch(() => []),
+      q<Row[]>(sb.from("favorites").select().eq("user_id", u.id).order("created", { ascending: false })).catch(() => []),
     ]);
   });
 
@@ -60,7 +59,7 @@
     if (s && s === p) return void (error = t("Kontak darurat harus nomor orang lain."));
     saving = true;
     try {
-      await pb.collection("users").update(session.user!.id, { name: name.trim(), phone: p, share_phone: sharePhone, emergency_phone: s });
+      await saveProfile({ name: name.trim(), phone: p, share_phone: sharePhone, emergency_phone: s });
       toast(t("Tersimpan."));
     } catch (err) {
       error = message(err);
@@ -71,12 +70,12 @@
 
   async function language(l: Locale) {
     setLocale(l);
-    await pb.collection("users").update(session.user!.id, { locale: l }).catch(() => {});
+    await saveProfile({ locale: l }).catch(() => {});
   }
 
   async function startAdd(kind: Kind) {
     adding = kind;
-    q = "";
+    term = "";
     found = [];
     near ??= await position(5000);
   }
@@ -84,7 +83,7 @@
   let timer: ReturnType<typeof setTimeout>;
   function search() {
     clearTimeout(timer);
-    const text = q.trim();
+    const text = term.trim();
     if (text.length < 3) return void (found = []);
     timer = setTimeout(async () => {
       found = await fj<Place[]>(`places/search?q=${encodeURIComponent(text)}${near ? `&lat=${near.lat}&lon=${near.lon}` : ""}`).catch((e) => {
@@ -99,14 +98,19 @@
       const kind = adding!;
       // One home and one work: a new one replaces the old.
       const old = kind === "other" ? [] : places.filter((x) => x.kind === kind);
-      const rec = await pb.collection("places").create({
-        user: session.user!.id,
-        kind,
-        name: kind === "other" ? p.name.slice(0, 60) : "",
-        address: [p.name, p.address].filter(Boolean).join(", ").slice(0, 200),
-        location: { lat: p.lat, lon: p.lon },
-      });
-      await Promise.all(old.map((x) => pb.collection("places").delete(x.id)));
+      const rec = await q<Row>(
+        sb
+          .from("places")
+          .insert({
+            kind,
+            name: kind === "other" ? p.name.slice(0, 60) : "",
+            address: [p.name, p.address].filter(Boolean).join(", ").slice(0, 200),
+            location: { lat: p.lat, lon: p.lon },
+          })
+          .select()
+          .single(),
+      );
+      await Promise.all(old.map((x) => q(sb.from("places").delete().eq("id", x.id))));
       places = [...places.filter((x) => !old.includes(x)), rec];
       adding = null;
     } catch (e) {
@@ -115,12 +119,12 @@
   }
 
   async function removePlace(id: string) {
-    await pb.collection("places").delete(id).catch((e) => toast(message(e)));
+    await q(sb.from("places").delete().eq("id", id)).catch((e) => toast(message(e)));
     places = places.filter((x) => x.id !== id);
   }
 
   async function removeFavorite(id: string) {
-    await pb.collection("favorites").delete(id).catch((e) => toast(message(e)));
+    await q(sb.from("favorites").delete().eq("id", id)).catch((e) => toast(message(e)));
     favorites = favorites.filter((x) => x.id !== id);
   }
 
@@ -131,7 +135,7 @@
 
   async function destroy() {
     try {
-      await pb.collection("users").delete(session.user!.id);
+      await fj("account", undefined, "DELETE");
       await signOut();
       goto("/", { replaceState: true });
       toast(t("Akunmu sudah dihapus."));
@@ -202,7 +206,7 @@
         <ul class="list">
           {#each favorites as f (f.id)}
             <li class="row">
-              <Avatar name={f.driver_name} src={f.driver_photo ? fileUrl(f.driver_photo) + "?thumb=160x160" : ""} size={40} />
+              <Avatar name={f.driver_name} src={f.driver_photo} size={40} />
               <span class="grow"><strong>{f.driver_name}</strong><br /><span class="small muted">{f.vehicle} · {f.plate}</span></span>
               <button class="icon-btn flat" aria-label={t("Hapus {1}", f.driver_name)} onclick={() => removeFavorite(f.id)}><Icon name="trash" /></button>
             </li>
@@ -241,7 +245,7 @@
 <Dialog open={adding !== null} title={adding ? t("Tambah {1}", t(kinds[adding]).toLowerCase()) : ""}>
   <label class="field">
     <span class="sr-only">{t("Cari alamat")}</span>
-    <input bind:value={q} oninput={search} placeholder={t("Cari nama tempat atau jalan")} />
+    <input bind:value={term} oninput={search} placeholder={t("Cari nama tempat atau jalan")} />
   </label>
   <ul class="list results">
     {#each found as p (p.lat + "," + p.lon)}

@@ -11,8 +11,8 @@
   import QuoteSheet, { type Order } from "#lib/rider/QuoteSheet.svelte";
   import TripSheet from "#lib/rider/TripSheet.svelte";
   import DoneSheet from "#lib/rider/DoneSheet.svelte";
-  import { type ApiError, errorCode, fj, pb } from "#lib/api.ts";
-  import { boot, enablePush, session } from "#lib/session.svelte.ts";
+  import { type ApiError, errorCode, fj, q, sb, watch } from "#lib/api.ts";
+  import { boot, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { firstName, phone as toPhone, when } from "#lib/fmt.ts";
@@ -62,8 +62,7 @@
     }
     boot().then(load);
     locate(false);
-    pb.collection("zones")
-      .getFullList<Zone>({ fields: "id,kind,name,center,radius_m" })
+    q<Zone[]>(sb.from("zones").select("id,kind,name,center,radius_m"))
       .then((z) => (zones = z))
       .catch(() => {});
     const visible = () => document.visibilityState === "visible" && refresh();
@@ -78,25 +77,25 @@
     const user = session.user;
     if (!user) return;
     const [last, places, favs] = await Promise.all([
-      pb.collection("trips").getList<Trip>(1, 20, { filter: pb.filter("rider = {:me}", { me: user.id }), sort: "-created" }).catch(() => null),
-      pb.collection("places").getFullList({ sort: "kind,created" }).catch(() => []),
-      pb.collection("favorites").getFullList({ sort: "-created" }).catch(() => []),
+      q<Trip[]>(sb.from("trips").select().eq("rider", user.id).order("created", { ascending: false }).range(0, 19)).catch(() => null),
+      q<Row[]>(sb.from("places").select().order("kind").order("created")).catch(() => []),
+      q<Row[]>(sb.from("favorites").select().order("created", { ascending: false })).catch(() => []),
     ]);
     saved = places;
     favorites = favs;
     const seen = new Set<string>();
-    recent = (last?.items ?? [])
+    recent = (last ?? [])
       .filter((x) => x.status === "completed" && x.dropoff_address && !seen.has(x.dropoff_address) && seen.add(x.dropoff_address))
       .slice(0, 4)
       .map((x) => place(x.dropoff_address, x.dropoff));
-    const latest = last?.items[0];
+    const latest = last?.[0];
     if (latest && active(latest.status)) return follow(latest);
     // A trip that ended while the app was closed: show its receipt (or why it was cancelled) once.
     if (latest && localStorage.getItem("seen") !== latest.id) {
       const ago = Date.now() - when(latest.updated).getTime();
       if (latest.status === "completed" && ago < 3 * 3600e3) {
-        const mine = await pb.collection("ratings").getList(1, 1, { filter: pb.filter("trip = {:id}", { id: latest.id }) }).catch(() => null);
-        rated = !mine || mine.totalItems > 0;
+        const mine = await q(sb.from("ratings").select("id").eq("trip", latest.id).limit(1)).catch(() => null);
+        rated = !mine || mine.length > 0;
         trip = latest;
         mode = "done";
         return;
@@ -202,11 +201,11 @@
     problem = "";
     suggestion = null;
     try {
-      const q = await fj<Quote>("quote", { pickup: { lat: pickup.lat, lon: pickup.lon }, dropoff: { lat: dropoff.lat, lon: dropoff.lon } });
+      const next = await fj<Quote>("quote", { pickup: { lat: pickup.lat, lon: pickup.lon }, dropoff: { lat: dropoff.lat, lon: dropoff.lon } });
       if (mine !== quoteSeq) return;
-      quote = q;
-      if (!q.options.some((o) => o.service === order.service)) order.service = q.options[0].service;
-      if (order.pay_with && order.pay_with <= q.options.find((o) => o.service === order.service)!.fare) order.pay_with = 0;
+      quote = next;
+      if (!next.options.some((o) => o.service === order.service)) order.service = next.options[0].service;
+      if (order.pay_with && order.pay_with <= next.options.find((o) => o.service === order.service)!.fare) order.pay_with = 0;
     } catch (e) {
       if (mine !== quoteSeq) return;
       problem = message(e);
@@ -266,7 +265,7 @@
     const e164 = toPhone(phoneInput);
     if (!e164) return void (phoneError = t("Nomor belum benar. Contoh: 0812-3456-7890."));
     try {
-      await pb.collection("users").update(session.user!.id, { phone: e164, share_phone: sharePhone });
+      await saveProfile({ phone: e164, share_phone: sharePhone });
       askPhone = false;
       placeOrder();
     } catch (e) {
@@ -275,26 +274,19 @@
   }
 
   // Live trip: realtime updates, plus a reload after reconnecting or coming back to the app.
-  let stops: (() => Promise<void>)[] = [];
+  let stop: (() => void) | null = null;
   function unwatch() {
-    stops.forEach((s) => s().catch(() => {}));
-    stops = [];
+    stop?.();
+    stop = null;
   }
-  async function follow(next: Trip) {
+  function follow(next: Trip) {
     apply(next);
     if (!active(next.status)) return;
     unwatch();
-    try {
-      stops = [
-        await pb.collection("trips").subscribe<Trip>(next.id, (e) => apply(e.record)),
-        await pb.realtime.subscribe("PB_CONNECT", refresh),
-      ];
-    } catch {
-      // Offline: the visibility and reconnect reloads catch up.
-    }
+    stop = watch<Trip>("trips", `id=eq.${next.id}`, apply, refresh);
   }
   async function refresh() {
-    if (trip && active(trip.status)) apply(await pb.collection("trips").getOne<Trip>(trip.id).catch(() => trip!));
+    if (trip && active(trip.status)) apply(await q<Trip>(sb.from("trips").select().eq("id", trip.id).single()).catch(() => trip!));
   }
   function apply(next: Trip) {
     const before = trip?.id === next.id ? trip.status : null;

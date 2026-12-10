@@ -3,7 +3,7 @@
   import type { Row } from "#lib/types.ts";
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { openExternal, pb } from "#lib/api.ts";
+  import { fj, openExternal, q, sb } from "#lib/api.ts";
   import { boot, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
@@ -30,17 +30,14 @@
   onMount(async () => {
     await boot();
     if (session.user)
-      reports = await pb
-        .collection("reports")
-        .getFullList({ filter: pb.filter("user = {:me}", { me: session.user.id }), sort: "-created" })
-        .catch(() => []);
+      reports = await q<Row[]>(sb.from("reports").select().eq("user_id", session.user.id).order("created", { ascending: false })).catch(() => []);
   });
 
   async function send(e: SubmitEvent) {
     e.preventDefault();
     busy = true;
     try {
-      const r = await pb.collection("reports").create({ user: session.user!.id, kind, text: text.trim() });
+      const r = await fj<Row>("reports", { kind, text: text.trim() });
       reports = [r, ...reports];
       kind = text = "";
       toast(t("Laporan terkirim. Balasan tim Freejek muncul di halaman ini."));

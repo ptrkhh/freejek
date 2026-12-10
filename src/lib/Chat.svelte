@@ -2,11 +2,12 @@
   import { onMount, tick } from "svelte";
   import Icon from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
-  import { pb } from "./api";
+  import { fj, q, sb, watch } from "./api";
   import { message } from "./errors";
   import { t } from "./i18n.svelte";
   import { time } from "./fmt";
   import { toast } from "./toast.svelte";
+  import { session } from "./session.svelte";
   import type { Row, Trip } from "./types";
 
   // Trip chat. Mounted for the whole trip so unread messages can be counted while it is closed.
@@ -17,7 +18,7 @@
     unread = $bindable(0),
   }: { trip: Trip; mode: "rider" | "driver"; open?: boolean; unread?: number } = $props();
 
-  const me = pb.authStore.record?.id ?? "";
+  const me = session.user?.id ?? "";
   const other = $derived(mode === "rider" ? trip.driver_name : trip.rider_name);
   const canSend = $derived(trip.status === "accepted" || trip.status === "arrived" || trip.status === "ongoing");
   // Quick replies for one hand on the handlebar or a phone in the street.
@@ -45,34 +46,28 @@
   }
 
   onMount(() => {
-    const filter = pb.filter("trip = {:trip}", { trip: trip.id });
     const load = () =>
-      pb
-        .collection("messages")
-        .getFullList({ filter, sort: "created" })
+      q<Row[]>(sb.from("messages").select().eq("trip", trip.id).order("created"))
         .then((l) => {
           msgs = [...l, ...msgs.filter((m) => !l.some((x) => x.id === m.id))];
           scroll();
         })
         .catch(() => {});
-    const stops: Promise<() => Promise<void>>[] = [
-      pb.collection("messages").subscribe(
-        "*",
-        (e) => {
-          if (e.action !== "create" || !add(e.record)) return;
-          if (e.record.sender !== me) {
-            if (!open) unread++;
-            navigator.vibrate?.(80);
-          }
-          scroll();
-        },
-        { filter },
-      ),
-      // Messages sent while the connection was down arrive with the reload after reconnecting.
-      pb.realtime.subscribe("PB_CONNECT", load),
-    ];
-    load(); // PB_CONNECT only fires when this subscribe opens the connection, not when it is already open.
-    return () => stops.forEach((s) => s.then((stop) => stop()).catch(() => {}));
+    load(); // now, not only once the live connection is up: it may take a while, or not come at all
+    // Messages sent while the connection was down arrive with the reload after reconnecting.
+    return watch<Row>(
+      "messages",
+      `trip=eq.${trip.id}`,
+      (m, event) => {
+        if (event !== "INSERT" || !add(m)) return;
+        if (m.sender !== me) {
+          if (!open) unread++;
+          navigator.vibrate?.(80);
+        }
+        scroll();
+      },
+      load,
+    );
   });
 
   $effect(() => {
@@ -88,7 +83,7 @@
     if (!s || sending) return;
     sending = true;
     try {
-      add(await pb.collection("messages").create({ trip: trip.id, sender: me, text: s.slice(0, 500) }));
+      add(await fj<Row>(`trips/${trip.id}/message`, { text: s.slice(0, 500) }));
       text = "";
       scroll();
     } catch (e) {

@@ -3,7 +3,7 @@
   import { goto } from "$app/navigation";
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { pb } from "#lib/api.ts";
+  import { q, sb } from "#lib/api.ts";
   import { boot, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { dateTime, firstName, rupiah } from "#lib/fmt.ts";
@@ -19,19 +19,19 @@
 
   async function load() {
     busy = true;
-    const res = await pb
-      .collection("trips")
-      .getList<Row>(pageNo + 1, PER, {
-        filter: pb.filter("(rider = {:me} || driver = {:me}) && (status = 'completed' || status = 'cancelled' || status = 'expired')", { me }),
-        sort: "-created",
-        fields: "id,rider,service,status,created,dropoff_address,fare,driver_name",
-        skipTotal: true,
-      })
-      .catch(() => null);
+    const res = await q<Row[]>(
+      sb
+        .from("trips")
+        .select("id,rider,service,status,created,dropoff_address,fare,driver_name")
+        .or(`rider.eq.${me},driver.eq.${me}`)
+        .in("status", ["completed", "cancelled", "expired"])
+        .order("created", { ascending: false })
+        .range(pageNo * PER, (pageNo + 1) * PER - 1),
+    ).catch(() => null);
     busy = false;
     if (res) pageNo++;
-    rows = [...(rows ?? []), ...(res?.items ?? [])];
-    more = res?.items.length === PER;
+    rows = [...(rows ?? []), ...(res ?? [])];
+    more = res?.length === PER;
   }
 
   onMount(async () => {

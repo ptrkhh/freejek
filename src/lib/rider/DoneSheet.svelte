@@ -4,7 +4,7 @@
   import Dialog from "../Dialog.svelte";
   import Rating from "../Rating.svelte";
   import Install from "../Install.svelte";
-  import { fileUrl, pb } from "../api";
+  import { q, sb } from "../api";
   import { session } from "../session.svelte";
   import { t } from "../i18n.svelte";
   import { dateTime, firstName, km, rupiah } from "../fmt";
@@ -23,10 +23,9 @@
     const start = new Date();
     start.setDate(1);
     start.setHours(0, 0, 0, 0);
-    const month = await pb
-      .collection("trips")
-      .getFullList({ filter: pb.filter("rider = {:me} && status = 'completed' && completed_at >= {:start}", { me: session.user.id, start }), fields: "fare" })
-      .catch(() => []);
+    const month = await q<{ fare: number }[]>(
+      sb.from("trips").select("fare").eq("rider", session.user.id).eq("status", "completed").gte("completed_at", start.toISOString()),
+    ).catch(() => []);
     if (mayAsk(month.length)) {
       ask = { trips: month.length, total: month.reduce((s, x) => s + x.fare, 0) };
       asked();
@@ -39,7 +38,7 @@
     <div class="head">
       <span class="tick" aria-hidden="true"><Icon name="check" size={30} /></span>
       <h2>{t("Sampai di tujuan")}</h2>
-      <p class="small muted">{dateTime(trip.completed_at)} · {km(trip.distance_m)}</p>
+      <p class="small muted">{dateTime(trip.completed_at ?? trip.updated)} · {km(trip.distance_m)}</p>
     </div>
 
     <div class="card receipt">
@@ -109,7 +108,7 @@
 </Dialog>
 {#if trip.driver_qris}
   <Dialog bind:open={qris} title={t("QRIS {1}", name)}>
-    <img class="qris" src={fileUrl(trip.driver_qris)} alt={t("Kode QRIS milik {1}", trip.driver_name)} />
+    <img class="qris" src={trip.driver_qris} alt={t("Kode QRIS milik {1}", trip.driver_name)} />
     <p>{t("Scan dengan aplikasi bank atau dompet digitalmu, lalu masukkan {1}.", rupiah(trip.fare))}</p>
   </Dialog>
 {/if}

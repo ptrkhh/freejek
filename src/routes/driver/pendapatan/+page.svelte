@@ -3,13 +3,14 @@
   import { goto } from "$app/navigation";
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { pb } from "#lib/api.ts";
+  import { q, sb } from "#lib/api.ts";
   import { boot, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { dateTime, km, rupiah, when } from "#lib/fmt.ts";
   import type { Trip } from "#lib/types.ts";
 
-  type Row = Pick<Trip, "id" | "service" | "fare" | "payment" | "completed_at" | "dropoff_address" | "distance_m">;
+  // completed_at is set: the query below only returns trips completed since a date.
+  type Row = Pick<Trip, "id" | "service" | "fare" | "payment" | "dropoff_address" | "distance_m"> & { completed_at: string };
   let trips = $state<Row[] | null>(null);
 
   const day = new Date();
@@ -20,14 +21,15 @@
   onMount(async () => {
     await boot();
     if (!session.user) return goto("/masuk?next=/driver/pendapatan", { replaceState: true });
-    trips = await pb
-      .collection("trips")
-      .getFullList<Row>({
-        filter: pb.filter("driver = {:me} && status = 'completed' && completed_at >= {:from}", { me: session.user.id, from: week < month ? week : month }),
-        sort: "-completed_at",
-        fields: "id,service,fare,payment,completed_at,dropoff_address,distance_m",
-      })
-      .catch(() => []);
+    trips = await q<Row[]>(
+      sb
+        .from("trips")
+        .select("id,service,fare,payment,completed_at,dropoff_address,distance_m")
+        .eq("driver", session.user.id)
+        .eq("status", "completed")
+        .gte("completed_at", (week < month ? week : month).toISOString())
+        .order("completed_at", { ascending: false }),
+    ).catch(() => []);
   });
 
   const sum = (from: Date) => {

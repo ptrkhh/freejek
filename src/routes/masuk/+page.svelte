@@ -3,8 +3,8 @@
   import { page } from "$app/state";
   import AppBar from "#lib/AppBar.svelte";
   import Dialog from "#lib/Dialog.svelte";
-  import { pb } from "#lib/api.ts";
-  import { session } from "#lib/session.svelte.ts";
+  import { sb } from "#lib/api.ts";
+  import { loadProfile, session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
   import { phone } from "#lib/fmt.ts";
@@ -31,12 +31,16 @@
     if (tab === "up" && !e164) return void (error = t("Nomor WhatsApp belum benar. Contoh: 0812-3456-7890."));
     busy = true;
     try {
-      if (tab === "up")
-        await pb.collection("users").create({ name: name.trim(), email: email.trim(), password, passwordConfirm: password, phone: e164, share_phone: sharePhone, locale: lang.locale });
-      await pb.collection("users").authWithPassword(email.trim(), password);
+      // The database copies name, phone, share_phone and locale into the users row.
+      const { data, error: failed } =
+        tab === "up"
+          ? await sb.auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim(), phone: e164, share_phone: sharePhone, locale: lang.locale } } })
+          : await sb.auth.signInWithPassword({ email: email.trim(), password });
+      if (failed) throw failed;
+      await loadProfile(data.user);
       goto(next, { replaceState: true });
     } catch (err) {
-      error = (err as { status?: number }).status === 400 && tab === "in" ? t("Email atau kata sandi salah.") : message(err);
+      error = message(err);
     } finally {
       busy = false;
     }
@@ -44,7 +48,9 @@
 
   async function reset() {
     try {
-      await pb.collection("users").requestPasswordReset(email.trim());
+      // shortcut: the emailed link signs the person in, but no page sets a new password yet; add one before config.mail is turned on.
+      const { error: failed } = await sb.auth.resetPasswordForEmail(email.trim());
+      if (failed) throw failed;
       forgot = false;
       toast(t("Kalau email itu terdaftar, tautan untuk membuat kata sandi baru sudah dikirim."));
     } catch (err) {
