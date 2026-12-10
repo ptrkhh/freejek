@@ -1,5 +1,7 @@
-import type { RecordModel } from "pocketbase";
 import type { Point } from "./Map.svelte";
+
+/** A row as Supabase returns it. Times are ISO strings; a time or id never set is null, text never set is "". */
+export type Row = { id: string; created: string; updated: string; [field: string]: any };
 
 export type Place = { name: string; address: string; lat: number; lon: number };
 
@@ -32,9 +34,9 @@ export type Quote = {
 
 export type TripStatus = "requested" | "accepted" | "arrived" | "ongoing" | "completed" | "cancelled" | "expired";
 
-export interface Trip extends RecordModel {
+export interface Trip extends Row {
   rider: string;
-  driver: string;
+  driver: string | null;
   service: Service;
   status: TripStatus;
   pickup: Point;
@@ -52,14 +54,14 @@ export interface Trip extends RecordModel {
   pay_with: number;
   offered: number;
   share_token: string;
-  driver_location: Point;
-  driver_location_at: string;
+  driver_location: Point | null;
+  driver_location_at: string | null;
   zone: string;
-  accepted_at: string;
-  arrived_at: string;
-  started_at: string;
-  completed_at: string;
-  cancelled_at: string;
+  accepted_at: string | null;
+  arrived_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
   cancelled_by: "" | "rider" | "driver" | "system";
   cancel_reason: string;
   /** Set when the driver never finished the ride: the rider ended it, or the server did, long past its time. */
@@ -79,7 +81,7 @@ export interface Trip extends RecordModel {
   driver_qris: string;
 }
 
-export interface Offer extends RecordModel {
+export interface Offer extends Row {
   trip: string;
   status: "pending" | "accepted" | "declined" | "expired" | "withdrawn";
   expires_at: string;
@@ -103,7 +105,7 @@ export interface Offer extends RecordModel {
 
 export const live = (s: TripStatus) => s === "accepted" || s === "arrived" || s === "ongoing";
 export const active = (s: TripStatus) => s === "requested" || live(s);
-export const activeFilter = "(status = 'requested' || status = 'accepted' || status = 'arrived' || status = 'ongoing')";
+export const activeStatuses: TripStatus[] = ["requested", "accepted", "arrived", "ongoing"];
 
-/** A GeoPoint field that was never set comes back as 0,0. */
+/** A point that was never set: null, or 0,0 from older code. */
 export const located = (p: Point | null | undefined): Point | null => (p && (p.lat || p.lon) ? p : null);

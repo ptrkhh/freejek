@@ -1,6 +1,7 @@
-import type { RecordModel } from "pocketbase";
-import { fj, pb } from "./pb";
+import type { User } from "@supabase/supabase-js";
+import { fj, q, sb } from "./api";
 import { setLocale } from "./i18n.svelte";
+import type { Row } from "./types";
 
 export type Config = {
   search: boolean;
@@ -16,26 +17,58 @@ export type Config = {
   mail: boolean;
 };
 
-export const session = $state({ user: pb.authStore.record as RecordModel | null, config: null as Config | null });
-pb.authStore.onChange((_token, record) => (session.user = record));
+// The profile as last seen, so the app opens signed in even offline.
+const cached = () => JSON.parse(localStorage.getItem("fj.user") ?? "null") as Row | null;
+
+/** user: the signed-in person's users row, plus their email. */
+export const session = $state({ user: cached(), config: null as Config | null });
+
+function show(user: Row | null) {
+  session.user = user;
+  if (user) localStorage.setItem("fj.user", JSON.stringify(user));
+  else localStorage.removeItem("fj.user");
+}
+
+/** Reads the person's profile again, e.g. after signing in. Keeps what it had when offline. */
+export async function loadProfile(user?: User | null) {
+  if (user === undefined) {
+    const { data, error } = await sb.auth.getSession();
+    if (error) return; // offline with an expired token; a revoked one signs out through onAuthStateChange
+    user = data.session?.user ?? null;
+  }
+  if (!user) return show(null);
+  const row = await q(sb.from("users").select().eq("id", user.id).maybeSingle()).catch(() => undefined);
+  if (row !== undefined) show(row && { ...row, email: user.email ?? "" });
+}
+
+// Sign-ins, sign-outs and token refreshes, also from other tabs. Deferred: supabase-js holds a lock while this runs,
+// and a query from inside it would wait on that lock.
+sb.auth.onAuthStateChange((event, s) => {
+  if (event !== "INITIAL_SESSION") setTimeout(() => (s ? loadProfile(s.user) : show(null)));
+});
 
 let booted: Promise<void> | undefined;
-/** Loads the server config and refreshes the sign-in once per app start, so active people stay signed in. */
+/** Loads the sign-in and the server config once per app start. */
 export function boot() {
   booted ??= (async () => {
-    if (pb.authStore.isValid) {
-      await pb.collection("users").authRefresh().catch((e) => e?.status === 401 && pb.authStore.clear());
-      const l = session.user?.locale;
-      if (l === "id" || l === "en") setLocale(l);
-    }
+    await loadProfile();
+    const l = session.user?.locale;
+    if (l === "id" || l === "en") setLocale(l);
     session.config = await fj<Config>("config").catch(() => null);
   })();
   return booted;
 }
 
+/** Saves fields of the person's own profile, which row security and column rights limit to name, phones and locale. */
+export async function saveProfile(fields: Record<string, unknown>) {
+  await q(sb.from("users").update(fields).eq("id", session.user!.id));
+  show({ ...session.user!, ...fields });
+}
+
 export async function signOut() {
   await unsubscribePush().catch(() => {});
-  pb.authStore.clear();
+  await sb.auth.signOut({ scope: "local" }); // this device only, as before
+  show(null);
 }
 
 async function unsubscribePush() {

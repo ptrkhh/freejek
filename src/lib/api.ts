@@ -1,0 +1,78 @@
+import { createClient, isAuthError, type PostgrestSingleResponse } from "@supabase/supabase-js";
+
+// The Tauri app runs from tauri://localhost, so it talks to the public server; the web app to its own origin.
+export const inTauri = "__TAURI_INTERNALS__" in window;
+export const origin = inTauri ? "https://freejek.org" : location.origin;
+
+/** Supabase: sign-in, reading one's own rows (row security decides which) and live updates. The key is public by design. */
+export const sb = createClient("https://esnqhohwnphcyibqwotr.supabase.co", "sb_publishable_SXgghV-on8VPsC80gspQ8w_pyfnKFri");
+
+/** A failed call: the server's code ("bad_state", "outside_area", …) or "offline", "rate_limited", "server", …; see errors.ts. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly data: Record<string, any> = {},
+  ) {
+    super(code);
+  }
+}
+
+/** Calls one of Freejek's own routes (server/fj), signed in if the person is. Errors come back as ApiError. */
+export async function fj<T = any>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> {
+  const token = (await sb.auth.getSession()).data.session?.access_token;
+  const headers: Record<string, string> = token ? { Authorization: "Bearer " + token } : {};
+  const form = body instanceof FormData;
+  if (body !== undefined && !form) headers["Content-Type"] = "application/json";
+  let res: Response;
+  try {
+    res = await fetch(origin + "/api/fj/" + path, { method, headers, body: form ? body : body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, "offline");
+  }
+  const json = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, json?.code || (res.status === 429 ? "rate_limited" : "server"), json?.data);
+  return json as T;
+}
+
+/** The data of a Supabase query, or an ApiError like fj's: "offline", "invalid" (with data.field), "not_allowed", … */
+export async function q<T>(query: PromiseLike<PostgrestSingleResponse<T>>): Promise<T> {
+  const { data, error, status } = await query;
+  if (!error) return data;
+  if (status === 0) throw new ApiError(0, "offline");
+  if (status === 429) throw new ApiError(429, "rate_limited");
+  const field = /constraint "[a-z]+_([a-z_]+?)_check"|column "([a-z_]+)"/.exec(error.message ?? "");
+  const code: Record<string, string> = { "23514": "invalid", "23502": "invalid", "22001": "invalid", "22P02": "bad_request", "42501": "not_allowed", PGRST116: "not_found" };
+  throw new ApiError(status, code[error.code] ?? "server", field ? { field: field[1] ?? field[2] } : {});
+}
+
+/** Calls on with each row of table matching filter (PostgREST style: "id=eq.…") that is added or changed, as far as row
+ * security lets this person see it, and ready whenever the live connection (re)starts, so a screen can reload what it
+ * missed meanwhile. Returns the stop. */
+export function watch<T>(table: string, filter: string, on: (row: T, event: "INSERT" | "UPDATE" | "DELETE") => void, ready?: () => void) {
+  const ch = sb
+    .channel(`${table}:${filter}:${crypto.randomUUID()}`)
+    .on("postgres_changes", { event: "*", schema: "public", table, filter }, (p) => on((p.eventType === "DELETE" ? p.old : p.new) as T, p.eventType))
+    .subscribe((status) => status === "SUBSCRIBED" && ready?.());
+  return () => void sb.removeChannel(ch);
+}
+
+/** The error's code, for errors.ts. */
+export function errorCode(e: unknown): string {
+  if (e instanceof ApiError) return e.code;
+  if (isAuthError(e)) {
+    if (e.status === 429 || e.code === "over_request_rate_limit") return "rate_limited";
+    return e.status ? (e.code ?? "server") : "offline"; // no status: the request never got an answer
+  }
+  return "server";
+}
+
+/** Opens a link outside the app: tel:, WhatsApp, maps. Tauri's webview would otherwise navigate away. */
+export async function openExternal(url: string) {
+  if (inTauri) {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    return openUrl(url);
+  }
+  if (/^(tel|sms|mailto):/.test(url)) location.href = url;
+  else window.open(url, "_blank", "noopener");
+}

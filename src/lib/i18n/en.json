@@ -646,5 +646,9 @@
   "{1} sudah sampai di titik jemput": "{1} arrived at the pickup point",
   "{1} terima": "{1} receives",
   "{1} tidak bertemu kamu": "{1} didn't find you",
-  "{1} tidak melihat penilaianmu satu per satu, hanya persentase totalnya.": "{1} doesn't see your ratings one by one, only the overall percentage."
+  "{1} tidak melihat penilaianmu satu per satu, hanya persentase totalnya.": "{1} doesn't see your ratings one by one, only the overall percentage.",
+  "Email sudah terdaftar. Silakan masuk.": "That email is already registered. Please sign in.",
+  "Kata sandi minimal 8 karakter.": "The password needs at least 8 characters.",
+  "Email tidak valid.": "That email address isn't valid.",
+  "Email atau kata sandi belum benar.": "Check the email and password."
 }

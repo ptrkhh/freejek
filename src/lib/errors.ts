@@ -1,5 +1,4 @@
-import { ClientResponseError } from "pocketbase";
-import { errorCode } from "./pb";
+import { ApiError, errorCode } from "./api";
 import { t } from "./i18n.svelte";
 
 const messages: Record<string, string> = {
@@ -7,6 +6,7 @@ const messages: Record<string, string> = {
   rate_limited: "Terlalu sering. Tunggu sebentar, lalu coba lagi.",
   server: "Ada gangguan di server kami. Coba lagi sebentar lagi.",
   signed_out: "Silakan masuk dulu.",
+  unauthorized: "Silakan masuk dulu.",
   outside_area: "Freejek baru melayani perjalanan di Indonesia.",
   too_close: "Tujuan terlalu dekat, kurang dari 300 m.",
   too_far: "Tujuan terlalu jauh. Maksimal 50 km.",
@@ -35,20 +35,15 @@ const messages: Record<string, string> = {
   bad_subscription: "Notifikasi tidak bisa diaktifkan di browser ini.",
   bad_request: "Data belum lengkap.",
   invalid: "Data belum lengkap atau salah.",
+  // Supabase sign-in and sign-up.
+  invalid_credentials: "Email atau kata sandi salah.",
+  user_already_exists: "Email sudah terdaftar. Silakan masuk.",
+  email_exists: "Email sudah terdaftar. Silakan masuk.",
+  weak_password: "Kata sandi minimal 8 karakter.",
+  email_address_invalid: "Email tidak valid.",
+  validation_failed: "Email atau kata sandi belum benar.",
 };
 
-// PocketBase's own field errors (sign-up, profile, driver forms).
-const fieldMessages: Record<string, string> = {
-  validation_not_unique: "{1} sudah terdaftar.",
-  validation_invalid_email: "Email tidak valid.",
-  validation_length_out_of_range: "{1} terlalu pendek atau terlalu panjang.",
-  validation_min_text_constraint: "{1} terlalu pendek.",
-  validation_invalid_format: "Format {1} salah.",
-  validation_required: "{1} wajib diisi.",
-  validation_values_mismatch: "Kata sandi tidak sama.",
-  validation_file_size_limit: "File {1} terlalu besar.",
-  validation_invalid_mime_type: "Jenis file {1} tidak didukung.",
-};
 const fieldNames: Record<string, string> = {
   email: "Email", password: "Kata sandi", passwordConfirm: "Kata sandi", phone: "Nomor WhatsApp", emergency_phone: "Nomor darurat",
   name: "Nama", plate: "Nomor polisi", vehicle_brand: "Merek", vehicle_model: "Model", vehicle_color: "Warna",
@@ -57,14 +52,7 @@ const fieldNames: Record<string, string> = {
 
 /** A sentence for the person, in their language. */
 export function message(e: unknown): string {
-  if (e instanceof ClientResponseError && !e.response?.code) {
-    if (e.status === 400 && e.response?.message === "Failed to authenticate.") return t("Email atau kata sandi salah.");
-    const fields = Object.entries((e.response?.data ?? {}) as Record<string, { code: string }>);
-    if (fields.length) {
-      const [name, err] = fields[0];
-      const m = fieldMessages[err.code];
-      return m ? t(m, t(fieldNames[name] ?? name)) : t("{1} belum benar.", t(fieldNames[name] ?? name));
-    }
-  }
+  const field = e instanceof ApiError ? e.data?.field : undefined;
+  if (field) return t("{1} belum benar.", t(fieldNames[field] ?? field));
   return t(messages[errorCode(e)] ?? messages.server);
 }
