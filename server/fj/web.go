@@ -4,21 +4,25 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"io/fs"
+	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"regexp"
 	"strings"
-
-	"github.com/pocketbase/pocketbase/apis"
-	"github.com/pocketbase/pocketbase/core"
-	"github.com/pocketbase/pocketbase/tools/router"
 )
 
 var inlineScript = regexp.MustCompile(`(?s)<script>(.*?)</script>`)
 
 // csp allows the app's own files, the map tiles, the inline boot script SvelteKit writes into index.html,
-// and images from the hosts given (the donation QRIS may live elsewhere).
-func csp(index []byte, images ...string) string {
+// Supabase (sign-in, data, live updates and drivers' photos), and images from the hosts given (the donation
+// QRIS may live elsewhere).
+func csp(index []byte, supabase string, images ...string) string {
+	connect := "'self' https://tiles.openfreemap.org"
+	if p, err := url.Parse(supabase); err == nil && p.Scheme == "https" && p.Host != "" {
+		connect += " https://" + p.Host + " wss://" + p.Host
+		images = append(images, supabase)
+	}
 	img := "'self' data: blob: https://tiles.openfreemap.org"
 	for _, u := range images {
 		if p, err := url.Parse(u); err == nil && p.Scheme == "https" && p.Host != "" {
@@ -33,7 +37,7 @@ func csp(index []byte, images ...string) string {
 	return strings.Join([]string{
 		"default-src 'self'",
 		"script-src " + scripts,
-		"connect-src 'self' https://tiles.openfreemap.org",
+		"connect-src " + connect,
 		"img-src " + img,
 		"style-src 'self' 'unsafe-inline'",
 		"worker-src 'self' blob:",
@@ -47,35 +51,43 @@ func csp(index []byte, images ...string) string {
 
 // serveWeb serves the built web app. Hashed files are cached for a year; everything else is rechecked on every
 // load, so a deploy reaches phones at once; unknown paths get index.html, since the app routes in the browser.
-func (f *fj) serveWeb(r *router.Router[*core.RequestEvent]) error {
+func (f *fj) serveWeb(mux *http.ServeMux) error {
 	site := os.DirFS(f.cfg.PublicDir)
 	index, err := fs.ReadFile(site, "index.html")
 	if err != nil {
 		return err
 	}
-	policy := csp(index, f.cfg.DonationQRIS)
+	policy := csp(index, f.cfg.SupabaseURL, f.cfg.DonationQRIS)
 	immutable, err := fs.Sub(site, "_app/immutable")
 	if err != nil {
 		return err
 	}
-	hashed := apis.Static(immutable, false)
-	r.GET("/_app/immutable/{path...}", func(e *core.RequestEvent) error {
+	hashed := http.StripPrefix("/_app/immutable/", http.FileServerFS(immutable))
+	mux.HandleFunc("GET /_app/immutable/{path...}", func(w http.ResponseWriter, r *http.Request) {
 		cache := "no-cache" // a file this build lacks, e.g. asked for by a newer index.html mid-deploy: don't let Cloudflare keep the 404
-		if _, err := fs.Stat(immutable, e.Request.PathValue("path")); err == nil {
+		if _, err := fs.Stat(immutable, r.PathValue("path")); err == nil {
 			cache = "public, max-age=31536000, immutable"
 		}
-		e.Response.Header().Set("Cache-Control", cache)
-		return hashed(e)
+		w.Header().Set("Cache-Control", cache)
+		hashed.ServeHTTP(w, r)
 	})
-	page := apis.Static(site, true)
-	r.GET("/{path...}", func(e *core.RequestEvent) error {
-		h := e.Response.Header()
+	files := http.FileServerFS(site)
+	mux.HandleFunc("GET /{path...}", func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
 		h.Set("Content-Security-Policy", policy)
 		h.Set("Cache-Control", "no-cache")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("Permissions-Policy", "geolocation=(self), camera=(), microphone=(), payment=()")
-		return page(e)
+		if name := strings.TrimPrefix(path.Clean("/"+r.PathValue("path")), "/"); name != "" {
+			if st, err := fs.Stat(site, name); err != nil || st.IsDir() { // no folder listings
+				if _, err := fs.Stat(site, path.Join(name, "index.html")); err != nil {
+					http.ServeFileFS(w, r, site, "index.html")
+					return
+				}
+			}
+		}
+		files.ServeHTTP(w, r)
 	})
 	return nil
 }

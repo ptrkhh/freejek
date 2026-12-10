@@ -4,7 +4,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/pocketbase/pocketbase/tools/types"
+	"github.com/ptrkhh/freejek/server/store"
 )
 
 // tariff is a fare rule from the legal bounds: a minimum charge that covers the first MinKm, then a price per km.
@@ -39,7 +39,7 @@ var tariffs = map[string]map[string]tariff{
 
 // zoneOf picks the tariff zone of a pickup.
 // shortcut: bounding boxes, not real borders; good enough while the pilot stays in one city.
-func zoneOf(p types.GeoPoint) string {
+func zoneOf(p store.GeoPoint) string {
 	switch {
 	case p.Lat >= -6.80 && p.Lat <= -5.90 && p.Lon >= 106.40 && p.Lon <= 107.30:
 		return "II"
@@ -71,12 +71,12 @@ func surge(waiting, free int) float64 {
 	return min(1, max(0, float64(waiting-free)/float64(free+2)))
 }
 
-func inIndonesia(p types.GeoPoint) bool {
+func inIndonesia(p store.GeoPoint) bool {
 	return p.Lat >= -11.5 && p.Lat <= 6.5 && p.Lon >= 94.5 && p.Lon <= 141.5
 }
 
 // haversine is the straight-line distance in meters.
-func haversine(a, b types.GeoPoint) float64 {
+func haversine(a, b store.GeoPoint) float64 {
 	const r = 6371000
 	rad := math.Pi / 180
 	dLat, dLon := (b.Lat-a.Lat)*rad, (b.Lon-a.Lon)*rad

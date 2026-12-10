@@ -23,19 +23,19 @@ var pushHosts = []string{"fcm.googleapis.com", "push.services.mozilla.com", "pus
 
 // loadVAPID reads the server's Web Push key pair, making one on first start. Losing it unsubscribes every browser.
 func (f *fj) loadVAPID() error {
-	path := filepath.Join(f.app.DataDir(), "vapid.json")
-	b, err := os.ReadFile(path)
-	if err == nil {
-		return json.Unmarshal(b, &f.vapid)
-	}
-	if !errors.Is(err, fs.ErrNotExist) {
+	const read = "select value from kv where key = 'vapid'"
+	err := f.app.QueryRow(read).Scan(&f.vapid)
+	if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
 	if f.vapid.Private, f.vapid.Public, err = webpush.GenerateVAPIDKeys(); err != nil {
 		return err
 	}
-	b, _ = json.Marshal(f.vapid)
-	return os.WriteFile(path, b, 0o600)
+	// Two servers starting at once each make a pair: the first one stored wins, and both use it.
+	if _, err := f.app.Exec("insert into kv (key, value) values ('vapid', $1) on conflict (key) do nothing", f.vapid); err != nil {
+		return err
+	}
+	return f.app.QueryRow(read).Scan(&f.vapid)
 }
 
 func pushable(endpoint string) bool {

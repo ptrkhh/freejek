@@ -1,29 +1,64 @@
-// Freejek's server: PocketBase plus the ride-hailing API in ./fj, built as one binary.
+// Freejek's server: the ride-hailing API in ./fj and the web app, over Supabase's Postgres.
 package main
 
 import (
-	"log"
+	"context"
+	"errors"
+	"flag"
+	"log/slog"
+	"net/http"
 	"os"
-
-	"github.com/pocketbase/pocketbase"
-	"github.com/pocketbase/pocketbase/plugins/migratecmd"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/ptrkhh/freejek/server/fj"
-	_ "github.com/ptrkhh/freejek/server/migrations"
+	"github.com/ptrkhh/freejek/server/migrations"
+	"github.com/ptrkhh/freejek/server/store"
 )
 
 func main() {
-	app := pocketbase.New()
-	var publicDir string
-	app.RootCmd.PersistentFlags().StringVar(&publicDir, "publicDir", "", "the built web app to serve at /")
-	_ = app.RootCmd.ParseFlags(os.Args[1:])
-	migratecmd.MustRegister(app, app.RootCmd, migratecmd.Config{TemplateLang: migratecmd.TemplateLangGo})
+	publicDir := flag.String("publicDir", "", "the built web app to serve at /")
+	addr := flag.String("http", "0.0.0.0:8090", "address to listen on")
+	flag.Parse()
+	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	if err := run(log, *addr, *publicDir); err != nil {
+		log.Error("stopped", "error", err)
+		os.Exit(1)
+	}
+}
 
+func run(log *slog.Logger, addr, publicDir string) error {
 	cfg := fj.ConfigFromEnv()
 	cfg.PublicDir = publicDir
-	fj.Register(app, cfg)
-
-	if err := app.Start(); err != nil {
-		log.Fatal(err)
+	db, err := store.Open(cfg.DatabaseURL, log)
+	if err != nil {
+		return err
 	}
+	defer db.Close()
+	if err := db.Migrate(migrations.Files); err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	h, err := fj.Start(ctx, db, cfg)
+	if err != nil {
+		return err
+	}
+	srv := &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 2 * time.Minute,
+		WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute}
+	done := make(chan struct{})
+	go func() { // let requests running finish before the database closes
+		defer close(done)
+		<-ctx.Done()
+		shut, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shut)
+	}()
+	log.Info("serving", "addr", addr)
+	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	<-done
+	return nil
 }

@@ -1,86 +1,195 @@
 package fj
 
 import (
+	"bytes"
+	"crypto/rand"
+	"database/sql"
+	"errors"
+	"io"
+	"mime/multipart"
 	"net/http"
+	"strings"
 
-	"github.com/pocketbase/dbx"
-	"github.com/pocketbase/pocketbase/core"
-	"github.com/pocketbase/pocketbase/tools/types"
+	"github.com/ptrkhh/freejek/server/store"
 )
-
-// serverWritten are the driver fields the server keeps up to date; staffOnly adds what only staff may set.
-var serverWritten = []string{"online", "location", "location_at", "rating_up", "rating_count", "trip_count", "woken_at"}
-var staffOnly = append([]string{"user", "status", "note", "vouched_by", "code"}, serverWritten...)
 
 // verified are what staff checked before approving; changing one sends the driver back for review.
 var verified = []string{"vehicle_type", "vehicle_brand", "vehicle_model", "vehicle_color", "plate", "photo", "sim", "stnk"}
 
-// guardDriver runs on every API write to a driver record. Drivers can't approve themselves or edit their
-// stats, and a changed vehicle or document is checked again. When staff approve someone, the KTP and selfie
-// are deleted: they were only needed to check who the driver is. The write happens in a transaction that
-// re-reads the record, so a form loaded earlier can't overwrite a rating or location that changed meanwhile.
-// Staff hear of every new driver and every changed document.
-func (f *fj) guardDriver(e *core.RecordRequestEvent) error {
-	r, review := e.Record, false
-	err := e.App.RunInTransaction(func(tx core.App) error {
-		old := r.Original()
-		if !r.IsNew() {
-			fresh, err := tx.FindRecordById("drivers", r.Id)
-			if err != nil {
-				return err
-			}
-			old = fresh
+// driverFiles are the files a driver sends and the bucket each goes to (see storage.go), with the most each holds.
+var driverFiles = map[string]string{"photo": "photos", "qris": "photos", "ktp": "docs", "sim": "docs", "stnk": "docs", "selfie": "docs"}
+var bucketLimit = map[string]int{"photos": 5 << 20, "docs": 10 << 20}
+
+// fileTypes are what phones send: photos, and scans as PDF (documents only). Go can't recognise HEIC, so that
+// one is taken as the phone declares it.
+var fileTypes = map[string]string{"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf"}
+
+const codeAlphabet = "abcdefghijkmnpqrstuvwxyz23456789" // no l, o, 0 or 1 to misread
+
+// randomString draws n characters from alphabet (at most 256 of them), unpredictably.
+func randomString(n int, alphabet string) string {
+	out, b := make([]byte, 0, n), make([]byte, 1)
+	for len(out) < n {
+		_, _ = rand.Read(b)
+		if int(b[0]) < 256-256%len(alphabet) { // no character more likely than another
+			out = append(out, alphabet[int(b[0])%len(alphabet)])
 		}
-		if e.HasSuperuserAuth() {
-			for _, k := range serverWritten {
-				r.Set(k, old.Get(k))
-			}
-			if r.GetString("status") == "approved" && old.GetString("status") != "approved" {
-				r.Set("ktp", "")
-				r.Set("selfie", "")
-			}
-		} else {
-			if r.IsNew() {
-				old.Set("user", e.Auth.Id)
-				old.Set("status", "pending")
-			}
-			changed := false
-			for _, k := range verified {
-				changed = changed || r.GetString(k) != old.GetString(k) || len(r.GetUnsavedFiles(k)) > 0
-			}
-			for _, k := range staffOnly {
-				r.Set(k, old.Get(k))
-			}
-			if s := r.GetString("status"); !r.IsNew() && changed && (s == "approved" || s == "rejected") {
-				r.Set("status", "pending")
-				r.Set("online", false)
-			}
-			review = r.IsNew() || changed && old.GetString("status") != "pending"
-		}
-		e.App = tx
-		return e.Next()
-	})
-	if err == nil && review {
-		f.notifyStaff("staff_driver", e.Auth.GetString("name"), r.GetString("plate"))
 	}
-	return err
+	return string(out)
 }
 
-// keepRatings does the same for users: their rider rating is only written by the server.
-func keepRatings(e *core.RecordRequestEvent) error {
-	return e.App.RunInTransaction(func(tx core.App) error {
-		fresh, err := tx.FindRecordById("users", e.Record.Id)
-		if err != nil {
+func invalid(field string) *problem {
+	return &problem{status: http.StatusBadRequest, code: "invalid", data: map[string]any{"field": field}}
+}
+
+type stored struct{ bucket, path string }
+
+func (f *fj) remove(files []stored) {
+	byBucket := map[string][]string{}
+	for _, s := range files {
+		byBucket[s.bucket] = append(byBucket[s.bucket], s.path)
+	}
+	for bucket, paths := range byBucket {
+		if err := f.removeFiles(bucket, paths...); err != nil {
+			f.app.Logger().Error("removing files", "bucket", bucket, "error", err)
+		}
+	}
+}
+
+// putFile checks a file a driver sent and stores it under their id; it returns where.
+func (f *fj) putFile(user, field string, fh *multipart.FileHeader) (stored, error) {
+	s := stored{bucket: driverFiles[field]}
+	file, err := fh.Open()
+	if err != nil {
+		return s, err
+	}
+	defer file.Close()
+	body, err := io.ReadAll(io.LimitReader(file, int64(bucketLimit[s.bucket])+1))
+	if err != nil {
+		return s, err
+	}
+	typ := http.DetectContentType(body)
+	if typ == "application/octet-stream" && fh.Header.Get("Content-Type") == "image/heic" {
+		typ = "image/heic"
+	}
+	ext, ok := fileTypes[typ]
+	if !ok || len(body) > bucketLimit[s.bucket] || ext == "pdf" && s.bucket != "docs" {
+		return s, invalid(field)
+	}
+	s.path = user + "/" + field + "-" + randomString(12, codeAlphabet) + "." + ext
+	return s, f.upload(s.bucket, s.path, typ, bytes.NewReader(body))
+}
+
+// saveDriver signs someone up as a driver, or changes their vehicle or documents: a multipart form with the
+// vehicle's fields and any of the files. A changed vehicle or document is checked again, and staff hear of
+// every new driver and every change to check.
+func (f *fj) saveDriver(e *Event) error {
+	if err := e.Request.ParseMultipartForm(8 << 20); err != nil {
+		return reply(e, fail(http.StatusBadRequest, "bad_request"))
+	}
+	form := e.Request.MultipartForm
+	defer form.RemoveAll()
+	var uploaded []stored
+	paths := map[string]string{}
+	for field := range driverFiles {
+		if fhs := form.File[field]; len(fhs) > 0 {
+			s, err := f.putFile(e.Auth.Id, field, fhs[0])
+			if err != nil {
+				f.remove(uploaded)
+				return reply(e, err)
+			}
+			uploaded = append(uploaded, s)
+			paths[field] = s.path
+		}
+	}
+	var d *store.Record
+	var replaced []stored
+	review := false
+	err := f.app.RunInTransaction(func(tx *store.DB) error {
+		replaced = nil
+		var err error
+		d, err = tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": e.Auth.Id})
+		isNew := errors.Is(err, sql.ErrNoRows)
+		if isNew {
+			d = store.NewRecord("drivers")
+			d.Load(map[string]any{"user_id": e.Auth.Id, "status": "pending", "code": randomString(8, codeAlphabet)})
+		} else if err != nil {
 			return err
 		}
-		e.Record.Set("rating_up", fresh.Get("rating_up"))
-		e.Record.Set("rating_count", fresh.Get("rating_count"))
-		e.App = tx
-		return e.Next()
+		before, status := map[string]string{}, d.GetString("status")
+		for _, k := range verified {
+			before[k] = d.GetString(k)
+		}
+		for _, k := range []string{"vehicle_type", "vehicle_brand", "vehicle_model", "vehicle_color", "plate"} {
+			if v, ok := form.Value[k]; ok && len(v) > 0 {
+				d.Set(k, strings.TrimSpace(v[0]))
+			}
+		}
+		for field, path := range paths {
+			if old := d.GetString(field); old != "" {
+				replaced = append(replaced, stored{driverFiles[field], old})
+			}
+			d.Set(field, path)
+		}
+		required := []string{"photo", "sim", "stnk"}
+		if isNew {
+			required = append(required, "ktp", "selfie") // deleted once staff approve, so asked for only once
+		}
+		for _, k := range required {
+			if d.GetString(k) == "" {
+				return invalid(k)
+			}
+		}
+		changed := false
+		for _, k := range verified {
+			changed = changed || d.GetString(k) != before[k]
+		}
+		if !isNew && changed && (status == "approved" || status == "rejected") {
+			d.Set("status", "pending")
+			d.Set("online", false)
+		}
+		review = isNew || changed && status != "pending"
+		return tx.Save(d)
 	})
+	if err != nil {
+		f.remove(uploaded)
+		return reply(e, err)
+	}
+	f.remove(replaced)
+	if review {
+		f.notifyStaff("staff_driver", e.Auth.GetString("name"), d.GetString("plate"))
+	}
+	return e.JSON(http.StatusOK, d)
 }
 
-func (f *fj) driverOnline(e *core.RequestEvent) error {
+// dropDocs deletes approved drivers' KTP and selfie: they were only needed to check who the driver is. Staff
+// approve in Supabase's dashboard, so the minute sweep does this.
+func (f *fj) dropDocs() {
+	ds, err := f.app.FindRecordsByFilter("drivers", "status = 'approved' and (ktp <> '' or selfie <> '')", "", 50, 0)
+	if err != nil {
+		f.app.Logger().Error("dropping documents", "error", err)
+		return
+	}
+	for _, d := range ds {
+		var files []string
+		for _, k := range []string{"ktp", "selfie"} {
+			if p := d.GetString(k); p != "" {
+				files = append(files, p)
+			}
+		}
+		if err := f.removeFiles("docs", files...); err != nil {
+			f.app.Logger().Error("dropping documents", "error", err)
+			return
+		}
+		// Only if they weren't sent again meanwhile; the next sweep takes those.
+		if _, err := f.app.Exec("update drivers set ktp = '', selfie = '' where id = $1 and ktp = $2 and selfie = $3",
+			d.Id, d.GetString("ktp"), d.GetString("selfie")); err != nil {
+			f.app.Logger().Error("dropping documents", "error", err)
+		}
+	}
+}
+
+func (f *fj) driverOnline(e *Event) error {
 	var b struct {
 		Online bool    `json:"online"`
 		Lat    float64 `json:"lat"`
@@ -89,14 +198,14 @@ func (f *fj) driverOnline(e *core.RequestEvent) error {
 	if err := e.BindBody(&b); err != nil {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
-	p := types.GeoPoint{Lat: b.Lat, Lon: b.Lon}
+	p := store.GeoPoint{Lat: b.Lat, Lon: b.Lon}
 	if b.Online && !inIndonesia(p) {
 		return reply(e, fail(http.StatusBadRequest, "outside_area"))
 	}
-	var d *core.Record
-	err := f.app.RunInTransaction(func(tx core.App) error {
+	var d *store.Record
+	err := f.app.RunInTransaction(func(tx *store.DB) error {
 		var err error
-		d, err = tx.FindFirstRecordByFilter("drivers", "user = {:u}", dbx.Params{"u": e.Auth.Id})
+		d, err = tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": e.Auth.Id})
 		if err != nil {
 			return fail(http.StatusNotFound, "not_a_driver")
 		}
@@ -105,7 +214,7 @@ func (f *fj) driverOnline(e *core.RequestEvent) error {
 		}
 		if b.Online {
 			d.Set("location", p)
-			d.Set("location_at", types.NowDateTime())
+			d.Set("location_at", store.NowDateTime())
 		}
 		d.Set("online", b.Online)
 		return tx.Save(d)
@@ -116,7 +225,7 @@ func (f *fj) driverOnline(e *core.RequestEvent) error {
 	if b.Online {
 		f.kickAll() // e.g. woken for a rider nearby: the offer comes now, not after the wave
 	} else { // let the search move on instead of waiting out the offer
-		offers, _ := f.app.FindRecordsByFilter("offers", "driver = {:u} && status = 'pending'", "", 0, 0, dbx.Params{"u": e.Auth.Id})
+		offers, _ := f.app.FindRecordsByFilter("offers", "driver = {:u} and status = 'pending'", "", 0, 0, store.Params{"u": e.Auth.Id})
 		for _, o := range offers {
 			f.setOffer(o.Id, "pending", "declined")
 			f.kick(o.GetString("trip"))
@@ -128,25 +237,25 @@ func (f *fj) driverOnline(e *core.RequestEvent) error {
 // driverPing records where a driver is (the app sends it every 10 s while online) and moves their marker on
 // the rider's map during a trip.
 // shortcut: two writes per ping; keep positions in memory once thousands of drivers are online.
-func (f *fj) driverPing(e *core.RequestEvent) error {
-	var p types.GeoPoint
+func (f *fj) driverPing(e *Event) error {
+	var p store.GeoPoint
 	if err := e.BindBody(&p); err != nil || !inIndonesia(p) {
 		return reply(e, fail(http.StatusBadRequest, "outside_area"))
 	}
 	online := false
-	err := f.app.RunInTransaction(func(tx core.App) error {
-		d, err := tx.FindFirstRecordByFilter("drivers", "user = {:u}", dbx.Params{"u": e.Auth.Id})
+	err := f.app.RunInTransaction(func(tx *store.DB) error {
+		d, err := tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": e.Auth.Id})
 		if err != nil {
 			return fail(http.StatusNotFound, "not_a_driver")
 		}
-		now := types.NowDateTime()
+		now := store.NowDateTime()
 		d.Set("location", p)
 		d.Set("location_at", now)
 		online = d.GetBool("online")
 		if err := tx.Save(d); err != nil {
 			return err
 		}
-		t, err := tx.FindFirstRecordByFilter("trips", "driver = {:u} && "+liveStatuses, dbx.Params{"u": e.Auth.Id})
+		t, err := tx.FindFirstRecordByFilter("trips", "driver = {:u} and "+liveStatuses, store.Params{"u": e.Auth.Id})
 		if err != nil {
 			return nil
 		}
@@ -162,23 +271,23 @@ func (f *fj) driverPing(e *core.RequestEvent) error {
 
 // driverLink shows who is behind a driver's personal link (freejek.org/d/<code>), which riders open to make
 // them a favorite: what a rider sees on a trip, and nothing to contact them by.
-func (f *fj) driverLink(e *core.RequestEvent) error {
+func (f *fj) driverLink(e *Event) error {
 	d, u, err := f.linked(e.Request.PathValue("code"))
 	if err != nil {
 		return reply(e, err)
 	}
-	out := card(u, d)
+	out := f.card(u, d)
 	out["service"], out["trips"] = d.GetString("vehicle_type"), d.GetInt("trip_count")
 	out["rating"], out["rating_count"] = percent(d.GetInt("rating_up"), d.GetInt("rating_count")), d.GetInt("rating_count")
 	out["favorite"], out["mine"] = false, e.Auth != nil && e.Auth.Id == u.Id
 	if e.Auth != nil {
-		_, err := f.app.FindFirstRecordByFilter("favorites", "user = {:u} && driver = {:d}", dbx.Params{"u": e.Auth.Id, "d": u.Id})
+		_, err := f.app.FindFirstRecordByFilter("favorites", "user_id = {:u} and driver = {:d}", store.Params{"u": e.Auth.Id, "d": u.Id})
 		out["favorite"] = err == nil
 	}
 	return e.JSON(http.StatusOK, out)
 }
 
-func (f *fj) favoriteLink(e *core.RequestEvent) error {
+func (f *fj) favoriteLink(e *Event) error {
 	d, u, err := f.linked(e.Request.PathValue("code"))
 	if err != nil {
 		return reply(e, err)
@@ -186,16 +295,16 @@ func (f *fj) favoriteLink(e *core.RequestEvent) error {
 	if u.Id == e.Auth.Id {
 		return reply(e, fail(http.StatusBadRequest, "own_link"))
 	}
-	if err := f.app.RunInTransaction(func(tx core.App) error { return favor(tx, e.Auth.Id, u.Id, card(u, d)) }); err != nil {
+	if err := f.app.RunInTransaction(func(tx *store.DB) error { return favor(tx, e.Auth.Id, u.Id, f.card(u, d)) }); err != nil {
 		return err
 	}
 	return e.NoContent(http.StatusNoContent)
 }
 
-func (f *fj) linked(code string) (d, u *core.Record, err error) {
-	d, err = f.app.FindFirstRecordByFilter("drivers", "code = {:c} && status = 'approved'", dbx.Params{"c": code})
+func (f *fj) linked(code string) (d, u *store.Record, err error) {
+	d, err = f.app.FindFirstRecordByFilter("drivers", "code = {:c} and status = 'approved'", store.Params{"c": code})
 	if err == nil {
-		u, err = f.app.FindRecordById("users", d.GetString("user"))
+		u, err = f.app.FindRecordById("users", d.GetString("user_id"))
 	}
 	if err != nil || code == "" {
 		return nil, nil, fail(http.StatusNotFound, "not_found")
@@ -203,12 +312,69 @@ func (f *fj) linked(code string) (d, u *core.Record, err error) {
 	return d, u, nil
 }
 
-// forgetUser runs before an account is deleted. Not during a trip; and the person's name, phone and photo are
-// removed from the trips they shared with others, which PocketBase then unlinks from them.
-func (f *fj) forgetUser(e *core.RecordRequestEvent) error {
-	id := e.Record.Id
-	err := e.App.RunInTransaction(func(tx core.App) error {
-		trips, err := tx.FindRecordsByFilter("trips", "rider = {:u} || driver = {:u}", "", 0, 0, dbx.Params{"u": id})
+// sendMessage adds a chat message to a trip, while the rider and driver are on it.
+func (f *fj) sendMessage(e *Event) error {
+	var b struct {
+		Text string `json:"text"`
+	}
+	if err := e.BindBody(&b); err != nil || cut(b.Text, 500) == "" {
+		return reply(e, fail(http.StatusBadRequest, "bad_request"))
+	}
+	t, err := f.app.FindRecordById("trips", e.Request.PathValue("id"))
+	if err != nil || e.Auth.Id != t.GetString("rider") && e.Auth.Id != t.GetString("driver") {
+		return reply(e, fail(http.StatusNotFound, "not_found"))
+	}
+	switch t.GetString("status") {
+	case "accepted", "arrived", "ongoing":
+	default:
+		return reply(e, fail(http.StatusConflict, "bad_state"))
+	}
+	m := store.NewRecord("messages")
+	m.Load(map[string]any{"trip": t.Id, "sender": e.Auth.Id, "text": cut(b.Text, 500)})
+	if err := f.app.Save(m); err != nil {
+		return err
+	}
+	f.chatPush(m)
+	return e.JSON(http.StatusOK, m)
+}
+
+// createReport files an SOS, a complaint or a lost item for staff, about one of the person's own trips or none.
+func (f *fj) createReport(e *Event) error {
+	var b struct {
+		Kind     string          `json:"kind"`
+		Text     string          `json:"text"`
+		Trip     string          `json:"trip"`
+		Location *store.GeoPoint `json:"location"`
+	}
+	if err := e.BindBody(&b); err != nil {
+		return reply(e, fail(http.StatusBadRequest, "bad_request"))
+	}
+	if b.Trip != "" {
+		t, err := f.app.FindRecordById("trips", b.Trip)
+		if err != nil || e.Auth.Id != t.GetString("rider") && e.Auth.Id != t.GetString("driver") {
+			return reply(e, fail(http.StatusNotFound, "not_found"))
+		}
+	}
+	r := store.NewRecord("reports")
+	r.Load(map[string]any{"user_id": e.Auth.Id, "kind": b.Kind, "text": strings.TrimSpace(b.Text), "trip": b.Trip})
+	if b.Location != nil {
+		r.Set("location", *b.Location)
+	}
+	if err := f.app.Save(r); err != nil { // a kind it doesn't know or a text too long: 400 invalid
+		return err
+	}
+	f.reportPush(r)
+	return e.JSON(http.StatusOK, r)
+}
+
+// deleteAccount deletes the person's account and everything that is only theirs. Not during a trip; and their
+// name, phone and photo are removed from the trips they shared with others, which then keep no link to them.
+func (f *fj) deleteAccount(e *Event) error {
+	id := e.Auth.Id
+	var files []stored
+	err := f.app.RunInTransaction(func(tx *store.DB) error {
+		files = nil
+		trips, err := tx.FindRecordsByFilter("trips", "rider = {:u} or driver = {:u}", "", 0, 0, store.Params{"u": id})
 		if err != nil {
 			return err
 		}
@@ -228,8 +394,19 @@ func (f *fj) forgetUser(e *core.RecordRequestEvent) error {
 				return err
 			}
 		}
-		e.App = tx
-		return e.Next()
+		if d, err := tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": id}); err == nil {
+			for field, bucket := range driverFiles {
+				if p := d.GetString(field); p != "" {
+					files = append(files, stored{bucket, p})
+				}
+			}
+		}
+		_, err = tx.Exec("delete from auth.users where id = $1", id) // and, through the tables' links, their rows
+		return err
 	})
-	return reply(e.RequestEvent, err)
+	if err != nil {
+		return reply(e, err)
+	}
+	f.remove(files)
+	return e.NoContent(http.StatusNoContent)
 }
