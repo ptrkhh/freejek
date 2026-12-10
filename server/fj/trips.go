@@ -1,23 +1,21 @@
 package fj
 
 import (
+	"crypto/rand"
 	"net/http"
 	"strings"
 	"time"
 
-	"github.com/pocketbase/dbx"
-	"github.com/pocketbase/pocketbase/core"
-	"github.com/pocketbase/pocketbase/tools/security"
-	"github.com/pocketbase/pocketbase/tools/types"
+	"github.com/ptrkhh/freejek/server/store"
 )
 
-const activeStatuses = "(status = 'requested' || status = 'accepted' || status = 'arrived' || status = 'ongoing')"
+const activeStatuses = "(status = 'requested' or status = 'accepted' or status = 'arrived' or status = 'ongoing')"
 
 // noShowWait is how long a driver waits at the pickup before cancelling as a no-show. The app asks for 5 minutes;
 // the server takes 4, so a phone clock running a little fast doesn't get a correct cancel refused.
 const noShowWait = 4 * time.Minute
 
-func (f *fj) createTrip(e *core.RequestEvent) error {
+func (f *fj) createTrip(e *Event) error {
 	var r tripReq
 	if err := e.BindBody(&r); err != nil {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
@@ -51,26 +49,22 @@ func (f *fj) createTrip(e *core.RequestEvent) error {
 		return reply(e, fail(http.StatusBadRequest, "bad_pay_with"))
 	}
 	if r.Driver != "" {
-		if _, err := f.app.FindFirstRecordByFilter("favorites", "user = {:u} && driver = {:d}", dbx.Params{"u": me.Id, "d": r.Driver}); err != nil {
+		if _, err := f.app.FindFirstRecordByFilter("favorites", "user_id = {:u} and driver = {:d}", store.Params{"u": me.Id, "d": r.Driver}); err != nil {
 			return reply(e, fail(http.StatusBadRequest, "not_favorite"))
 		}
 	}
-	var trip *core.Record
-	err = f.app.RunInTransaction(func(tx core.App) error {
-		if _, err := tx.FindFirstRecordByFilter("trips", "rider = {:u} && "+activeStatuses, dbx.Params{"u": me.Id}); err == nil {
+	var trip *store.Record
+	err = f.app.RunInTransaction(func(tx *store.DB) error {
+		if _, err := tx.FindFirstRecordByFilter("trips", "rider = {:u} and "+activeStatuses, store.Params{"u": me.Id}); err == nil {
 			return fail(http.StatusConflict, "active_trip")
 		}
-		col, err := tx.FindCachedCollectionByNameOrId("trips")
-		if err != nil {
-			return err
-		}
-		trip = core.NewRecord(col)
+		trip = store.NewRecord("trips")
 		trip.Load(map[string]any{
 			"rider": me.Id, "preferred_driver": r.Driver, "service": q.Service, "status": "requested",
 			"pickup": r.Pickup, "pickup_address": cut(r.PickupAddress, 200), "pickup_note": cut(r.PickupNote, 140),
 			"dropoff": r.Dropoff, "dropoff_address": cut(r.DropoffAddress, 200),
 			"route": q.Shape, "distance_m": q.Meters, "duration_s": q.Seconds, "fare": q.Fare, "surge": q.Surge, "zone": q.Zone,
-			"payment": r.Payment, "pay_with": r.PayWith, "share_token": security.RandomString(24),
+			"payment": r.Payment, "pay_with": r.PayWith, "share_token": rand.Text(),
 		})
 		return tx.Save(trip)
 	})
@@ -91,7 +85,7 @@ var actions = map[string]map[string]bool{
 	"end":      {"rider": true}, // for a ride whose driver's app has gone quiet
 }
 
-func (f *fj) tripAction(e *core.RequestEvent) error {
+func (f *fj) tripAction(e *Event) error {
 	id, action := e.Request.PathValue("id"), e.Request.PathValue("action")
 	if action == "rate" {
 		return f.rate(e, id)
@@ -104,9 +98,9 @@ func (f *fj) tripAction(e *core.RequestEvent) error {
 	}
 	_ = e.BindBody(&body)
 	me := e.Auth.Id
-	var trip *core.Record
+	var trip *store.Record
 	var after func()
-	err := f.app.RunInTransaction(func(tx core.App) error {
+	err := f.app.RunInTransaction(func(tx *store.DB) error {
 		t, err := tx.FindRecordById("trips", id)
 		if err != nil {
 			return fail(http.StatusNotFound, "not_found")
@@ -123,7 +117,7 @@ func (f *fj) tripAction(e *core.RequestEvent) error {
 		if !actions[action][role] {
 			return fail(http.StatusForbidden, "not_allowed")
 		}
-		now, st := types.NowDateTime(), t.GetString("status")
+		now, st := store.NowDateTime(), t.GetString("status")
 		rider, driver, fare := t.GetString("rider"), t.GetString("driver"), t.GetInt("fare")
 		switch {
 		case action == "cancel" && role == "rider" && (st == "requested" || st == "accepted" || st == "arrived"):
@@ -192,9 +186,9 @@ func (f *fj) tripAction(e *core.RequestEvent) error {
 }
 
 // complete ends a ride; by says who did it for a driver who didn't: the rider, or the system long after.
-func complete(tx core.App, t *core.Record, by string) error {
-	t.Load(map[string]any{"status": "completed", "completed_at": types.NowDateTime(), "ended_by": by})
-	d, err := tx.FindFirstRecordByFilter("drivers", "user = {:u}", dbx.Params{"u": t.GetString("driver")})
+func complete(tx *store.DB, t *store.Record, by string) error {
+	t.Load(map[string]any{"status": "completed", "completed_at": store.NowDateTime(), "ended_by": by})
+	d, err := tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": t.GetString("driver")})
 	if err != nil {
 		return nil
 	}
@@ -203,7 +197,7 @@ func complete(tx core.App, t *core.Record, by string) error {
 }
 
 // clearDriver undoes an accept: the trip goes back to the search without the driver's or rider's details.
-func clearDriver(t *core.Record) {
+func clearDriver(t *store.Record) {
 	for _, k := range []string{"driver", "accepted_at", "driver_location", "driver_location_at", "rider_name", "rider_phone",
 		"rider_rating", "rider_rating_count", "driver_name", "driver_phone", "driver_photo", "driver_rating",
 		"driver_rating_count", "driver_trips", "vehicle", "plate", "driver_qris"} {
@@ -211,15 +205,15 @@ func clearDriver(t *core.Record) {
 	}
 }
 
-func (f *fj) offerAction(e *core.RequestEvent) error {
+func (f *fj) offerAction(e *Event) error {
 	id, action := e.Request.PathValue("id"), e.Request.PathValue("action")
 	if action != "accept" && action != "decline" {
 		return reply(e, fail(http.StatusNotFound, "unknown_action"))
 	}
 	me := e.Auth
-	var trip *core.Record
+	var trip *store.Record
 	var tripID string
-	err := f.app.RunInTransaction(func(tx core.App) error {
+	err := f.app.RunInTransaction(func(tx *store.DB) error {
 		o, err := tx.FindRecordById("offers", id)
 		if err != nil || o.GetString("driver") != me.Id {
 			return fail(http.StatusNotFound, "not_found")
@@ -236,19 +230,19 @@ func (f *fj) offerAction(e *core.RequestEvent) error {
 		if err != nil || t.GetString("status") != "requested" {
 			return fail(http.StatusConflict, "offer_gone")
 		}
-		d, err := tx.FindFirstRecordByFilter("drivers", "user = {:u}", dbx.Params{"u": me.Id})
+		d, err := tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": me.Id})
 		if err != nil || d.GetString("status") != "approved" {
 			return fail(http.StatusForbidden, "not_approved")
 		}
-		if _, err := tx.FindFirstRecordByFilter("trips", "driver = {:u} && "+liveStatuses, dbx.Params{"u": me.Id}); err == nil {
+		if _, err := tx.FindFirstRecordByFilter("trips", "driver = {:u} and "+liveStatuses, store.Params{"u": me.Id}); err == nil {
 			return fail(http.StatusConflict, "busy")
 		}
 		rider, err := tx.FindRecordById("users", t.GetString("rider"))
 		if err != nil {
 			return err
 		}
-		snapshot(t, rider, me, d)
-		t.Load(map[string]any{"status": "accepted", "driver": me.Id, "accepted_at": types.NowDateTime()})
+		f.snapshot(t, rider, me, d)
+		t.Load(map[string]any{"status": "accepted", "driver": me.Id, "accepted_at": store.NowDateTime()})
 		if err := tx.Save(t); err != nil {
 			return err
 		}
@@ -271,41 +265,34 @@ func (f *fj) offerAction(e *core.RequestEvent) error {
 }
 
 // snapshot copies what each side needs to find the other. Phone numbers only with their owner's consent.
-func snapshot(t, rider, user, d *core.Record) {
-	phone := func(u *core.Record) string {
+func (f *fj) snapshot(t, rider, user, d *store.Record) {
+	phone := func(u *store.Record) string {
 		if u.GetBool("share_phone") {
 			return u.GetString("phone")
 		}
 		return ""
 	}
-	t.Load(card(user, d))
+	t.Load(f.card(user, d))
 	t.Load(map[string]any{
 		"rider_name": rider.GetString("name"), "rider_phone": phone(rider),
 		"rider_rating": percent(rider.GetInt("rating_up"), rider.GetInt("rating_count")), "rider_rating_count": rider.GetInt("rating_count"),
 		"driver_phone":  phone(user),
 		"driver_rating": percent(d.GetInt("rating_up"), d.GetInt("rating_count")), "driver_rating_count": d.GetInt("rating_count"),
-		"driver_trips": d.GetInt("trip_count"), "driver_qris": driverFile(d, "qris"),
+		"driver_trips": d.GetInt("trip_count"), "driver_qris": f.driverFile(d, "qris"),
 		"driver_location":    d.GetGeoPoint("location"),
 		"driver_location_at": d.GetDateTime("location_at"),
 	})
 }
 
 // card is how a rider recognises a driver, on a trip and in their favorites.
-func card(user, d *core.Record) map[string]any {
-	return map[string]any{"driver_name": user.GetString("name"), "driver_photo": driverFile(d, "photo"), "plate": d.GetString("plate"),
+func (f *fj) card(user, d *store.Record) map[string]any {
+	return map[string]any{"driver_name": user.GetString("name"), "driver_photo": f.driverFile(d, "photo"), "plate": d.GetString("plate"),
 		"vehicle": strings.TrimSpace(d.GetString("vehicle_brand") + " " + d.GetString("vehicle_model") + " " + d.GetString("vehicle_color"))}
-}
-
-func driverFile(d *core.Record, field string) string {
-	if name := d.GetString(field); name != "" {
-		return "/api/files/drivers/" + d.Id + "/" + name
-	}
-	return ""
 }
 
 // rate records a thumbs up or down for the other person on a trip, once. Blocking keeps the two apart in
 // future dispatch; a rider can also keep the driver as a favorite.
-func (f *fj) rate(e *core.RequestEvent, id string) error {
+func (f *fj) rate(e *Event, id string) error {
 	var b struct {
 		Good     bool     `json:"good"`
 		Tags     []string `json:"tags"`
@@ -316,6 +303,9 @@ func (f *fj) rate(e *core.RequestEvent, id string) error {
 	if err := e.BindBody(&b); err != nil {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
+	if b.Tags == nil {
+		b.Tags = []string{} // a missing list would be written as null, which the column refuses
+	}
 	if len(b.Tags) > 10 {
 		b.Tags = b.Tags[:10]
 	}
@@ -323,7 +313,7 @@ func (f *fj) rate(e *core.RequestEvent, id string) error {
 		b.Tags[i] = cut(b.Tags[i], 40)
 	}
 	me := e.Auth.Id
-	err := f.app.RunInTransaction(func(tx core.App) error {
+	err := f.app.RunInTransaction(func(tx *store.DB) error {
 		t, err := tx.FindRecordById("trips", id)
 		if err != nil {
 			return fail(http.StatusNotFound, "not_found")
@@ -339,14 +329,10 @@ func (f *fj) rate(e *core.RequestEvent, id string) error {
 		if subject == "" || (st != "completed" && st != "cancelled") {
 			return fail(http.StatusConflict, "bad_state")
 		}
-		if _, err := tx.FindFirstRecordByFilter("ratings", "trip = {:t} && author = {:a}", dbx.Params{"t": id, "a": me}); err == nil {
+		if _, err := tx.FindFirstRecordByFilter("ratings", "trip = {:t} and author = {:a}", store.Params{"t": id, "a": me}); err == nil {
 			return fail(http.StatusConflict, "already_rated")
 		}
-		col, err := tx.FindCachedCollectionByNameOrId("ratings")
-		if err != nil {
-			return err
-		}
-		r := core.NewRecord(col)
+		r := store.NewRecord("ratings")
 		r.Load(map[string]any{"trip": id, "author": me, "subject": subject, "good": b.Good, "tags": b.Tags, "comment": cut(b.Comment, 500), "block": b.Block})
 		if err := tx.Save(r); err != nil {
 			return err
@@ -354,9 +340,9 @@ func (f *fj) rate(e *core.RequestEvent, id string) error {
 		if st != "completed" {
 			return nil // a cancelled trip can be reported or blocked, but does not count towards anyone's rating
 		}
-		var rated *core.Record
+		var rated *store.Record
 		if me == rider {
-			rated, err = tx.FindFirstRecordByFilter("drivers", "user = {:u}", dbx.Params{"u": subject})
+			rated, err = tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": subject})
 		} else {
 			rated, err = tx.FindRecordById("users", subject)
 		}
@@ -382,27 +368,23 @@ func (f *fj) rate(e *core.RequestEvent, id string) error {
 }
 
 // favor saves a driver as one of the user's favorites, or refreshes how they look there.
-func favor(tx core.App, user, driver string, card map[string]any) error {
-	fav, err := tx.FindFirstRecordByFilter("favorites", "user = {:u} && driver = {:d}", dbx.Params{"u": user, "d": driver})
+func favor(tx *store.DB, user, driver string, card map[string]any) error {
+	fav, err := tx.FindFirstRecordByFilter("favorites", "user_id = {:u} and driver = {:d}", store.Params{"u": user, "d": driver})
 	if err != nil {
-		col, err := tx.FindCachedCollectionByNameOrId("favorites")
-		if err != nil {
-			return err
-		}
-		fav = core.NewRecord(col)
-		fav.Load(map[string]any{"user": user, "driver": driver})
+		fav = store.NewRecord("favorites")
+		fav.Load(map[string]any{"user_id": user, "driver": driver})
 	}
 	fav.Load(card)
 	return tx.Save(fav)
 }
 
 // share shows a trip to whoever has its link (family, friends), only while it is live and for an hour after.
-func (f *fj) share(e *core.RequestEvent) error {
+func (f *fj) share(e *Event) error {
 	token := e.Request.PathValue("token")
 	if len(token) < 20 {
 		return reply(e, fail(http.StatusNotFound, "not_found"))
 	}
-	t, err := f.app.FindFirstRecordByFilter("trips", "share_token = {:t}", dbx.Params{"t": token})
+	t, err := f.app.FindFirstRecordByFilter("trips", "share_token = {:t}", store.Params{"t": token})
 	if err != nil {
 		return reply(e, fail(http.StatusNotFound, "not_found"))
 	}
@@ -430,15 +412,15 @@ func (f *fj) share(e *core.RequestEvent) error {
 }
 
 // stats is the public tally on the transparency page: completed trips and the fares that went to drivers in full.
-func (f *fj) stats(e *core.RequestEvent) error {
+func (f *fj) stats(e *Event) error {
 	var out struct {
-		Trips   int64 `db:"trips" json:"trips"`
-		Fares   int64 `db:"fares" json:"fares"`
-		Drivers int64 `db:"drivers" json:"drivers"`
+		Trips   int64 `json:"trips"`
+		Fares   int64 `json:"fares"`
+		Drivers int64 `json:"drivers"`
 	}
-	err := f.app.DB().NewQuery("SELECT (SELECT COUNT(*) FROM trips WHERE status = 'completed') AS trips, " +
-		"(SELECT CAST(COALESCE(SUM(fare), 0) AS INTEGER) FROM trips WHERE status = 'completed') AS fares, " +
-		"(SELECT COUNT(*) FROM drivers WHERE status = 'approved') AS drivers").One(&out)
+	err := f.app.QueryRow("select (select count(*) from trips where status = 'completed'), "+
+		"(select coalesce(sum(fare), 0)::bigint from trips where status = 'completed'), "+
+		"(select count(*) from drivers where status = 'approved')").Scan(&out.Trips, &out.Fares, &out.Drivers)
 	if err != nil {
 		return err
 	}
@@ -451,25 +433,23 @@ var counterNames = map[string]bool{"shown": true, "tapped": true, "snoozed": tru
 var wib = time.FixedZone("WIB", 7*3600)
 
 // count adds one to an anonymous daily counter of how riders respond to the donation ask.
-func (f *fj) count(e *core.RequestEvent) error {
+func (f *fj) count(e *Event) error {
 	var b struct {
 		Name string `json:"name"`
 	}
 	if err := e.BindBody(&b); err != nil || !counterNames[b.Name] {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
-	_, err := f.app.DB().NewQuery("INSERT INTO counters (id, day, name, count) VALUES ({:id}, {:day}, {:name}, 1) " +
-		"ON CONFLICT(day, name) DO UPDATE SET count = count + 1").
-		Bind(dbx.Params{"id": security.RandomStringWithAlphabet(15, "abcdefghijklmnopqrstuvwxyz0123456789"),
-			"day": time.Now().In(wib).Format("2006-01-02"), "name": b.Name}).Execute()
+	_, err := f.app.Exec("insert into counters (day, name, count) values ($1, $2, 1) on conflict (day, name) do update set count = counters.count + 1",
+		time.Now().In(wib).Format("2006-01-02"), b.Name)
 	if err != nil {
 		return err
 	}
 	return e.NoContent(http.StatusNoContent)
 }
 
-// A crash in someone's browser, logged with its stack (admin UI → Logs) so it can be found and fixed.
-func (f *fj) clientError(e *core.RequestEvent) error {
+// A crash in someone's browser, logged with its stack (docker compose logs app) so it can be found and fixed.
+func (f *fj) clientError(e *Event) error {
 	var b struct {
 		Message string `json:"message"`
 		Stack   string `json:"stack"`
