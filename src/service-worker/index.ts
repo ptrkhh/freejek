@@ -32,7 +32,7 @@ sw.addEventListener("notificationclick", (e) => {
       const windows = await sw.clients.matchAll({ type: "window", includeUncontrolled: true });
       const open = windows.find((w) => new URL(w.url).origin === sw.location.origin);
       // Staff alerts open the dashboard beside the app, not in place of it.
-      if (!open || url.includes("/_/")) return void (await sw.clients.openWindow(url));
+      if (!open || url.includes("/admin")) return void (await sw.clients.openWindow(url));
       await open.focus();
       if (open.url !== url) await open.navigate(url).catch(() => {});
     })(),

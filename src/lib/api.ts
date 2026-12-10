@@ -5,6 +5,7 @@ export const inTauri = "__TAURI_INTERNALS__" in window;
 export const origin = inTauri ? "https://freejek.org" : location.origin;
 
 /** Supabase: sign-in, reading one's own rows (row security decides which) and live updates. The key is public by design. */
+// shortcut: the app always talks to the freejek Supabase project; make it a build setting when there's a staging project.
 export const sb = createClient("https://esnqhohwnphcyibqwotr.supabase.co", "sb_publishable_SXgghV-on8VPsC80gspQ8w_pyfnKFri");
 
 /** A failed call: the server's code ("bad_state", "outside_area", …) or "offline", "rate_limited", "server", …; see errors.ts. */

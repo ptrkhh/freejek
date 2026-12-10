@@ -14,7 +14,7 @@
     "security": {
       "csp": {
         "default-src": "'self'",
-        "connect-src": "'self' ipc: http://ipc.localhost https: http://127.0.0.1:8090",
+        "connect-src": "'self' ipc: http://ipc.localhost https: wss://esnqhohwnphcyibqwotr.supabase.co http://127.0.0.1:8090",
         "img-src": "'self' data: blob: https:",
         "style-src": "'self' 'unsafe-inline'",
         "worker-src": "'self' blob:",

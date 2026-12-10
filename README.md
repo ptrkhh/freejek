@@ -23,7 +23,7 @@ Status: motorbike and car rides work end to end as an installable web app (PWA),
 | Cancel with a reason, until the ride starts | Earnings today, this week and this month, and what an 8% cut would have taken |
 | Rate the driver (thumbs up or down, with tags), make them your favourite, or never be matched with them again. A receipt, and a way to report a problem | Trip history and reports, as for riders |
 
-Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help and your reports), `/donasi`, `/transparansi` (every cost and donation), `/tentang`, `/privasi`, `/syarat`. Staff use the PocketBase admin UI at `/admin` (it forwards to PocketBase's fixed `/_/`) to approve drivers and read reports.
+Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help and your reports), `/donasi`, `/transparansi` (every cost and donation), `/tentang`, `/privasi`, `/syarat`. Staff use Supabase's dashboard (`/admin` forwards there) to approve drivers and read reports.
 
 ## Decisions
 
@@ -38,7 +38,7 @@ Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help an
 | Phone numbers only with consent and only during the trip; chat stays in the app | Neither side should keep the other's number | — |
 | Donations: riders only, on the receipt, at most once a month, from their 3rd trip that month, with that month's real numbers. "Nanti saja" snoozes 30 days, "Jangan tampilkan lagi" stops it. Drivers are never asked | Ask the people who save money, when they have just seen the savings, and never block a trip | The anonymous daily counts in `counters` (shown, tapped, snoozed, never, done) show it annoys people |
 | Safety reports outlive account deletion, without name or number | A report about a driver must stay actionable even if the rider leaves | A lawyer says otherwise |
-| PocketBase as a Go library: one binary with SQLite | A non-profit must be cheap to run, easy to audit and to self-host | Thousands of trips at once (SQLite has one writer) |
+| Supabase (Postgres, sign-in, files, live updates) on its free plan, plus one small Go server for the trip logic | The data lives off our machine, so the server holds nothing and any machine with Docker can run it; the schema and its access rules are plain SQL anyone can audit | The free plan's limits (500 MB database, 1 GB files, 200 live connections): Supabase Pro, $25 a month |
 | PWA first; Tauri 2 for Android and iOS later | No store fees, works on iPhones, and a fix reaches every phone at once | Drivers need GPS with the screen off: ship the Android build, registered to the yayasan |
 | Yayasan (foundation), funded by donations, grants and impact funding | Non-profit by law, no shareholders | A lawyer says otherwise |
 | Licence: [AGPL-3.0-or-later](LICENSE) | Anyone who runs a modified Freejek, even only as a website, must publish their changes. Same as Namma Yatri | — |
@@ -48,11 +48,12 @@ Brand: Nila `#2F3BD9` on ink `#16181D`; danger `#B42318`, success `#0E7A4B`. Rid
 ## Architecture
 
 ```
-server/                 One Go binary: PocketBase plus Freejek's API
-  main.go               Starts PocketBase; --publicDir serves the web app
+server/                 One Go binary: Freejek's API, on Supabase's Postgres
+  main.go               Starts the server; -publicDir serves the web app
   fj/                   /api/fj/*: fares, quotes, dispatch, the trip lifecycle, offers, push, place search, stats
-  migrations/           Schema, access rules, backups and rate limits
-src/                    SvelteKit app (static SPA): MapLibre GL with OpenFreeMap tiles, the PocketBase JS SDK
+  store/                A thin layer over Postgres (pgx)
+  migrations/           The SQL schema with its row security; applied on start
+src/                    SvelteKit app (static SPA): MapLibre GL with OpenFreeMap tiles, supabase-js
   routes/               One folder per screen: / (rider), /driver, /riwayat, /akun, /s/[token] (shared trip) …
   lib/                  Shared components; i18n/en.json holds the English for the Indonesian strings
   service-worker/       Push notifications only: no offline cache, so every load gets the current version
@@ -60,7 +61,7 @@ src-tauri/              Tauri 2 shell for desktop and, later, Android and iOS
 static/                 Icons, manifest, the transparansi CSVs
 ```
 
-Clients read their own records through PocketBase's API and realtime subscriptions, but every write to a trip, offer or rating goes through `server/fj`. It checks who is calling and the trip's state, computes the fare itself, and keeps one active trip per person. Accepting is atomic: two drivers tapping at once get one winner.
+Clients sign in with Supabase and read their own rows straight from it, with live updates (row security decides which rows), but every write to a trip, offer or rating goes through `server/fj`. It checks who is calling and the trip's state, computes the fare itself, and keeps one active trip per person. Accepting is atomic: two drivers tapping at once get one winner.
 
 ```
 requested --accept--> accepted --arrive--> arrived --start--> ongoing --complete--> completed
@@ -79,15 +80,15 @@ Needs Node 22+, Go 1.27+, and for the desktop app Rust plus the [Tauri prerequis
 ```sh
 npm install
 npm run build                       # the web app, into build/
-(cd server && go run . superuser upsert you@example.com 'a-long-password')
-FJ_PHOTON_URL=https://photon.komoot.io FJ_VALHALLA_URL=https://valhalla1.openstreetmap.de npm run server
-                                    # app and API on http://127.0.0.1:8090, admin UI at /_/, data in server/pb_data
+set -a && . ./.env && set +a        # SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_DB_URL (Supabase → Connect → Session pooler)
+DATABASE_URL=$SUPABASE_DB_URL FJ_VALHALLA_URL=https://valhalla1.openstreetmap.de npm run server
+                                    # app and API on http://127.0.0.1:8090
 npm run dev                         # or: a live-reloading app on http://localhost:1420, API proxied to :8090
-npm test                            # server tests
+npm test                            # server tests; they download and start their own Postgres
 npm run check                       # type check
 ```
 
-- **Make a driver:** sign up, open *Daftar jadi driver*, fill in the form, then approve the record in the admin UI (`drivers` → status `approved`).
+- **Make a driver:** sign up, open *Daftar jadi driver*, fill in the form, then approve it in Supabase's dashboard (Table Editor → `drivers` → status `approved`).
 - **No GPS on a desktop?** Chrome DevTools → Sensors sets a location.
 
 | Setting | What it does |
@@ -102,15 +103,16 @@ npm run check                       # type check
 The server serves the API and the web app on one domain. It runs in Docker on any always-on Linux machine, and a Cloudflare Tunnel connects it to the internet, so no ports are opened:
 
 ```sh
-docker compose up -d --build    # builds the app and server, then runs them with cloudflared; restarted on boot
+docker compose up -d --build --remove-orphans    # builds the app and server, then runs them with cloudflared; restarted on boot
 ```
 
-`.env` (never committed) holds `TUNNEL_TOKEN` from Cloudflare → Networking → Tunnels, plus `PB_ADMIN_EMAIL` and `PB_ADMIN_PASSWORD` for the admin UI, and optionally the `FJ_*` settings above. In the tunnel, publish the domain to `http://pocketbase:8090`. To deploy a change: `git pull && docker compose up -d --build`. Migrations run on start.
+`.env` (never committed) holds `TUNNEL_TOKEN` from Cloudflare → Networking → Tunnels; `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_DB_URL` from the Supabase project; `BACKUP_TO`, `MEGA_USER` and `MEGA_PASS` for the backups; and optionally the `FJ_*` settings above. In the tunnel, publish the domain to `http://pocketbase:8090` (an alias of the app, from before Supabase). To deploy a change: `git pull && docker compose up -d --build --remove-orphans`. Migrations run on start.
 
 - **Install:** riders and drivers open the address in Chrome and tap ⋮ → *Instal aplikasi*. On iPhone: Safari → Bagikan → *Tambahkan ke Layar Utama*. Location needs HTTPS.
 - **Web app limits:** the driver's position updates only while Freejek is open (it keeps the screen on). A driver who switches to another app gets offers as push notifications for 2 minutes, then none until they come back, and riders see their position freeze while they navigate in Google Maps. The Android build fixes this (see roadmap).
-- **Backups and rate limits** are set by a migration: the database is backed up daily at 02:00 WIB and the last 7 backups stay in the data volume (admin UI → Settings → Backups). Requests are rate-limited per visitor IP, which PocketBase takes from Cloudflare's `CF-Connecting-IP` header, so never expose port 8090 directly: anyone could fake that header.
-- **Crashes** in riders' and drivers' browsers are sent to `POST /api/fj/error` and logged as `client error` with their stack (admin UI → Logs); the app shows a reload button instead of a bare "500".
+- **Backups:** Supabase's free plan keeps none, so the `backup` service dumps the database to MEGA at every start and nightly at 02:30 WIB, keeping 30 days (restore steps in `compose.yaml`). Driver photos and documents in Supabase Storage aren't backed up.
+- **Rate limits:** requests are limited per visitor IP, taken from Cloudflare's `CF-Connecting-IP` header, so never expose port 8090 directly: anyone could fake that header.
+- **Crashes** in riders' and drivers' browsers are sent to `POST /api/fj/error` and logged as `client error` with their stack (`docker compose logs app`); the app shows a reload button instead of a bare "500".
 
 ## Needs a human
 

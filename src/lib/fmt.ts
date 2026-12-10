@@ -8,7 +8,7 @@ export const km = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `$
 export const minutes = (s: number) => `${Math.max(1, Math.round(s / 60))} min`;
 
 const loc = () => (lang.locale === "id" ? "id-ID" : "en-GB");
-/** PocketBase dates look like "2026-12-06 13:18:00.000Z", which older Safari can't parse. */
+/** Dates in text form ("2026-12-06 13:18:00.000Z", the server's store.DateTime) have a space, which older Safari can't parse. */
 export const when = (d: string | Date) => (typeof d === "string" ? new Date(d.replace(" ", "T")) : d);
 export const time = (d: string | Date) => when(d).toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit" });
 export const date = (d: string | Date) => when(d).toLocaleDateString(loc(), { day: "numeric", month: "short", year: "numeric" });

@@ -4,6 +4,5 @@
 node_modules
 build
 .svelte-kit
-server/pb_data
-server/pocketbase
+server/server
 src-tauri/target

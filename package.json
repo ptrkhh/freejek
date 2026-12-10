@@ -9,7 +9,7 @@
     "build": "vite build",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "tauri": "tauri",
-    "server": "cd server && go run . serve --publicDir=../build",
+    "server": "cd server && go run . -publicDir=../build",
     "test": "cd server && go test ./..."
   },
   "dependencies": {

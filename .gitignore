@@ -1,7 +1,6 @@
 node_modules/
 dist/
-server/pocketbase
-server/pb_data/
+server/server
 .env
 .env.*
 .DS_Store

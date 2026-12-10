@@ -1,13 +1,18 @@
 # Runs Freejek on this machine and puts it online through a Cloudflare tunnel (no open ports):
-#   docker compose up -d --build        # also how to deploy a change, after git pull
-# .env holds TUNNEL_TOKEN (the tunnel's public hostname points at http://pocketbase:8090),
-# PB_ADMIN_EMAIL / PB_ADMIN_PASSWORD for the admin UI at /_/, and optionally the FJ_* settings (see README).
+#   docker compose up -d --build --remove-orphans     # also how to deploy a change, after git pull
+# The data, sign-in and files are in Supabase; this machine only runs the server, so any machine with Docker can.
+# .env holds TUNNEL_TOKEN, SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_DB_URL (the session pooler's postgres URL),
+# and optionally the FJ_* settings (see README).
+x-logs: &logs
+  options: { max-size: 10m, max-file: "3" }
+
 services:
-  pocketbase:
+  app:
     build: .
     environment:
-      PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:?set PB_ADMIN_EMAIL in .env}
-      PB_ADMIN_PASSWORD: ${PB_ADMIN_PASSWORD:?set PB_ADMIN_PASSWORD in .env}
+      DATABASE_URL: ${SUPABASE_DB_URL:?set SUPABASE_DB_URL in .env}
+      SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL in .env}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?set SUPABASE_SECRET_KEY in .env}
       FJ_PHOTON_URL: ${FJ_PHOTON_URL:-http://photon:2322}
       # shortcut: the public Valhalla is for light use only; self-host it before launch (docs/roadmap.md).
       FJ_VALHALLA_URL: ${FJ_VALHALLA_URL:-https://valhalla1.openstreetmap.de}
@@ -15,9 +20,10 @@ services:
       FJ_DONATION_BANK: ${FJ_DONATION_BANK:-}
       FJ_SUPPORT_WHATSAPP: ${FJ_SUPPORT_WHATSAPP:-}
       FJ_SUPPORT_HOURS: ${FJ_SUPPORT_HOURS:-}
-    volumes:
-      # v2's own database; the v1 one stays untouched in the old pb_data volume.
-      - data:/data
+    networks:
+      default:
+        aliases: [pocketbase] # the tunnel's public hostname still points at http://pocketbase:8090
+    logging: *logs
     restart: unless-stopped
 
   # Place search. Its first start downloads and loads Indonesia's places (a minute or two); refresh monthly with
@@ -26,36 +32,45 @@ services:
     build: ./photon
     volumes:
       - photon:/data
+    logging: *logs
     restart: unless-stopped
 
-  # Copies PocketBase's nightly backup (02:00 WIB) off this machine at 02:30 and keeps 30 days of copies there. Off
-  # unless .env sets BACKUP_TO; for MEGA: BACKUP_TO=mega:Freejek/backups, MEGA_USER, and MEGA_PASS from `rclone obscure`.
-  # Restore: download a zip from there, then upload and restore it at /admin → Settings → Backups.
-  # shortcut: logs in with the password, so it breaks if the MEGA account turns on two-step login; failures only show
-  #   in `docker compose logs backup`, no alert.
+  # Supabase's free plan keeps no backups, so this dumps the database at every start and nightly at 02:30 WIB to
+  # BACKUP_TO, keeping 30 days there. Off unless .env sets BACKUP_TO; for MEGA: BACKUP_TO=mega:Freejek/backups,
+  # MEGA_USER, and MEGA_PASS from `rclone obscure`. Restore into an empty project, accounts first:
+  #   pg_restore -d "$URL" --data-only DAY-auth.dump && pg_restore -d "$URL" --no-owner DAY-public.dump
+  # shortcut: the files (driver photos and documents in Supabase Storage) aren't copied, so drivers re-upload them if
+  #   they're lost, and the restore line is untested. Failures only show in `docker compose logs backup`, no alert.
   backup:
-    image: rclone/rclone:1.76
+    build:
+      dockerfile_inline: |
+        FROM postgres:17-alpine
+        RUN apk add --no-cache rclone
     entrypoint: /bin/sh
     command:
       - -c
       - |
         [ -n "$$BACKUP_TO" ] || { echo "BACKUP_TO is not set: no off-site backup"; exec sleep infinity; }
+        cd /tmp
         while :; do
-          sleep $$(( (70200 - $$(date +%s) % 86400 + 86400) % 86400 ))
-          if rclone copy --include '*.zip' /data/backups "$$BACKUP_TO" && rclone delete --min-age 30d "$$BACKUP_TO"; then
-            echo "$$(date -u +%FT%TZ) copied"
+          d=$$(date -u +%F)
+          if pg_dump "$$DATABASE_URL" -Fc --no-owner --no-privileges -n public -f public.dump &&
+            pg_dump "$$DATABASE_URL" -Fc --data-only -t auth.users -t auth.identities -f auth.dump &&
+            rclone copyto public.dump "$$BACKUP_TO/$$d-public.dump" && rclone copyto auth.dump "$$BACKUP_TO/$$d-auth.dump" &&
+            rclone delete --min-age 30d "$$BACKUP_TO"; then
+            echo "$$(date -u +%FT%TZ) backed up, $$(cat public.dump auth.dump | wc -c) bytes"
           else
             echo "$$(date -u +%FT%TZ) FAILED"
           fi
-          sleep 60
+          sleep $$(( (70200 - $$(date +%s) % 86400 + 86400) % 86400 + 60 ))
         done
     environment:
+      DATABASE_URL: ${SUPABASE_DB_URL:-}
       BACKUP_TO: ${BACKUP_TO:-}
       RCLONE_CONFIG_MEGA_TYPE: mega
       RCLONE_CONFIG_MEGA_USER: ${MEGA_USER:-}
       RCLONE_CONFIG_MEGA_PASS: ${MEGA_PASS:-}
-    volumes:
-      - data:/data:ro
+    logging: *logs
     restart: unless-stopped
 
   cloudflared:
@@ -63,8 +78,8 @@ services:
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+    logging: *logs
     restart: unless-stopped
 
 volumes:
-  data:
   photon:
