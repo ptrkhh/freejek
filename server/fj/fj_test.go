@@ -178,6 +178,10 @@ func TestRide(t *testing.T) {
 	if again == "" {
 		t.Fatal("the withdrawn driver was not asked again")
 	}
+	r = s.post("/api/fj/driver/ping", drivers[loser], A)
+	if o, _ := r.body["offer"].(map[string]any); r.code != 200 || o["id"] != again {
+		t.Fatalf("the ping didn't bring the pending offer: %d %v", r.code, r.body)
+	}
 	if o := s.pending(winner, 300*time.Millisecond); o != "" {
 		t.Fatal("the driver who cancelled was asked again")
 	}

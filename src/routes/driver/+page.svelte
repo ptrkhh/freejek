@@ -91,6 +91,7 @@
     // The trip ended while the app slept: show how (null when the rider was handed to another driver).
     else if (job && live(job.status)) job = await q<Trip>(sb.from("trips").select().eq("id", job.id).single()).catch(() => null);
     offers = open;
+    open.forEach((o) => seen.add(o.id));
     today = { fare: done.reduce((s, x) => s + x.fare, 0), trips: done.length };
   }
 
@@ -105,16 +106,21 @@
       "offers",
       `driver=eq.${session.user!.id}`,
       (offer) => {
-        if (offer.status === "pending") {
-          if (!offers.some((o) => o.id === offer.id)) {
-            offers = [...offers, offer];
-            if (!job) ring();
-          }
-        } else offers = offers.filter((o) => o.id !== offer.id);
+        if (offer.status === "pending") add(offer);
+        else offers = offers.filter((o) => o.id !== offer.id);
       },
       () => refresh(), // after a reconnect: what changed while the connection was down
     );
     stops.push(stop);
+  }
+
+  // Offers this screen has had, so a late ping can't bring back one already answered.
+  const seen = new Set<string>();
+  function add(offer: Offer) {
+    if (seen.has(offer.id)) return;
+    seen.add(offer.id);
+    offers = [...offers, offer];
+    if (!job) ring();
   }
 
   let unfollow: (() => void) | null = null;
@@ -225,7 +231,9 @@
     if (!me) return;
     lastSent = Date.now();
     lastAt = me;
-    const r = await fj<{ online: boolean }>("driver/ping", me).catch(() => null);
+    const r = await fj<{ online: boolean; offer?: Offer }>("driver/ping", me).catch(() => null);
+    // Realtime can drop an insert, and an unanswered offer isn't made again: the ping brings one this screen missed.
+    if (r?.offer) add(r.offer);
     if (r && !r.online && driver?.online) {
       // Switched off elsewhere, e.g. on another phone.
       driver = { ...driver, online: false };

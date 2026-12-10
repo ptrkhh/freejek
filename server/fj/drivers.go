@@ -266,7 +266,12 @@ func (f *fj) driverPing(e *Event) error {
 	if err != nil {
 		return reply(e, err)
 	}
-	return e.JSON(http.StatusOK, map[string]any{"online": online})
+	out := map[string]any{"online": online}
+	// Supabase Realtime can drop an insert, and an unanswered offer is never made again: the app shows one it missed.
+	if o, err := f.app.FindFirstRecordByFilter("offers", "driver = {:u} and status = 'pending'", store.Params{"u": e.Auth.Id}); err == nil {
+		out["offer"] = o
+	}
+	return e.JSON(http.StatusOK, out)
 }
 
 // driverLink shows who is behind a driver's personal link (freejek.org/d/<code>), which riders open to make

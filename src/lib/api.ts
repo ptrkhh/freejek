@@ -53,7 +53,9 @@ export async function q<T>(query: PromiseLike<PostgrestSingleResponse<T>>): Prom
 export function watch<T>(table: string, filter: string, on: (row: T, event: "INSERT" | "UPDATE") => void, ready?: () => void) {
   // Not DELETE: Supabase can't filter those, so they'd arrive for any row; and nothing deletes a row a screen shows.
   const ch = sb
-    .channel(`${table}:${filter}:${crypto.randomUUID()}`)
+    // wait: SUBSCRIBED, and so the reload, only once the change feed runs. Without it Realtime confirms first, and
+    // after idling drops the changes of the next seconds.
+    .channel(`${table}:${filter}:${crypto.randomUUID()}`, { config: { postgres_changes_options: { wait: true } } })
     .on("postgres_changes", { event: "INSERT", schema: "public", table, filter }, (p) => on(p.new as T, "INSERT"))
     .on("postgres_changes", { event: "UPDATE", schema: "public", table, filter }, (p) => on(p.new as T, "UPDATE"))
     .subscribe((status) => status === "SUBSCRIBED" && ready?.());
