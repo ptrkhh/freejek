@@ -185,7 +185,7 @@
   }
 </script>
 
-<div class="map" bind:this={el} aria-label={t("Peta")} role="region"></div>
+<div class="map" bind:this={el} style:--bottom="{bottom}px" aria-label={t("Peta")} role="region"></div>
 {#if pin}
   <div class="center-pin" style:padding="72px 40px {bottom + 40}px {left + 40}px" aria-hidden="true"><div class="fj-marker pickup"></div></div>
 {/if}
@@ -198,6 +198,10 @@
     position: absolute;
     inset: 0;
     background: var(--surface);
+  }
+  /* MapLibre's attribution, which OpenStreetMap's licence wants visible, sits above the bottom sheet, not behind it. */
+  .map :global(.maplibregl-ctrl-bottom-right) {
+    bottom: var(--bottom);
   }
   .nomap {
     position: absolute;
