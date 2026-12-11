@@ -4,8 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="description" content="Ojek dan taksi online tanpa potongan. Seluruh ongkos untuk driver." />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" />
+    <script>
+      // The saved theme before the first paint, by the rule in src/lib/theme.svelte.ts, which keeps it up to date.
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.dataset.theme = "dark";
+          document.querySelector('meta[name="theme-color"]').content = "#0f1115";
+        }
+      } catch {}
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/192x192.png" />
     <link rel="apple-touch-icon" href="/icons/maskable-512x512.png" />

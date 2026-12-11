@@ -1,6 +1,6 @@
 /* Freejek design tokens. Brand: "Nila" indigo on white; the system font, so nothing extra downloads on 3G. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --nila: #2f3bd9;
   --on-nila: #fff;
   --nila-soft: #eef0ff;
@@ -21,23 +21,23 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --nila: #9aa5ff;
-    --on-nila: #0f1115;
-    --nila-soft: #23284a;
-    --ink: #eceef2;
-    --ink-2: #a3a9b7;
-    --bg: #0f1115;
-    --surface: #1a1d24;
-    --line: #2b2f38;
-    --danger: #ff8a7a;
-    --danger-soft: #3a1714;
-    --success: #4fd39a;
-    --warn-soft: #3a2f12;
-    --shadow: 0 2px 12px rgb(0 0 0 / 0.5);
-    --shadow-sheet: 0 -6px 28px rgb(0 0 0 / 0.55);
-  }
+/* Dark: chosen in the menu, or "auto" on a phone set to dark (src/lib/theme.svelte.ts). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --nila: #9aa5ff;
+  --on-nila: #0f1115;
+  --nila-soft: #23284a;
+  --ink: #eceef2;
+  --ink-2: #a3a9b7;
+  --bg: #0f1115;
+  --surface: #1a1d24;
+  --line: #2b2f38;
+  --danger: #ff8a7a;
+  --danger-soft: #3a1714;
+  --success: #4fd39a;
+  --warn-soft: #3a2f12;
+  --shadow: 0 2px 12px rgb(0 0 0 / 0.5);
+  --shadow-sheet: 0 -6px 28px rgb(0 0 0 / 0.55);
 }
 
 *,

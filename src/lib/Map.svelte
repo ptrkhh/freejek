@@ -27,10 +27,11 @@
 </script>
 
 <script lang="ts">
-  import type { Map as MapLibre, Marker, GeoJSONSource } from "maplibre-gl";
+  import type { Map as MapLibre, Marker, GeoJSONSource, StyleSpecification } from "maplibre-gl";
   import type { Service } from "./types";
   import { onDestroy, onMount } from "svelte";
   import { t } from "./i18n.svelte";
+  import { theme } from "./theme.svelte";
 
   let {
     pickup = null,
@@ -70,6 +71,45 @@
   let lib: typeof import("maplibre-gl") | undefined;
   const markers: Record<string, Marker | undefined> = {};
   let userMoved = false;
+  let shown = false; // whether the base map showing is the dark one
+
+  const routeData = $derived.by(() => {
+    const line = route ? decode(route) : pickup && dropoff ? [[pickup.lon, pickup.lat], [dropoff.lon, dropoff.lat]] : [];
+    const features = line.length > 1 ? [{ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: line } }] : [];
+    return { type: "FeatureCollection" as const, features };
+  });
+
+  const zonesData = $derived.by(() => {
+    // Circles as 32-sided polygons; good enough at street zoom.
+    const features = zones.map((z) => {
+      const ring: [number, number][] = [];
+      for (let i = 0; i <= 32; i++) {
+        const a = (i / 32) * 2 * Math.PI;
+        const dLat = (z.radius_m / 111320) * Math.cos(a);
+        const dLon = (z.radius_m / (111320 * Math.cos((z.center.lat * Math.PI) / 180))) * Math.sin(a);
+        ring.push([z.center.lon + dLon, z.center.lat + dLat]);
+      }
+      return { type: "Feature" as const, properties: { kind: z.kind }, geometry: { type: "Polygon" as const, coordinates: [ring] } };
+    });
+    return { type: "FeatureCollection" as const, features };
+  });
+
+  const tiles = (dark: boolean) => `https://tiles.openfreemap.org/styles/${dark ? "dark" : "liberty"}`;
+
+  // A base map with ours on top: the route, cased in the map's background colour, and the pickup zones.
+  function withOurs(style: StyleSpecification, dark: boolean): StyleSpecification {
+    return {
+      ...style,
+      sources: { ...style.sources, route: { type: "geojson", data: routeData }, zones: { type: "geojson", data: zonesData } },
+      layers: [
+        ...style.layers,
+        { id: "route-casing", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": dark ? "#0f1115" : "#ffffff", "line-width": 9 } },
+        { id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": dark ? "#9aa5ff" : "#2f3bd9", "line-width": 5 } },
+        { id: "zones", type: "fill", source: "zones", paint: { "fill-color": ["match", ["get", "kind"], "no_pickup", "#b42318", "#0e7a4b"], "fill-opacity": 0.14 } },
+        { id: "zones-line", type: "line", source: "zones", paint: { "line-color": ["match", ["get", "kind"], "no_pickup", "#b42318", "#0e7a4b"], "line-width": 1.5, "line-dasharray": [2, 2] } },
+      ],
+    };
+  }
 
   onMount(async () => {
     try {
@@ -82,10 +122,11 @@
       lib = ml;
       // MapLibre guesses its worker URL from import.meta.url, which breaks once bundled and under tauri://.
       ml.setWorkerUrl(worker.default);
-      const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+      const dark = (shown = theme.dark);
       const m = new ml.Map({
         container: el,
-        style: `https://tiles.openfreemap.org/styles/${dark ? "dark" : "liberty"}`,
+        style: tiles(dark),
+        transformStyle: (_, next) => withOurs(next, dark),
         center: me ? [me.lon, me.lat] : JAKARTA,
         zoom: me ? 15 : 11,
         attributionControl: { compact: true },
@@ -99,15 +140,7 @@
         onmoveend?.({ lat: c.lat, lon: c.lng }, userMoved);
         userMoved = false;
       });
-      m.on("load", () => {
-        m.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-        m.addLayer({ id: "route-casing", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": dark ? "#0f1115" : "#ffffff", "line-width": 9 } });
-        m.addLayer({ id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": dark ? "#9aa5ff" : "#2f3bd9", "line-width": 5 } });
-        m.addSource("zones", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-        m.addLayer({ id: "zones", type: "fill", source: "zones", paint: { "fill-color": ["match", ["get", "kind"], "no_pickup", "#b42318", "#0e7a4b"], "fill-opacity": 0.14 } });
-        m.addLayer({ id: "zones-line", type: "line", source: "zones", paint: { "line-color": ["match", ["get", "kind"], "no_pickup", "#b42318", "#0e7a4b"], "line-width": 1.5, "line-dasharray": [2, 2] } });
-        map = m;
-      });
+      m.on("load", () => (map = m));
     } catch {
       // No WebGL (old phones, blocklisted GPUs): everything still works from the lists, just without a map.
       failed = true;
@@ -137,26 +170,18 @@
   $effect(() => marker("me", me, "me", t("Lokasimu")));
 
   $effect(() => {
-    const line = route ? decode(route) : pickup && dropoff ? [[pickup.lon, pickup.lat], [dropoff.lon, dropoff.lat]] : [];
-    (map?.getSource("route") as GeoJSONSource | undefined)?.setData({
-      type: "FeatureCollection",
-      features: line.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line } }] : [],
-    });
+    (map?.getSource("route") as GeoJSONSource | undefined)?.setData(routeData);
+  });
+  $effect(() => {
+    (map?.getSource("zones") as GeoJSONSource | undefined)?.setData(zonesData);
   });
 
+  // The theme turned light or dark: swap the base map; ours comes along with the data it has by then.
   $effect(() => {
-    // Circles as 32-sided polygons; good enough at street zoom.
-    const features = zones.map((z) => {
-      const ring: [number, number][] = [];
-      for (let i = 0; i <= 32; i++) {
-        const a = (i / 32) * 2 * Math.PI;
-        const dLat = (z.radius_m / 111320) * Math.cos(a);
-        const dLon = (z.radius_m / (111320 * Math.cos((z.center.lat * Math.PI) / 180))) * Math.sin(a);
-        ring.push([z.center.lon + dLon, z.center.lat + dLat]);
-      }
-      return { type: "Feature" as const, properties: { kind: z.kind }, geometry: { type: "Polygon" as const, coordinates: [ring] } };
-    });
-    (map?.getSource("zones") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
+    const dark = theme.dark;
+    if (!map || dark === shown) return;
+    shown = dark;
+    map.setStyle(tiles(dark), { transformStyle: (_, next) => withOurs(next, dark) });
   });
 
   const pad = () => ({ top: edge < 40 ? edge : 72, bottom: bottom + edge, left: left + edge, right: edge });
