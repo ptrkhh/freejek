@@ -362,7 +362,7 @@
       {/if}
     </div>
     {#if mode === "home" || mode === "pin" || mode === "quote"}
-      <button class="icon-btn locate" style:bottom="{(wide ? 0 : sheetH) + 16}px" aria-label={t("Ke lokasiku")} onclick={() => locate()}>
+      <button class="icon-btn locate" style:bottom="{(wide ? 0 : sheetH) + 44}px" aria-label={t("Ke lokasiku")} onclick={() => locate()}>
         <Icon name="locate" />
       </button>
     {/if}
@@ -482,6 +482,7 @@
   .top.wide {
     left: 432px;
   }
+  /* 44px up, so the map's attribution row (24px plus a 10px margin) stays free below it. */
   .locate {
     position: absolute;
     right: 16px;

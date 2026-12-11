@@ -30,6 +30,8 @@
   let s = $state<Shared | null>(null);
   let gone = $state(false);
   let sheetH = $state(0);
+  let width = $state(innerWidth);
+  const wide = $derived(width >= 760);
 
   const name = $derived(s?.driver_name || t("Driver"));
   // An old location is worse than none: the driver may be far from it by now.
@@ -75,6 +77,7 @@
   <meta name="robots" content="noindex" />
 </svelte:head>
 
+<svelte:window bind:innerWidth={width} />
 <svelte:document onvisibilitychange={() => !document.hidden && s && active(s.status) && load()} />
 
 {#if gone}
@@ -85,7 +88,7 @@
     <a class="btn" href="/">{t("Buka Freejek")}</a>
   </main>
 {:else}
-  <MapView pickup={s?.pickup ?? null} dropoff={s?.dropoff ?? null} route={s?.route ?? ""} driver={driver} vehicle={s?.service} bottom={sheetH} />
+  <MapView pickup={s?.pickup ?? null} dropoff={s?.dropoff ?? null} route={s?.route ?? ""} driver={driver} vehicle={s?.service} bottom={wide ? 0 : sheetH} left={wide ? 416 : 0} />
   <Sheet bind:height={sheetH} label={t("Perjalanan")}>
     {#if !s}
       <p class="muted">{t("Memuat…")}</p>
