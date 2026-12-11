@@ -77,6 +77,9 @@ func (f *fj) putFile(user, field string, fh *multipart.FileHeader) (stored, erro
 		return s, invalid(field)
 	}
 	s.path = user + "/" + field + "-" + randomString(12, codeAlphabet) + "." + ext
+	if f.cfg.testSite() {
+		s.path = f.cfg.Schema + "/" + s.path // the live site's buckets, in a folder of the test site's own
+	}
 	return s, f.upload(s.bucket, s.path, typ, bytes.NewReader(body))
 }
 

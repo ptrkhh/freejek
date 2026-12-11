@@ -28,8 +28,12 @@ type Config struct {
 	SecretKey     string        // its secret API key, for files
 	DatabaseURL   string        // its Postgres
 	Mail          bool          // Supabase can send email, so password resets work
+	Schema        string        // the app's tables: "" (public) live, "staging" on the test site, staging.freejek.org
 	NoRateLimits  bool          // for tests
 }
+
+// testSite: this server runs the test site, whose data stays apart from the live site's in a schema of its own.
+func (c Config) testSite() bool { return c.Schema != "" && c.Schema != "public" }
 
 func ConfigFromEnv() Config {
 	return Config{
@@ -45,6 +49,7 @@ func ConfigFromEnv() Config {
 		SecretKey:     os.Getenv("SUPABASE_SECRET_KEY"),
 		DatabaseURL:   os.Getenv("DATABASE_URL"),
 		Mail:          os.Getenv("FJ_MAIL") == "1",
+		Schema:        os.Getenv("FJ_SCHEMA"),
 	}
 }
 

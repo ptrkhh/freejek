@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"errors"
 	"os"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -24,6 +26,84 @@ func user(t *testing.T, db *store.DB, id string) *store.Record {
 		t.Fatalf("profile: %v %v", u, err)
 	}
 	return u
+}
+
+// The test site's tables sit beside the live site's in the same database: migrating them changes nothing of the live
+// site's, and only accounts made on the test site get a profile there.
+func TestSchemaIsolation(t *testing.T) {
+	live := storetest.DB(t)
+	test := storetest.DBIn(t, "staging")
+	a, b := liveObjects(t, live), liveObjects(t, test)
+	if !slices.ContainsFunc(a, func(l string) bool { return strings.HasPrefix(l, "CREATE TRIGGER new_user AFTER INSERT ON auth.users") }) {
+		t.Fatal("the live sign-up trigger is missing from what's compared")
+	}
+	if !slices.Equal(a, b) {
+		t.Fatalf("migrating the test site changed the live site's objects:\nbefore: %q\nafter: %q", minus(a, b), minus(b, a))
+	}
+	var tables [2]string
+	for i, schema := range []string{"public", "staging"} {
+		if err := test.QueryRow("select string_agg(table_name, ' ' order by table_name) from information_schema.tables where table_schema = $1", schema).Scan(&tables[i]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if tables[0] != tables[1] {
+		t.Fatalf("tables: live %q, test site %q", tables[0], tables[1])
+	}
+
+	liveID, testID := "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+	if _, err := test.Exec(`insert into auth.users (id, raw_user_meta_data) values ($1, '{"name": "Ani"}'), ($2, '{"name": "Tes", "schema": "staging"}')`, liveID, testID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := test.FindRecordById("users", testID); err != nil {
+		t.Fatal("no profile for the test site's sign-up:", err)
+	}
+	if _, err := test.FindRecordById("users", liveID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal("a live sign-up got a profile on the test site:", err)
+	}
+	var n int
+	if err := test.QueryRow("select count(*) from public.users").Scan(&n); err != nil || n != 2 { // the live trigger takes every sign-up
+		t.Fatal("live profiles:", n, err)
+	}
+}
+
+// liveObjects lists what the live site has in the database: public's tables, grants, policies, functions and
+// triggers, the sign-up trigger on auth.users, the buckets and Realtime's tables.
+func liveObjects(t *testing.T, db *store.DB) []string {
+	t.Helper()
+	var s string
+	err := db.RunInTransaction(func(tx *store.DB) error {
+		// Postgres leaves out the schema of names on the search path: empty it, so both lists name all.
+		if _, err := tx.Exec("set local search_path = ''"); err != nil {
+			return err
+		}
+		return tx.QueryRow(`select string_agg(l, e'\n' order by l) from (
+			select format('column %s.%s %s %s %s', table_name, column_name, data_type, is_nullable, column_default) l from information_schema.columns where table_schema = 'public'
+			union all select format('index %s', indexdef) from pg_indexes where schemaname = 'public'
+			union all select format('constraint %s', pg_get_constraintdef(oid)) from pg_constraint where connamespace = 'public'::regnamespace
+			union all select format('grant %s %s %s', grantee, table_name, privilege_type) from information_schema.role_table_grants where table_schema = 'public'
+			union all select format('grant %s %s.%s %s', grantee, table_name, column_name, privilege_type) from information_schema.column_privileges where table_schema = 'public'
+			union all select format('policy %s.%s %s %s %s %s', tablename, policyname, cmd, roles, qual, with_check) from pg_policies where schemaname = 'public'
+			union all select pg_get_functiondef(oid) from pg_proc where pronamespace = 'public'::regnamespace
+			union all select pg_get_triggerdef(g.oid) from pg_trigger g join pg_class c on c.oid = g.tgrelid
+				where not g.tgisinternal and c.relnamespace in ('public'::regnamespace, 'auth'::regnamespace) and g.tgname not like 'staging%'
+			union all select format('realtime %s.%s', schemaname, tablename) from pg_publication_tables where pubname = 'supabase_realtime' and schemaname <> 'staging'
+			union all select format('bucket %s %s %s %s', id, public, file_size_limit, allowed_mime_types) from storage.buckets
+			union all select format('schema public %s', nspacl) from pg_namespace where nspname = 'public'
+		) x`).Scan(&s)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Split(s, "\n")
+}
+
+func minus(a, b []string) (out []string) {
+	for _, l := range a {
+		if !slices.Contains(b, l) {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 func TestRecords(t *testing.T) {

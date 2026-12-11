@@ -5,6 +5,7 @@
   import Toasts from "#lib/Toasts.svelte";
   import "#lib/Install.svelte"; // keeps Chrome's install offer, which comes once and early, for the install card
   import { boot } from "#lib/session.svelte.ts";
+  import { schema } from "#lib/api.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
 
   let { children } = $props();
@@ -20,11 +21,29 @@
 </script>
 
 <svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
+{#if schema !== "public"}<p class="staging">STAGING</p>{/if}
 {#if !online}<p class="offline" role="alert">{t("Kamu sedang offline. Kami coba sambungkan lagi…")}</p>{/if}
 {@render children()}
 <Toasts />
 
 <style>
+  /* The test site says so on every screen: its accounts and trips are throwaway ones. */
+  .staging {
+    position: fixed;
+    top: var(--safe-top);
+    left: 50%;
+    z-index: 95;
+    margin: 0;
+    padding: 1px 8px;
+    transform: translateX(-50%);
+    border-radius: 0 0 6px 6px;
+    background: #b45309;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    pointer-events: none;
+  }
   .offline {
     position: fixed;
     top: 0;
