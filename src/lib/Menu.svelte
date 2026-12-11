@@ -3,6 +3,7 @@
   import Avatar from "./Avatar.svelte";
   import { saveProfile, session, signOut } from "./session.svelte";
   import { lang, setLocale, t } from "./i18n.svelte";
+  import { setTheme, theme, type Theme } from "./theme.svelte";
   import { count } from "./donate";
 
   let { open = $bindable(false), mode = "rider" }: { open?: boolean; mode?: "rider" | "driver" } = $props();
@@ -21,6 +22,8 @@
     ["/transparansi", "info", t("Transparansi")],
     ["/tentang", "heart", t("Tentang Freejek")],
   ]);
+
+  const themes: [Theme, string][] = [["auto", "Otomatis"], ["light", "Terang"], ["dark", "Gelap"]];
 
   async function toggleLang() {
     const l = lang.locale === "id" ? "en" : "id";
@@ -47,6 +50,14 @@
         <li><a href="/donasi" onclick={() => { count("tapped"); open = false; }}><Icon name="heart" />{t("Dukung Freejek")}</a></li>
       {/if}
       <li><button onclick={toggleLang}><Icon name="globe" />{lang.locale === "id" ? "English" : "Bahasa Indonesia"}</button></li>
+      <li class="theme">
+        <Icon name="moon" />
+        <span class="grow" role="group" aria-label={t("Tema")}>
+          {#each themes as [c, label] (c)}
+            <button class="chip" aria-pressed={theme.choice === c} onclick={() => setTheme(c)}>{t(label)}</button>
+          {/each}
+        </span>
+      </li>
       {#if session.user}
         <li><button onclick={() => { signOut(); open = false; }}><Icon name="logout" />{t("Keluar")}</button></li>
       {/if}
@@ -82,8 +93,8 @@
     margin: 0;
     padding: 0;
   }
-  li a,
-  li button {
+  li > a,
+  li > button {
     display: flex;
     align-items: center;
     gap: 14px;
@@ -96,5 +107,22 @@
     font: 500 1rem var(--font);
     text-decoration: none;
     cursor: pointer;
+  }
+  .theme {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+    padding: 0 4px;
+  }
+  .theme span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .theme .chip {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0 10px;
   }
 </style>

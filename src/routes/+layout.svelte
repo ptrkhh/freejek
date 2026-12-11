@@ -7,6 +7,7 @@
   import { boot } from "#lib/session.svelte.ts";
   import { schema } from "#lib/api.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
+  import "#lib/theme.svelte.ts"; // so "auto" follows the phone switching to dark and back on every page
 
   let { children } = $props();
   let online = $state(navigator.onLine);
