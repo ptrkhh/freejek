@@ -1,0 +1,151 @@
+// Browser walk-through on the test site, staging.freejek.org: throwaway rider and driver accounts, one ride, with
+// screenshots of the driver's screens, the rider's and the public shared-trip page (into $OUT). Checks that no
+// button sits under the map's attribution and logs browser errors. Deletes its accounts and trips at the end.
+// Run through run.sh. Args: themes to shoot, e.g. "light dark".
+import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const { createClient } = createRequire(import.meta.url)("@supabase/supabase-js");
+const SITE = "https://staging.freejek.org", SCHEMA = "staging", DIR = process.env.OUT + "/";
+const SQL = process.env.FJ_SQL; // server/cmd/sql, built by run.sh
+const sql = (s) => {
+  const out = execFileSync(SQL, [], { input: s, encoding: "utf8" });
+  if (out.includes("\nERR ") || out.startsWith("ERR ")) throw new Error(out.slice(0, 300));
+  return out.split("\n").filter((l) => l.startsWith("   [")).map((l) => l.trim());
+};
+const tag = randomBytes(4).toString("hex"), password = randomBytes(12).toString("base64url");
+const monas = { lat: -6.1754, lon: 106.8272 }, gi = { lat: -6.1951, lon: 106.8217 };
+const people = [], trips = [], errors = [];
+
+async function account(role, name, phone) {
+  const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, { db: { schema: SCHEMA }, auth: { persistSession: false } });
+  const email = `walk-${tag}-${role}@freejek.org`;
+  const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, phone, share_phone: true, locale: "id", schema: SCHEMA } } });
+  if (error) throw new Error(`sign-up ${role}: ${error.code ?? error.message}`);
+  const p = { role, sb, email, id: data.user.id, token: data.session.access_token };
+  people.push(p);
+  return p;
+}
+async function api(p, path, body, method) {
+  const headers = p ? { Authorization: `Bearer ${p.token}` } : {};
+  if (body && !(body instanceof FormData)) headers["Content-Type"] = "application/json";
+  const r = await fetch(`${SITE}/api/fj/${path}`, { method: method ?? (body ? "POST" : "GET"), headers, body: body instanceof FormData ? body : body && JSON.stringify(body) });
+  const text = await r.text();
+  if (r.status >= 300) throw new Error(`${path}: ${r.status} ${text.slice(0, 120)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+// Buttons and links under the map's attribution (the bug of 9f5af39).
+async function overlaps(page) {
+  return page.evaluate(() => {
+    const a = document.querySelector(".maplibregl-ctrl-attrib");
+    if (!a) return "no map attribution";
+    const r = a.getBoundingClientRect();
+    const hit = [...document.querySelectorAll("button, a")]
+      .filter((b) => !a.contains(b) && !b.contains(a) && b.checkVisibility?.())
+      .filter((b) => { const q = b.getBoundingClientRect(); return q.width && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top; })
+      .map((b) => (b.getAttribute("aria-label") || b.textContent.trim()).slice(0, 30));
+    return hit.length ? "OVERLAP: " + hit.join(", ") : "attribution clear";
+  });
+}
+async function shot(page, name, { map = true } = {}) {
+  await page.waitForTimeout(map ? 2500 : 800); // map tiles and transitions
+  await page.screenshot({ path: `${DIR}${name}.png` });
+  console.log(`shot ${name}.png${map ? " — " + (await overlaps(page)) : ""}`);
+}
+
+const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const themes = process.argv.slice(2).length ? process.argv.slice(2) : ["light"];
+async function context(where, who) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "id-ID", ...(where ? { geolocation: { latitude: where.lat, longitude: where.lon }, permissions: ["geolocation"] } : {}) });
+  // "auto", so each() flipping the phone's setting switches the app live, maps and all (the default is light).
+  await ctx.addInitScript(() => localStorage.setItem("theme", "auto"));
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(`${who} pageerror: ${e.message.slice(0, 200)}`));
+  page.on("console", (m) => m.type() === "error" && errors.push(`${who} console: ${m.text().slice(0, 200)}`));
+  return page;
+}
+async function signIn(page, p) {
+  await page.goto(`${SITE}/masuk`);
+  await page.getByRole("tab", { name: "Masuk" }).click();
+  await page.locator("input[type=email]:visible").fill(p.email);
+  await page.locator("input[type=password]:visible").fill(password);
+  await page.locator("form:visible button.primary").click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/masuk"), { timeout: 15000 });
+}
+const each = async (pages, name, opts) => {
+  for (const th of themes) {
+    for (const pg of pages) await pg.emulateMedia({ colorScheme: th });
+    await shot(pages[0], `${name}-${th}`, opts);
+  }
+};
+
+try {
+  const rider = await account("rider", "Rina Uji", "+6281200000201");
+  const driver = await account("driver", "Dodi Uji", "+6281200000202");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  const form = new FormData();
+  for (const [k, v] of Object.entries({ vehicle_type: "bike", vehicle_brand: "Honda", vehicle_model: "Beat", vehicle_color: "Hitam", plate: "B 1234 UJI" })) form.set(k, v);
+  for (const k of ["photo", "qris", "ktp", "sim", "stnk", "selfie"]) form.set(k, new Blob([png], { type: "image/png" }), `${k}.png`);
+  await api(driver, "driver", form);
+  sql(`update ${SCHEMA}.drivers set status = 'approved' where user_id = '${driver.id}'`);
+  console.log("accounts ready, driver approved");
+
+  const d = await context({ lat: monas.lat + 0.001, lon: monas.lon }, "driver");
+  await signIn(d, driver);
+  await d.goto(`${SITE}/driver`);
+  await d.getByText("Anda sedang offline").waitFor({ timeout: 15000 });
+  await each([d], "1-driver-offline");
+  await d.getByRole("button", { name: "Mulai menerima order" }).click();
+  await d.getByRole("button", { name: "Berhenti menerima order" }).waitFor({ timeout: 15000 });
+  await each([d], "2-driver-online");
+
+  const quote = await api(null, "quote", { pickup: monas, dropoff: gi });
+  const fare = quote.options.find((o) => o.service === "bike").fare;
+  const trip = await api(rider, "trips", { pickup: monas, dropoff: gi, pickup_address: "Monas, Gambir", dropoff_address: "Grand Indonesia", payment: "cash", service: "bike", fare });
+  trips.push(trip.id);
+  await d.getByRole("button", { name: "Terima order" }).waitFor({ timeout: 30000 });
+  await shot(d, "3-driver-offer-light"); // the offer lasts 15 s: one shot, then accept
+  await d.getByRole("button", { name: "Terima order" }).click();
+  await d.getByRole("button", { name: "Saya sudah sampai" }).waitFor({ timeout: 15000 });
+  await each([d], "4-driver-pickup");
+
+  const r = await context(monas, "rider");
+  await signIn(r, rider);
+  await r.goto(SITE + "/");
+  await each([r], "5-rider-accepted");
+
+  const { data: t } = await rider.sb.from("trips").select("share_token").eq("id", trip.id).single();
+  const s = await context(null, "share");
+  await s.goto(`${SITE}/s/${t.share_token}`);
+  await each([s], "6-share-accepted");
+
+  await d.getByRole("button", { name: "Saya sudah sampai" }).click();
+  await d.getByRole("button", { name: "Penumpang sudah naik, mulai" }).waitFor({ timeout: 15000 });
+  await each([d], "7-driver-arrived");
+  await d.getByRole("button", { name: "Penumpang sudah naik, mulai" }).click();
+  await d.getByRole("button", { name: "Sampai, selesaikan" }).waitFor({ timeout: 15000 });
+  await each([d], "8-driver-ongoing");
+  await s.reload();
+  await each([s], "9-share-ongoing");
+  await d.getByRole("button", { name: "Sampai, selesaikan" }).click();
+  await shot(d, "10-driver-paid-light", { map: false });
+  await d.getByRole("button", { name: "Ya, sudah dibayar" }).click();
+  await d.getByRole("button", { name: "Cari order lagi" }).first().waitFor({ timeout: 15000 });
+  await each([d], "11-driver-done", { map: false });
+  await each([r], "12-rider-done", { map: false });
+  await s.reload();
+  await each([s], "13-share-done", { map: false });
+} catch (e) {
+  console.log("FAILED:", e.message.split("\n")[0]);
+  for (const pg of browser.contexts().flatMap((c) => c.pages())) await pg.screenshot({ path: `${DIR}fail-${pg.url().split("/")[3] || "home"}.png` }).catch(() => {});
+} finally {
+  for (const p of people) await api(p, "account", undefined, "DELETE").catch((e) => (console.log("delete via app failed:", e.message), sql(`delete from auth.users where id = '${p.id}'`)));
+  if (trips.length) sql(`delete from ${SCHEMA}.trips where id in (${trips.map((x) => `'${x}'`).join(",")})`);
+  const ids = people.map((p) => `'${p.id}'`).join(",") || "null";
+  console.log("left over [accounts trips files]:", sql(`select (select count(*) from auth.users where id in (${ids})), (select count(*) from ${SCHEMA}.trips where rider in (${ids}) or driver in (${ids})), (select count(*) from storage.objects where (storage.foldername(name))[2] in (${ids}))`)[0]);
+  console.log(errors.length ? "browser errors:\n  " + [...new Set(errors)].join("\n  ") : "no browser errors");
+  await browser.close();
+}
