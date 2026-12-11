@@ -97,6 +97,7 @@ npm run check                       # type check
 | `FJ_VALHALLA_URL` | Road routing ([Valhalla](https://github.com/valhalla/valhalla)). Empty: straight line × 1.5 + 1.5 km |
 | `FJ_DONATION_QRIS`, `FJ_DONATION_BANK` | The yayasan's QRIS image URL and bank line. Both empty: no donation asks anywhere |
 | `FJ_SUPPORT_WHATSAPP`, `FJ_SUPPORT_HOURS` | The support number (E.164) and hours shown in `/bantuan` |
+| `FJ_SCHEMA` | Unset on the live site. The test site sets `staging`: its tables live in that schema of the same Supabase project, its files in a `staging/` folder |
 
 ## Put it online
 
@@ -106,7 +107,7 @@ The server serves the API and the web app on one domain. It runs in Docker on an
 docker compose up -d --build --remove-orphans    # builds the app and server, then runs them with cloudflared; restarted on boot
 ```
 
-`.env` (never committed) holds `TUNNEL_TOKEN` from Cloudflare → Networking → Tunnels; `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_DB_URL` from the Supabase project; `BACKUP_TO`, `MEGA_USER` and `MEGA_PASS` for the backups; and optionally the `FJ_*` settings above. In the tunnel, publish the domain to `http://app:8090`. To deploy a change: `git pull && docker compose up -d --build --remove-orphans`. Migrations run on start.
+`.env` (never committed) holds `TUNNEL_TOKEN` from Cloudflare → Networking → Tunnels; `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_DB_URL` from the Supabase project; `BACKUP_TO`, `MEGA_USER` and `MEGA_PASS` for the backups; and optionally the `FJ_*` settings above. In the tunnel, publish the domain to `http://app:8090`, and `staging.` the domain to `http://staging:8090`: the test site, for trying a change with throwaway accounts before the live site gets it. To deploy a change: `git pull && docker compose build app && docker compose up -d staging`, try it there, then `docker compose up -d app`. Migrations run on start, so the test site runs them first, on its own copy of the tables (Supabase → Settings → Data API must list `staging` among the exposed schemas).
 
 - **Install:** riders and drivers open the address in Chrome and tap ⋮ → *Instal aplikasi*. On iPhone: Safari → Bagikan → *Tambahkan ke Layar Utama*. Location needs HTTPS.
 - **Web app limits:** the driver's position updates only while Freejek is open (it keeps the screen on). A driver who switches to another app gets offers as push notifications for 2 minutes, then none until they come back, and riders see their position freeze while they navigate in Google Maps. The Android build fixes this (see roadmap).

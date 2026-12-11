@@ -31,7 +31,7 @@ func main() {
 func run(log *slog.Logger, addr, publicDir string) error {
 	cfg := fj.ConfigFromEnv()
 	cfg.PublicDir = publicDir
-	db, err := store.Open(cfg.DatabaseURL, log)
+	db, err := store.Open(cfg.DatabaseURL, cfg.Schema, log)
 	if err != nil {
 		return err
 	}

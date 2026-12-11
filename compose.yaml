@@ -1,5 +1,8 @@
 # Runs Freejek on this machine and puts it online through a Cloudflare tunnel (no open ports):
-#   docker compose up -d --build --remove-orphans     # also how to deploy a change, after git pull
+#   docker compose up -d --build --remove-orphans     # everything at once
+# To deploy a change, after git pull, the test site first:
+#   docker compose build app && docker compose up -d staging    # try it on staging.freejek.org, then:
+#   docker compose up -d app
 # The data, sign-in and files are in Supabase; this machine only runs the server, so any machine with Docker can.
 # .env holds TUNNEL_TOKEN, SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_DB_URL (the session pooler's postgres URL),
 # and optionally the FJ_* settings (see README).
@@ -9,7 +12,8 @@ x-logs: &logs
 services:
   app:
     build: .
-    environment:
+    image: freejek-app
+    environment: &app-env
       DATABASE_URL: ${SUPABASE_DB_URL:?set SUPABASE_DB_URL in .env}
       SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL in .env}
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?set SUPABASE_SECRET_KEY in .env}
@@ -20,6 +24,18 @@ services:
       FJ_DONATION_BANK: ${FJ_DONATION_BANK:-}
       FJ_SUPPORT_WHATSAPP: ${FJ_SUPPORT_WHATSAPP:-}
       FJ_SUPPORT_HOURS: ${FJ_SUPPORT_HOURS:-}
+    logging: *logs
+    restart: unless-stopped
+
+  # The test site, staging.freejek.org: the same image, with its tables in the "staging" schema of the same Supabase
+  # project (only accounts made there get a profile there; see forSchema in server/store/store.go), so a build and its
+  # migrations run there first. Supabase's Data API must expose the schema (Settings → Data API → Exposed schemas).
+  staging:
+    image: freejek-app
+    pull_policy: never # it's the app's build, never a pulled image of that name
+    environment:
+      <<: *app-env
+      FJ_SCHEMA: staging
     logging: *logs
     restart: unless-stopped
 

@@ -74,7 +74,7 @@ func setup() error {
 	if err := exec("fj_template", supabase); err != nil {
 		return err
 	}
-	db, err := store.Open(base+"fj_template", slog.New(slog.DiscardHandler))
+	db, err := store.Open(base+"fj_template", "", slog.New(slog.DiscardHandler))
 	if err != nil {
 		return err
 	}
@@ -93,18 +93,21 @@ func exec(database, sql string) error {
 }
 
 // DB returns a new database with the schema and no rows.
-func DB(t testing.TB) *store.DB {
+func DB(t testing.TB) *store.DB { return DBIn(t, "") }
+
+// DBIn is DB with the app's tables in schema, migrated beside the live site's public one, as on the test site.
+func DBIn(t testing.TB, schema string) *store.DB {
 	t.Helper()
 	name := fmt.Sprintf("t%d", n.Add(1))
 	if err := exec("postgres", "create database "+name+" template fj_template"); err != nil {
 		t.Fatal(err)
 	}
-	db, err := store.Open(base+name, slog.New(slog.DiscardHandler))
+	db, err := store.Open(base+name, schema, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := db.Migrate(migrations.Files); err != nil { // nothing left to run: this loads the column types
+	if err := db.Migrate(migrations.Files); err != nil { // public: nothing left to run, this loads the column types
 		t.Fatal(err)
 	}
 	return db

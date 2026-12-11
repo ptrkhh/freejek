@@ -4,9 +4,12 @@ import { createClient, isAuthError, type PostgrestSingleResponse } from "@supaba
 export const inTauri = "__TAURI_INTERNALS__" in window;
 export const origin = inTauri ? "https://freejek.org" : location.origin;
 
+/** Where this site's tables are: the test site, staging.freejek.org, keeps its own beside the live ones in the same
+ * Supabase project, so its accounts and trips never mix with real ones. Sign-up says it too, for the database. */
+export const schema = location.hostname.startsWith("staging.") ? "staging" : "public";
+
 /** Supabase: sign-in, reading one's own rows (row security decides which) and live updates. The key is public by design. */
-// shortcut: the app always talks to the freejek Supabase project; make it a build setting when there's a staging project.
-export const sb = createClient("https://esnqhohwnphcyibqwotr.supabase.co", "sb_publishable_SXgghV-on8VPsC80gspQ8w_pyfnKFri");
+export const sb = createClient("https://esnqhohwnphcyibqwotr.supabase.co", "sb_publishable_SXgghV-on8VPsC80gspQ8w_pyfnKFri", { db: { schema } });
 
 /** A failed call: the server's code ("bad_state", "outside_area", …) or "offline", "rate_limited", "server", …; see errors.ts. */
 export class ApiError extends Error {
@@ -56,8 +59,8 @@ export function watch<T>(table: string, filter: string, on: (row: T, event: "INS
     // wait: SUBSCRIBED, and so the reload, only once the change feed runs. Without it Realtime confirms first, and
     // after idling drops the changes of the next seconds.
     .channel(`${table}:${filter}:${crypto.randomUUID()}`, { config: { postgres_changes_options: { wait: true } } })
-    .on("postgres_changes", { event: "INSERT", schema: "public", table, filter }, (p) => on(p.new as T, "INSERT"))
-    .on("postgres_changes", { event: "UPDATE", schema: "public", table, filter }, (p) => on(p.new as T, "UPDATE"))
+    .on("postgres_changes", { event: "INSERT", schema, table, filter }, (p) => on(p.new as T, "INSERT"))
+    .on("postgres_changes", { event: "UPDATE", schema, table, filter }, (p) => on(p.new as T, "UPDATE"))
     .subscribe((status) => status === "SUBSCRIBED" && ready?.());
   return () => void sb.removeChannel(ch);
 }

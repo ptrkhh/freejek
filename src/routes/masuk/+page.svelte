@@ -3,7 +3,7 @@
   import { page } from "$app/state";
   import AppBar from "#lib/AppBar.svelte";
   import Dialog from "#lib/Dialog.svelte";
-  import { sb } from "#lib/api.ts";
+  import { sb, schema } from "#lib/api.ts";
   import { loadProfile, session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
@@ -34,7 +34,7 @@
       // The database copies name, phone, share_phone and locale into the users row.
       const { data, error: failed } =
         tab === "up"
-          ? await sb.auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim(), phone: e164, share_phone: sharePhone, locale: lang.locale } } })
+          ? await sb.auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim(), phone: e164, share_phone: sharePhone, locale: lang.locale, schema } } })
           : await sb.auth.signInWithPassword({ email: email.trim(), password });
       if (failed) throw failed;
       await loadProfile(data.user);

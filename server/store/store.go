@@ -3,6 +3,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -33,6 +34,7 @@ type DB struct {
 	conflict *bool  // a statement in tx lost a race, even if fn swallowed the error
 	cols     map[string]map[string]column
 	log      *slog.Logger
+	schema   string // where the app's tables are: "public", or the test site's own (see forSchema)
 }
 
 type column struct {
@@ -46,13 +48,22 @@ type querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// Open connects to Postgres; call Migrate before using the records API.
-func Open(url string, log *slog.Logger) (*DB, error) {
+// Open connects to Postgres, with the app's tables in schema ("" = public); call Migrate before using the records API.
+func Open(url, schema string, log *slog.Logger) (*DB, error) {
+	schema = cmp.Or(schema, "public")
+	if !regexp.MustCompile(`^[a-z_][a-z0-9_]*$`).MatchString(schema) {
+		return nil, fmt.Errorf("bad schema name %q", schema)
+	}
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return nil, err
 	}
 	cfg.MaxConns = 8 // shortcut: well under the free plan's pooler limit; raise with the plan
+	// Every connection names its schema, the live site's too: the pooler may hand on a session the test site set up.
+	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error {
+		_, err := c.Exec(ctx, "set search_path to "+ident(schema)+", extensions")
+		return err
+	}
 	pool, err := pgxpool.NewWithConfig(bg, cfg)
 	if err != nil {
 		return nil, err
@@ -61,7 +72,7 @@ func Open(url string, log *slog.Logger) (*DB, error) {
 		pool.Close()
 		return nil, err
 	}
-	return &DB{pool: pool, log: log}, nil
+	return &DB{pool: pool, log: log, schema: schema}, nil
 }
 
 func (db *DB) Close()               { db.pool.Close() }
@@ -76,9 +87,11 @@ func (db *DB) q() querier {
 
 // Migrate runs the .sql files that haven't run yet, in name order, each in a transaction of its own.
 func (db *DB) Migrate(files fs.FS) error {
+	s := ident(db.schema)
 	// Row security with no policies: Supabase's API roles can neither read nor change it.
-	if _, err := db.pool.Exec(bg, `create table if not exists public.schema_migrations (name text primary key, applied timestamptz not null default now());
-		alter table public.schema_migrations enable row level security`); err != nil {
+	if _, err := db.pool.Exec(bg, `create schema if not exists `+s+`;
+		create table if not exists `+s+`.schema_migrations (name text primary key, applied timestamptz not null default now());
+		alter table `+s+`.schema_migrations enable row level security`); err != nil {
 		return err
 	}
 	names, err := fs.Glob(files, "*.sql")
@@ -88,17 +101,17 @@ func (db *DB) Migrate(files fs.FS) error {
 	for _, name := range names {
 		err := pgx.BeginFunc(bg, db.pool, func(tx pgx.Tx) error {
 			var done bool
-			if err := tx.QueryRow(bg, "select exists (select 1 from public.schema_migrations where name = $1)", name).Scan(&done); err != nil || done {
+			if err := tx.QueryRow(bg, "select exists (select 1 from "+s+".schema_migrations where name = $1)", name).Scan(&done); err != nil || done {
 				return err
 			}
 			body, err := fs.ReadFile(files, name)
 			if err != nil {
 				return err
 			}
-			if _, err := tx.Exec(bg, string(body)); err != nil { // no arguments: the simple protocol, so many statements
+			if _, err := tx.Exec(bg, forSchema(string(body), db.schema)); err != nil { // no arguments: the simple protocol, so many statements
 				return fmt.Errorf("%s: %w", name, err)
 			}
-			_, err = tx.Exec(bg, "insert into public.schema_migrations (name) values ($1)", name)
+			_, err = tx.Exec(bg, "insert into "+s+".schema_migrations (name) values ($1)", name)
 			return err
 		})
 		if err != nil {
@@ -108,8 +121,24 @@ func (db *DB) Migrate(files fs.FS) error {
 	return db.loadColumns()
 }
 
+// forSchema points a migration, written for the live site's public schema, at the test site's schema in the same
+// database. auth.users is shared: the copy's sign-up trigger gets a name of its own and fires only for accounts made
+// on the test site (their sign-up says so), so live sign-ups never wait on the copy, nor land in it. The buckets and
+// Realtime's publication are shared as they are. TestSchemaIsolation checks the copy changes nothing of the live site's.
+func forSchema(sql, schema string) string {
+	if schema == "public" {
+		return sql
+	}
+	return strings.NewReplacer(
+		"public.", schema+".",
+		"schema public", "schema "+schema,
+		"trigger new_user after insert on auth.users for each row",
+		"trigger "+schema+"_new_user after insert on auth.users for each row when (new.raw_user_meta_data->>'schema' = '"+schema+"')",
+	).Replace(sql)
+}
+
 func (db *DB) loadColumns() error {
-	rows, err := db.pool.Query(bg, "select table_name, column_name, data_type, is_nullable = 'NO' from information_schema.columns where table_schema = 'public'")
+	rows, err := db.pool.Query(bg, "select table_name, column_name, data_type, is_nullable = 'NO' from information_schema.columns where table_schema = $1", db.schema)
 	if err != nil {
 		return err
 	}

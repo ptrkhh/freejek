@@ -82,6 +82,9 @@ func (f *fj) serveWeb(mux *http.ServeMux) error {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("Permissions-Policy", "geolocation=(self), camera=(), microphone=(), payment=()")
+		if f.cfg.testSite() {
+			h.Set("X-Robots-Tag", "noindex") // so nobody finds the test site by search and signs up there
+		}
 		if name := strings.TrimPrefix(path.Clean("/"+r.PathValue("path")), "/"); name != "" {
 			if st, err := fs.Stat(site, name); err != nil || st.IsDir() { // no folder listings
 				if _, err := fs.Stat(site, path.Join(name, "index.html")); err != nil {
