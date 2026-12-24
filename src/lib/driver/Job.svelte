@@ -27,6 +27,7 @@
   let cancelling = $state(false);
   let reason = $state("");
   let busy = $state(false);
+  let blocked = $state(false);
   let now = $state(Date.now());
 
   const name = $derived(firstName(trip.rider_name) || t("Penumpang"));
@@ -52,6 +53,18 @@
     }
   }
 
+  async function block() {
+    busy = true;
+    try {
+      await fj(`trips/${trip.id}/rate`, { good: false, block: true });
+      blocked = true;
+    } catch (e) {
+      toast(message(e));
+    } finally {
+      busy = false;
+    }
+  }
+
   const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 </script>
 
@@ -70,6 +83,11 @@
     <h2>{trip.cancelled_by === "rider" ? t("Penumpang membatalkan") : t("Perjalanan dibatalkan")}</h2>
     {#if trip.cancel_reason}<p class="muted">{t("Alasan: {1}", t(trip.cancel_reason))}</p>{/if}
     <button class="btn primary block" onclick={onclose}>{t("Cari order lagi")}</button>
+    {#if trip.cancelled_by === "rider"}
+      <button class="btn ghost block" disabled={busy || blocked} onclick={block}>
+        {blocked ? t("Penumpang ini tidak akan ditawarkan lagi") : t("Jangan tawarkan penumpang ini lagi")}
+      </button>
+    {/if}
   </div>
 {:else}
   <div class="stack">
@@ -85,6 +103,7 @@
       <p class="addr">{(trip.status === "ongoing" ? trip.dropoff_address : trip.pickup_address) || t("Titik di peta")}</p>
       {#if trip.status !== "ongoing" && trip.pickup_note}<p class="small">{t("Patokan: {1}", trip.pickup_note)}</p>{/if}
       <button class="btn small" onclick={() => openExternal(navigateUrl(target))}><Icon name="nav" size={18} />{t("Navigasi")}</button>
+      {#if trip.status === "accepted"}<p class="small muted">{t("Sesekali buka lagi Freejek: selama Anda di aplikasi peta, penumpang tidak melihat posisi Anda.")}</p>{/if}
     </div>
 
     <div class="rider row">
@@ -138,6 +157,9 @@
       ? t("Pastikan Anda sudah menerima {1} tunai dari {2}.", rupiah(trip.fare), name)
       : t("Pastikan pembayaran {1} sudah masuk ke QRIS Anda.", rupiah(trip.fare))}
   </p>
+  {#if trip.payment === "qris" && trip.driver_qris}
+    <img class="qris" src={trip.driver_qris} alt={t("QRIS Anda, untuk dipindai penumpang")} />
+  {/if}
   {#snippet actions()}
     <button class="btn primary block" disabled={busy} onclick={() => act("complete")}>{t("Ya, sudah dibayar")}</button>
     <button class="btn block" onclick={() => (finishing = false)}>{t("Belum")}</button>
@@ -160,6 +182,14 @@
 </Dialog>
 
 <style>
+  .qris {
+    display: block;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+    border-radius: 12px;
+    background: #fff;
+  }
   .step {
     color: var(--nila);
     font-weight: 700;

@@ -202,7 +202,7 @@ func TestRide(t *testing.T) {
 	}
 
 	// Anyone with the link can follow the trip for an hour after it ends; they see the driver's first name only.
-	sh := s.do("GET", "/api/fj/share/"+tr.GetString("share_token"), "", nil)
+	sh := s.do("GET", "/api/fj/share/"+s.record("trips", trip).GetString("share_token"), "", nil)
 	s.want(sh, 200, "share link")
 	if sh.body["status"] != "completed" || sh.body["rider_phone"] != nil || (sh.body["driver_name"] != "Budi" && sh.body["driver_name"] != "Agus") {
 		t.Fatalf("share page: %v", sh.body)
@@ -533,6 +533,9 @@ func TestStandbyAndWake(t *testing.T) {
 			t.Fatalf("%s got an offer", d.GetString("plate"))
 		}
 	}
+	if s.record("drivers", gone.Id).GetDateTime("woken_at").IsZero() {
+		t.Fatal("a driver busy in another app for 20 minutes, who never pressed stop, wasn't woken")
+	}
 	if s.record("drivers", sleeper.Id).GetDateTime("woken_at").IsZero() || !s.record("drivers", asleep.Id).GetDateTime("woken_at").IsZero() {
 		t.Fatal("woke the wrong drivers")
 	}
@@ -606,6 +609,25 @@ func TestSweepAndEnd(t *testing.T) {
 		t.Fatal("the silent driver is still online")
 	}
 	s.want(s.post("/api/fj/trips/"+id+"/cancel", rt, nil), 200, "cancelling the handed-back trip")
+
+	// 5 km from the pickup and following Google Maps, a driver has the ride's 20 minutes on top.
+	id = ride()
+	tr := s.record("trips", id)
+	tr.Set("driver_location", store.GeoPoint{Lat: -6.245, Lon: 106.82})
+	if err := s.app.Save(tr); err != nil {
+		t.Fatal(err)
+	}
+	age(id, 20*time.Minute)
+	f.sweep()
+	if s.record("trips", id).GetString("status") != "accepted" {
+		t.Fatal("a driver still riding to a far pickup lost the trip")
+	}
+	age(id, 35*time.Minute)
+	f.sweep()
+	if s.record("trips", id).GetString("status") != "requested" {
+		t.Fatal("a driver silent far too long kept the trip")
+	}
+	s.want(s.post("/api/fj/trips/"+id+"/cancel", rt, nil), 200, "cancelling again")
 
 	// A ride long past its time is completed; a pickup nobody moved on from in an hour is cancelled.
 	id = ride("arrive", "start")

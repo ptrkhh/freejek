@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -135,12 +136,22 @@ func (l *limiter) allow(key string, r rule) bool {
 
 // clientIP is the visitor's address: Cloudflare's tunnel puts it in a header, else everyone would share one limit.
 // shortcut: trusts the header from anyone who can reach the port; the port is only on the tunnel's network.
+// One home gets a whole IPv6 /64, so those count as one address.
 func clientIP(r *http.Request) string {
-	if ip := r.Header.Get("CF-Connecting-IP"); ip != "" {
-		return ip
+	host := r.Header.Get("CF-Connecting-IP")
+	if host == "" {
+		host, _, _ = net.SplitHostPort(r.RemoteAddr)
 	}
-	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if ip, err := netip.ParseAddr(host); err == nil && ip.Is6() && !ip.Is4In6() {
+		block, _ := ip.Prefix(64)
+		return block.String()
+	}
 	return host
+}
+
+// mayDo limits what one account does per minute, wherever it connects from.
+func (f *fj) mayDo(e *Event, what string, max int) bool {
+	return f.cfg.NoRateLimits || f.limits.allow(what+" by "+e.Auth.Id, rule{max, time.Minute})
 }
 
 // handle adds an API route: the body size it accepts, its rate limit, who may call it, and how its errors are sent.

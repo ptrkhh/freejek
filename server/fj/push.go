@@ -145,13 +145,26 @@ var notices = map[string]map[string]notice{
 		"id": {"Ada penumpang di dekat Anda", "Order {1}, jemput sekitar {2} dari Anda. Buka Freejek dan mulai menerima order."},
 		"en": {"A rider near you needs a ride", "A {1} ride, pickup about {2} from you. Open Freejek and start taking rides."},
 	},
+	// How staff's review of a driver ended, by the driver's new status.
+	"approved": {
+		"id": {"Anda sudah bisa narik", "Pendaftaran disetujui. Buka Freejek dan mulai menerima order."},
+		"en": {"You can start driving", "Your application was approved. Open Freejek and start taking rides."},
+	},
+	"rejected": {
+		"id": {"Pendaftaran perlu diperbaiki", "Buka Freejek untuk membaca catatan dari tim kami."},
+		"en": {"Your application needs a fix", "Open Freejek to read our team's note."},
+	},
+	"suspended": {
+		"id": {"Akun driver dibekukan", "Buka Freejek untuk membaca alasannya atau menghubungi kami."},
+		"en": {"Driver account suspended", "Open Freejek to read why, or to contact us."},
+	},
 	"silent": {
 		"id": {"Buka Freejek", "Posisi Anda tidak terkirim. Buka aplikasinya, atau order dialihkan ke driver lain dalam 5 menit."},
 		"en": {"Open Freejek", "We're not getting your location. Open the app, or the ride goes to another driver in 5 minutes."},
 	},
 	"handed_over": {
-		"id": {"Order dialihkan", "Posisi Anda tidak terkirim selama 10 menit, jadi penumpang dicarikan driver lain."},
-		"en": {"Ride reassigned", "We had no location from you for 10 minutes, so the rider is getting another driver."},
+		"id": {"Order dialihkan", "Posisi Anda terlalu lama tidak terkirim, jadi penumpang dicarikan driver lain."},
+		"en": {"Ride reassigned", "We had no location from you for too long, so the rider is getting another driver."},
 	},
 	"driver_lost": {
 		"id": {"Mencari driver lain", "Driver tidak bisa dihubungi. Kami carikan driver lain untukmu."},
@@ -175,8 +188,8 @@ var notices = map[string]map[string]notice{
 		"en": {"SOS!", "{1} pressed the emergency button. Their location is in the report, in the dashboard."},
 	},
 	"staff_handed": {
-		"id": {"Driver hilang kontak", "{1} ({2}) tidak mengirim posisi 10 menit dalam perjalanan menjemput. Order dialihkan."},
-		"en": {"Driver went silent", "{1} ({2}) sent no location for 10 minutes on the way to a pickup. The ride was reassigned."},
+		"id": {"Driver hilang kontak", "{1} ({2}) terlalu lama tidak mengirim posisi dalam perjalanan menjemput. Order dialihkan."},
+		"en": {"Driver went silent", "{1} ({2}) sent no location for too long on the way to a pickup. The ride was reassigned."},
 	},
 	"staff_closed": {
 		"id": {"Perjalanan ditutup otomatis", "{1} ({2}) tidak menyelesaikan perjalanan jauh melewati waktunya. Cek apakah semua baik-baik saja."},

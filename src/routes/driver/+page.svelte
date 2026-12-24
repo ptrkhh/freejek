@@ -348,7 +348,7 @@
       <section class="stack">
         <h1>{driver.status === "pending" ? t("Pendaftaran sedang ditinjau") : driver.status === "rejected" ? t("Pendaftaran belum diterima") : t("Akun driver dibekukan")}</h1>
         {#if driver.status === "pending"}
-          <p>{t("Tim Freejek memeriksa dokumen Anda. Biasanya selesai dalam 1–3 hari kerja. Kami kabari lewat WhatsApp.")}</p>
+          <p>{t("Tim Freejek memeriksa dokumen Anda. Hasilnya muncul di halaman ini, dan lewat notifikasi kalau Anda mengizinkannya.")}</p>
         {/if}
         {#if driver.note}<p class="card">{driver.note}</p>{/if}
         {#if driver.status !== "suspended"}<a class="btn block" href="/driver/daftar">{t("Lihat atau ubah data pendaftaran")}</a>{/if}

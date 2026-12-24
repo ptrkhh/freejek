@@ -4,12 +4,12 @@
   import Dialog from "../Dialog.svelte";
   import Rating from "../Rating.svelte";
   import Install from "../Install.svelte";
-  import { origin, q, sb } from "../api";
+  import { q, sb } from "../api";
   import { session } from "../session.svelte";
   import { t } from "../i18n.svelte";
   import { dateTime, firstName, km, rupiah } from "../fmt";
   import { asked, count, mayAsk, never, snooze } from "../donate";
-  import { share } from "../share";
+  import { inviteDriver } from "../share";
   import type { Trip } from "../types";
 
   let { trip, rated = false, onclose, onretry }: { trip: Trip; rated?: boolean; onclose: () => void; onretry: () => void } = $props();
@@ -95,7 +95,7 @@
     </div>
     <button class="btn primary block" onclick={onretry}>{t("Pesan lagi")}</button>
     {#if trip.status === "expired"}
-      <button class="btn block" onclick={() => share(t("Pak/Bu, coba narik lewat Freejek. Ongkosnya utuh untuk driver, tanpa potongan dan tanpa iuran. Kalau sudah terdaftar, saya bisa pesan langsung ke Anda:"), `${origin}/driver`)}>
+      <button class="btn block" onclick={inviteDriver}>
         <Icon name="share" />{t("Ajak driver langgananmu")}
       </button>
     {/if}

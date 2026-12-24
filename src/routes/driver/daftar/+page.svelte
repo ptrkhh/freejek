@@ -4,7 +4,7 @@
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
   import { fj, q, sb } from "#lib/api.ts";
-  import { boot, saveProfile, session } from "#lib/session.svelte.ts";
+  import { boot, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { phone } from "#lib/fmt.ts";
@@ -28,7 +28,7 @@
 
   const needsPhone = $derived(!session.user?.phone);
   const approved = $derived(driver?.status === "approved");
-  // KTP and selfie are deleted once someone is approved, so only new or still-pending applications need them.
+  // KTP and selfie are deleted once someone is approved, or after a month, so only applications not approved need them.
   const required: Doc[] = $derived(approved ? ["photo", "sim", "stnk"] : ["photo", "ktp", "sim", "stnk", "selfie"]);
 
   onMount(async () => {
@@ -89,6 +89,8 @@
     if (needsPhone && !e164) return void (error = t("Nomor WhatsApp belum benar. Contoh: 0812-3456-7890."));
 
     busy = true;
+    // Started inside the tap, so browsers allow the permission prompt: the result of the review comes as a push.
+    enablePush().catch(() => {});
     try {
       if (e164) await saveProfile({ phone: e164 });
       const form = new FormData();
@@ -186,7 +188,7 @@
         {#if !approved}
           {@render upload("ktp", t("Untuk memastikan identitas Anda."), "image/*,application/pdf")}
           {@render upload("selfie", t("Foto diri sambil memegang KTP."), "image/*", "user")}
-          <p class="small muted"><Icon name="shield" size={16} /> {t("KTP dan swafoto hanya dilihat tim peninjau dan dihapus setelah Anda disetujui.")}</p>
+          <p class="small muted"><Icon name="shield" size={16} /> {t("KTP dan swafoto hanya dilihat tim peninjau. Dihapus setelah Anda disetujui, atau paling lambat 30 hari kalau belum.")}</p>
         {/if}
       </section>
 

@@ -26,6 +26,7 @@
   let mode = $state<Mode>("home");
   let me = $state<Point | null>(null);
   let pickup = $state<Place | null>(null);
+  let noGps = $state(false);
   let pickupAuto = true; // still the GPS position, so a better fix may replace it
   let dropoff = $state<Place | null>(null);
   let field = $state<"pickup" | "dropoff">("dropoff");
@@ -75,7 +76,7 @@
 
   async function load() {
     const user = session.user;
-    if (!user) return;
+    if (!user) return restoreDraft();
     const [last, places, favs] = await Promise.all([
       q<Trip[]>(sb.from("trips").select().eq("rider", user.id).order("created", { ascending: false }).range(0, 19)).catch(() => null),
       q<Row[]>(sb.from("places").select().order("kind").order("created")).catch(() => []),
@@ -116,7 +117,7 @@
     if (favorites.some((f) => f.driver === driver)) order = { ...order, driver, service: searchParams.get("service") === "car" ? "car" : "bike" };
   }
 
-  // An order started while signed out continues after signing in.
+  // An order started while signed out continues after signing up, or after coming back without.
   function restoreDraft() {
     const draft = sessionStorage.getItem("draft");
     if (!draft) return;
@@ -144,6 +145,7 @@
 
   async function locate(recenter = true) {
     const p = await position();
+    noGps = !p;
     if (!p) {
       if (recenter) toast(t("Lokasimu tidak terbaca. Izinkan akses lokasi, atau pilih titik di peta."));
       return;
@@ -233,7 +235,7 @@
     if (!pickup || !dropoff || !quote) return;
     if (!session.user) {
       sessionStorage.setItem("draft", JSON.stringify({ pickup, dropoff, order }));
-      return goto("/masuk?next=/");
+      return goto("/masuk?daftar&next=/");
     }
     if (!session.user.phone) {
       askPhone = true;
@@ -300,7 +302,7 @@
     trip = next;
     if (before && before !== next.status) {
       if (next.status === "accepted" && before === "requested") navigator.vibrate?.([120, 80, 120]);
-      if (next.status === "requested") toast(t("Driver membatalkan. Kami carikan driver lain."));
+      if (next.status === "requested") toast(t("Driver membatalkan. Kami carikan driver lain. Kalau tadi kamu membagikan perjalanan ini, bagikan lagi nanti: tautannya berganti."));
       if (next.status === "arrived") navigator.vibrate?.([200, 100, 200]);
     }
     if (active(next.status)) mode = "trip";
@@ -383,8 +385,10 @@
         <button class="where" onclick={() => openSearch("dropoff")}><Icon name="search" /><span>{t("Mau ke mana?")}</span></button>
         <button class="from" onclick={() => openSearch("pickup")}>
           <span class="dot" aria-hidden="true"></span>
-          <span class="grow ellipsis"><span class="muted">{t("Jemput di")}</span> {pickup?.name || t("Lokasimu sekarang")}</span>
-          <span class="link">{t("Ubah")}</span>
+          <span class="grow ellipsis">
+            {#if noGps && !pickup}{t("Lokasimu tidak terbaca")}{:else}<span class="muted">{t("Jemput di")}</span> {pickup?.name || t("Lokasimu sekarang")}{/if}
+          </span>
+          <span class="link">{noGps && !pickup ? t("Pilih titik jemput") : t("Ubah")}</span>
         </button>
         {#if saved.length || recent.length}
           <ul class="quick">
