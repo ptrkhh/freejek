@@ -5,7 +5,7 @@
   import Toasts from "#lib/Toasts.svelte";
   import "#lib/Install.svelte"; // keeps Chrome's install offer, which comes once and early, for the install card
   import { boot } from "#lib/session.svelte.ts";
-  import { schema } from "#lib/api.ts";
+  import { inTauri, openExternal, schema } from "#lib/api.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
   import "#lib/theme.svelte.ts"; // so "auto" follows the phone switching to dark and back on every page
 
@@ -16,12 +16,19 @@
   beforeNavigate(({ willUnload, to }) => {
     if (updated.current && !willUnload && to?.url) location.href = to.url.href;
   });
+  // The installed app has no tabs: a link that wants a new one goes to the phone's browser.
+  function outside(e: MouseEvent) {
+    const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[target="_blank"]');
+    if (!inTauri || !a) return;
+    e.preventDefault();
+    openExternal(a.href);
+  }
   $effect(() => {
     document.documentElement.lang = lang.locale;
   });
 </script>
 
-<svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
+<svelte:window onclick={outside} ononline={() => (online = true)} onoffline={() => (online = false)} />
 {#if schema !== "public"}<p class="staging">STAGING</p>{/if}
 {#if !online}<p class="offline" role="alert">{t("Kamu sedang offline. Kami coba sambungkan lagi…")}</p>{/if}
 {@render children()}

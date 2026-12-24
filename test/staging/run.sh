@@ -5,6 +5,7 @@
 #   test/staging/run.sh e2e               two rides through the API, with database checks
 #   test/staging/run.sh walk light dark   one ride in the browser, a screenshot of every screen in each theme
 #   test/staging/run.sh theme             the theme switch, signed out (SITE=https://freejek.org checks the live site)
+#   test/staging/run.sh android           the Android app on an emulator or phone (see android.mjs for its build)
 #   test/staging/run.sh sheet out.png a.png b.png …   puts screenshots side by side
 # e2e and walk make throwaway accounts and trips on the test site and delete them at the end.
 set -eu

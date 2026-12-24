@@ -1,8 +1,10 @@
+import { android } from "./android";
 import { createClient, isAuthError, type PostgrestSingleResponse } from "@supabase/supabase-js";
 
-// The Tauri app runs from tauri://localhost, so it talks to the public server; the web app to its own origin.
-export const inTauri = "__TAURI_INTERNALS__" in window;
-export const origin: string = inTauri ? (import.meta.env.VITE_SITE ?? "https://freejek.org") : location.origin; // VITE_SITE: an app that talks to the test site
+// The desktop app runs from tauri://localhost, so it talks to the public server. The Android app opens the site itself,
+// so a fix reaches every phone without an update.
+export const inTauri = !!android || "__TAURI_INTERNALS__" in window;
+export const origin = inTauri && !android ? "https://freejek.org" : location.origin;
 
 /** Where this site's tables are: the test site, staging.freejek.org, keeps its own beside the live ones in the same
  * Supabase project, so its accounts and trips never mix with real ones. Sign-up says it too, for the database. */
@@ -77,6 +79,7 @@ export function errorCode(e: unknown): string {
 
 /** Opens a link outside the app: tel:, WhatsApp, maps. Tauri's webview would otherwise navigate away. */
 export async function openExternal(url: string) {
+  if (android) return android.open(url);
   if (inTauri) {
     const { openUrl } = await import("@tauri-apps/plugin-opener");
     return openUrl(url);
