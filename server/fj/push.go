@@ -212,7 +212,56 @@ func fill(s string, args []string) string {
 	return s
 }
 
-// notify pushes a notice to the user's browsers in the background; url is the page a tap opens. ttl is how
+// inbox holds a user's notices until their Android app, which has no web push, collects them with its next ping.
+// shortcut: in memory, so a restart loses the few seconds' worth waiting; keep them in the database with a second server.
+type inbox struct {
+	seen  time.Time // the last ping
+	notes []note
+}
+
+type note struct {
+	Title string    `json:"title"`
+	Body  string    `json:"body"`
+	URL   string    `json:"url"`
+	Tag   string    `json:"tag"`
+	TTL   int       `json:"ttl,omitempty"` // seconds it still matters, for the app: a phone's clock may be off
+	Until time.Time `json:"-"`
+}
+
+// collect empties the user's inbox, leaving out what came too late, and keeps it open for the next minute.
+func (f *fj) collect(user string) []note {
+	f.inboxMu.Lock()
+	defer f.inboxMu.Unlock()
+	now, out := time.Now(), []note{}
+	if b := f.inbox[user]; b != nil {
+		for _, n := range b.notes {
+			if n.TTL = int(n.Until.Sub(now).Seconds()); n.TTL > 0 {
+				out = append(out, n)
+			}
+		}
+	}
+	for u, b := range f.inbox {
+		if now.Sub(b.seen) > time.Minute {
+			delete(f.inbox, u)
+		}
+	}
+	if f.inbox == nil {
+		f.inbox = map[string]*inbox{}
+	}
+	f.inbox[user] = &inbox{seen: now}
+	return out
+}
+
+// post puts a notice in the user's inbox if their Android app has been collecting.
+func (f *fj) post(user string, n note) {
+	f.inboxMu.Lock()
+	defer f.inboxMu.Unlock()
+	if b := f.inbox[user]; b != nil && time.Since(b.seen) < time.Minute && len(b.notes) < 20 {
+		b.notes = append(b.notes, n)
+	}
+}
+
+// notify pushes a notice to the user's Android app and browsers in the background; url is the page a tap opens. ttl is how
 // long the push service keeps trying a phone that is offline: an offer is worthless after its wave.
 func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 	go func() {
@@ -220,15 +269,17 @@ func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 		if err != nil {
 			return
 		}
-		devices, err := f.app.FindRecordsByFilter("devices", "user_id = {:u}", "", 0, 0, store.Params{"u": user})
-		if err != nil || len(devices) == 0 {
-			return
-		}
 		n, ok := notices[key][u.GetString("locale")]
 		if !ok {
 			n = notices[key]["id"]
 		}
-		msg, _ := json.Marshal(map[string]string{"title": fill(n.title, args), "body": fill(n.body, args), "url": url, "tag": key})
+		out := note{Title: fill(n.title, args), Body: fill(n.body, args), URL: url, Tag: key, Until: time.Now().Add(ttl)}
+		f.post(user, out)
+		devices, err := f.app.FindRecordsByFilter("devices", "user_id = {:u}", "", 0, 0, store.Params{"u": user})
+		if err != nil || len(devices) == 0 {
+			return
+		}
+		msg, _ := json.Marshal(out)
 		for _, d := range devices {
 			res, err := webpush.SendNotification(msg,
 				&webpush.Subscription{Endpoint: d.GetString("endpoint"), Keys: webpush.Keys{P256dh: d.GetString("p256dh"), Auth: d.GetString("auth")}},

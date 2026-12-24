@@ -40,6 +40,6 @@ After a month with 20 drivers, any of these means we stop and rethink the place 
 ## In what order
 
 1. **The Android app**, downloaded from freejek.org. Google's check of unverified apps in Indonesia covers seven app stores since 30 September 2026, not direct downloads, which follow in 2027 ([guide](https://developer.android.com/developer-verification/guides), [FAQ](https://developer.android.com/developer-verification/guides/faq)). [Another Google page](https://developer.android.com/developer-verification/guides/limited-distribution) says otherwise, so try it on real phones first.
-2. **The "Before launch" list** in [roadmap.md](roadmap.md), above all a named person, a support number and the legal check.
+2. **The "Before launch" list** in [roadmap.md](roadmap.md), above all the legal check. The named person and the support number are done (24 Dec 2026).
 3. **Talk to one anjem group** in person. This is outreach: it needs the founder's OK.
 4. Twenty drivers, one month, then the list above.

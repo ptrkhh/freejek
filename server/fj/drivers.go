@@ -2,12 +2,16 @@ package fj
 
 import (
 	"bytes"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
 	"errors"
 	"io"
 	"mime/multipart"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -263,6 +267,14 @@ func (f *fj) driverOnline(e *Event) error {
 // the rider's map during a trip.
 // shortcut: two writes per ping; keep positions in memory once thousands of drivers are online.
 func (f *fj) driverPing(e *Event) error {
+	background := false // the Android app's service, not the app itself
+	if e.Auth == nil {
+		tok, _ := strings.CutPrefix(e.Request.Header.Get("Authorization"), "Bearer ")
+		if e.Auth = f.pinger(tok); e.Auth == nil {
+			return reply(e, fail(http.StatusUnauthorized, "unauthorized"))
+		}
+		background = true
+	}
 	var p store.GeoPoint
 	if err := e.BindBody(&p); err != nil || !inIndonesia(p) {
 		return reply(e, fail(http.StatusBadRequest, "outside_area"))
@@ -292,11 +304,47 @@ func (f *fj) driverPing(e *Event) error {
 		return reply(e, err)
 	}
 	out := map[string]any{"online": online}
+	if background {
+		out["notices"] = f.collect(e.Auth.Id)
+		return e.JSON(http.StatusOK, out)
+	}
 	// Supabase Realtime can drop an insert, and an unanswered offer is never made again: the app shows one it missed.
 	if o, err := f.app.FindFirstRecordByFilter("offers", "driver = {:u} and status = 'pending'", store.Params{"u": e.Auth.Id}); err == nil {
 		out["offer"] = o
 	}
 	return e.JSON(http.StatusOK, out)
+}
+
+// driverKey gives the Android app a key for its background service, which outlives the hour a sign-in token lasts.
+func (f *fj) driverKey(e *Event) error {
+	if _, err := f.app.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": e.Auth.Id}); err != nil {
+		return reply(e, fail(http.StatusNotFound, "not_a_driver"))
+	}
+	return e.JSON(http.StatusOK, map[string]string{"key": f.pingKey(e.Auth.Id, time.Now().Add(24*time.Hour))})
+}
+
+// pingKey is "<user>.<expiry>.<signature>". It is good for driver/ping only: to say where the driver is and collect
+// their notices.
+func (f *fj) pingKey(user string, until time.Time) string {
+	s := user + "." + strconv.FormatInt(until.Unix(), 10)
+	mac := hmac.New(sha256.New, []byte("ping "+f.vapid.Private))
+	mac.Write([]byte(s))
+	return s + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+}
+
+// pinger is the user a ping key was made for, or nil if it is forged or expired.
+func (f *fj) pinger(key string) *store.Record {
+	user, rest, _ := strings.Cut(key, ".")
+	expiry, _, _ := strings.Cut(rest, ".")
+	at, err := strconv.ParseInt(expiry, 10, 64)
+	if err != nil || time.Now().Unix() > at || !hmac.Equal([]byte(key), []byte(f.pingKey(user, time.Unix(at, 0)))) {
+		return nil
+	}
+	u, err := f.app.FindRecordById("users", user)
+	if err != nil {
+		return nil
+	}
+	return u
 }
 
 // driverLink shows who is behind a driver's personal link (freejek.org/d/<code>), which riders open to make

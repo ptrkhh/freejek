@@ -10,6 +10,7 @@
   import Job from "#lib/driver/Job.svelte";
   import Founder from "#lib/Founder.svelte";
   import { renderSVG } from "uqr";
+  import { android } from "#lib/android.ts";
   import { fj, origin, q, sb, watch } from "#lib/api.ts";
   import { boot, enablePush, pushState, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
@@ -48,10 +49,12 @@
 
   onMount(() => {
     start();
+    android?.watching(true);
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       if (driver?.online) {
         keepAwake();
+        background();
         // Back from another app: tell the server now, so offers ring here again instead of coming by push.
         position(8000).then((p) => ((me = p ?? me), ping()));
       }
@@ -60,6 +63,7 @@
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
+      android?.watching(false); // its service goes on without this screen
       stopTracking();
       stops.forEach((s) => s());
     };
@@ -172,6 +176,7 @@
         startTracking();
         if (push === "default") enablePush().then(() => (push = pushState()));
       } else {
+        android?.offline();
         stopTracking();
         offers = [];
       }
@@ -199,8 +204,12 @@
 
   const shareLink = () => share(t("Pesan ojek ke saya lewat Freejek, tanpa potongan aplikasi:"), link);
 
+  // The Android app's service takes over whenever this screen isn't in front.
+  const background = () => void (android && fj<{ key: string }>("driver/key", {}).then((r) => android?.online(origin, r.key)).catch(() => {}));
+
   function startTracking() {
     keepAwake();
+    background();
     if (!gpsWatch && "geolocation" in navigator)
       gpsWatch = navigator.geolocation.watchPosition(
         (p) => {
@@ -234,6 +243,7 @@
     if (r && !r.online && driver?.online) {
       // Switched off elsewhere, e.g. on another phone.
       driver = { ...driver, online: false };
+      android?.offline();
       stopTracking();
     }
   }

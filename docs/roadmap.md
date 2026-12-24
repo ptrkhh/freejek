@@ -7,7 +7,6 @@ Freejek does motorbike and car rides in one city first, with as little to run an
 | Item | Why it waits | Unblocked by |
 | --- | --- | --- |
 | Android app (Tauri), as a download from freejek.org | The web app can't track GPS in the background: a driver who opens Google Maps or another ride app goes silent. A foreground service fixes that. Google's developer verification doesn't cover direct downloads in Indonesia yet (see [launch.md](launch.md)) | Nothing: this is next. Then a test install on a few real Indonesian phones |
-| A named person behind Freejek on `/tentang`, `/driver` and above the KTP upload | We ask drivers for their KTP without saying who we are, which looks like a loan scam | Someone who agrees to have their name, face and city public |
 | Limits on fake orders and fake trips | Phone numbers aren't verified, so a few throwaway accounts can raise the fare in an area to its legal maximum, keep drivers busy, or farm ratings and the public numbers | Phone verification (below); then count a trip only if the driver was near the pickup and the destination, and cap cancelled orders per account |
 | Suspended drivers can't come back | One who deletes the account can apply again with the same plate, and staff aren't told | A list of suspended plates and numbers, checked at sign-up, before the first driver is suspended |
 | Blocking from an offer | A rider can keep ordering from one driver by their link and cancelling; the driver can only block after a trip | Before drivers share links widely |
@@ -16,7 +15,7 @@ Freejek does motorbike and car rides in one city first, with as little to run an
 | Password reset and email verification | Supabase sends these by email, which needs an SMTP sender, and the app needs a page to set the new password | A mailbox on freejek.org (or a transactional mail service) for the yayasan |
 | Phone verification (WhatsApp or SMS OTP) | Each OTP costs money, and needs a provider account in the yayasan's name. For now numbers are typed in, not verified | The yayasan, a provider, and a budget line |
 | SOS that reaches a person | SOS calls 112 and sends the live location to the user's emergency contact. Reports reach staff only in the admin UI, and nobody is on call | A 24/7 safety contact and an alert channel (a WhatsApp group, or a bot that posts every SOS and report) |
-| Support number and hours | `/bantuan` shows them once `FJ_SUPPORT_WHATSAPP` is set | Someone to answer it |
+| Support hours | The number is live since 24 Dec 2026 on `/bantuan` and the founder card. `/bantuan` also shows hours once `FJ_SUPPORT_HOURS` is set | The hours the founder wants to answer |
 | Lawyer review of `/syarat` and `/privasi`, the tariff, PSE registration, Perpres 27/2026 | They are drafts written to be plain and honest, not checked by a lawyer | The yayasan's lawyer |
 | Cars through a licensed operator | PM 118/2018 lets an app onboard only cars of a licensed angkutan sewa khusus operator, each with a KESP card. The app doesn't ask for KESP yet | A lawyer, and a partner operator (a driver cooperative) or the yayasan's own licence; then a KESP upload in driver signup |
 | Donations switched on | No account to receive them yet; the asks stay hidden until `FJ_DONATION_QRIS` or `FJ_DONATION_BANK` is set | The yayasan's bank account and QRIS |

@@ -1,0 +1,10 @@
+/** The Android app's native side (MainActivity.kt), absent everywhere else: a service that reports the driver's position
+ * and rings for orders while another app is in front, when this page is paused. */
+type Android = {
+  online(origin: string, key: string): void;
+  offline(): void;
+  /** Whether the driver screen is open. It rings by itself, so the service then only reports the position. */
+  watching(on: boolean): void;
+};
+
+export const android = (window as { FreejekAndroid?: Android }).FreejekAndroid;
