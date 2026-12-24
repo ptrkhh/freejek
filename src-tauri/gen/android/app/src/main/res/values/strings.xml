@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">"Freejek"</string>
+    <string name="main_activity_title">"Freejek"</string>
+    <string name="channel_online">Status online</string>
+    <string name="channel_updates">Kabar perjalanan</string>
+    <string name="channel_offers">Order baru</string>
+    <string name="online_title">Anda online</string>
+    <string name="online_body">Freejek mengirim posisi Anda dan berbunyi saat ada order.</string>
+    <string name="stopped_title">Freejek berhenti menerima order</string>
+    <string name="stopped_body">Buka Freejek untuk melanjutkan.</string>
+</resources>

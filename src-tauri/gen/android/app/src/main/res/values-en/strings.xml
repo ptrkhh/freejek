@@ -1,0 +1,9 @@
+<resources>
+    <string name="channel_online">Online status</string>
+    <string name="channel_updates">Ride updates</string>
+    <string name="channel_offers">New rides</string>
+    <string name="online_title">You are online</string>
+    <string name="online_body">Freejek sends your location and rings when a ride comes in.</string>
+    <string name="stopped_title">Freejek stopped taking rides</string>
+    <string name="stopped_body">Open Freejek to go on.</string>
+</resources>
