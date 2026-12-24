@@ -117,8 +117,8 @@ try {
   await r.locator("input:focus").fill("Grand Indonesia");
   await r.getByRole("button", { name: /Grand Indonesia/ }).first().click();
   await r.getByRole("button", { name: /^Pesan Motor/ }).waitFor({ timeout: 15000 });
-  await r.getByRole("button", { name: "QRIS driver" }).click(); // cash is e2e.mjs's
   await each([r], "3b-rider-quote");
+  await r.getByRole("button", { name: "QRIS driver" }).click(); // cash is e2e.mjs's
   await r.getByRole("button", { name: /^Pesan Motor/ }).click();
   await d.getByText("Penumpang langganan Anda").waitFor({ timeout: 30000 });
   const { data: trip } = await rider.sb.from("trips").select("id").eq("rider", rider.id).single();
