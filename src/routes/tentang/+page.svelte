@@ -1,5 +1,6 @@
 <script lang="ts">
   import AppBar from "#lib/AppBar.svelte";
+  import Founder from "#lib/Founder.svelte";
   import Icon from "#lib/Icon.svelte";
   import { session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
@@ -22,6 +23,8 @@
 <main class="page prose">
   <h1>{t("Ojek dan taksi online tanpa potongan")}</h1>
   <p>{t("Freejek adalah aplikasi ojek dan taksi online nirlaba. Penumpang membayar langsung ke driver, dan driver menerima seluruh ongkosnya. Freejek tidak mengambil potongan, tidak memasang iklan, dan tidak menjual data siapa pun.")}</p>
+
+  <Founder />
 
   <h2>{t("Tanya jawab")}</h2>
 
@@ -81,7 +84,7 @@
   <details>
     <summary>{t("Siapa yang membuat Freejek?")}</summary>
     <p>
-      {t("Proyek nirlaba kecil dengan kode terbuka (lisensi AGPL). Siapa pun boleh memeriksa cara kerjanya dan ikut membangun.")}
+      {t("Patrick Hermawan, pengembang perangkat lunak di Jakarta. Freejek adalah proyek nirlaba dengan kode terbuka (lisensi AGPL). Siapa pun boleh memeriksa cara kerjanya dan ikut membangun.")}
       <a href="https://github.com/ptrkhh/freejek" target="_blank" rel="noopener">github.com/ptrkhh/freejek</a>
     </p>
   </details>

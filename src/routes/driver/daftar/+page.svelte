@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import AppBar from "#lib/AppBar.svelte";
+  import Founder from "#lib/Founder.svelte";
   import Icon from "#lib/Icon.svelte";
   import { fj, q, sb } from "#lib/api.ts";
   import { boot, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
@@ -175,13 +176,17 @@
           <label class="field">
             <span>{t("Nomor WhatsApp")}</span>
             <input type="tel" inputmode="tel" autocomplete="tel" bind:value={tel} placeholder="0812-3456-7890" required />
-            <small>{t("Kami kabari hasil pendaftaran lewat nomor ini.")}</small>
+            <small>{t("Kami hubungi nomor ini kalau ada yang perlu diperbaiki dari pendaftaran Anda.")}</small>
           </label>
         </section>
       {/if}
 
       <section class="stack">
         <h2>{t("Foto dan dokumen")}</h2>
+        {#if !approved}
+          <Founder />
+          <p class="small">{t("Dokumen Anda hanya dipakai untuk memastikan siapa yang menjemput penumpang. Freejek tidak pernah meminta uang, PIN, atau kode OTP.")}</p>
+        {/if}
         {@render upload("photo", t("Wajah terlihat jelas, tanpa helm atau masker. Ditampilkan ke penumpang."), "image/*", "user")}
         {@render upload("sim", vehicle === "car" ? t("SIM A Umum yang masih berlaku: taksi online wajib memakainya.") : t("SIM C yang masih berlaku."), "image/*,application/pdf")}
         {@render upload("stnk", t("STNK kendaraan yang dipakai, masih berlaku."), "image/*,application/pdf")}

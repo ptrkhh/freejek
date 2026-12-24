@@ -231,7 +231,7 @@
   "Kalau syarat ini berubah, kami umumkan di aplikasi sebelum berlaku.": "If these terms change, we'll announce it in the app before they take effect.",
   "Kalimantan, Sulawesi, Nusa Tenggara, Maluku, Papua": "Kalimantan, Sulawesi, Nusa Tenggara, Maluku, Papua",
   "Kami baru akan menerima donasi setelah ada rekening atas nama lembaga, bukan rekening pribadi, supaya setiap rupiah bisa dipertanggungjawabkan. Sampai saat itu, biaya ditanggung pendiri.": "We'll only start accepting donations once there's a bank account in the organization's name, not a personal one, so every rupiah can be accounted for. Until then, costs are covered by the founder.",
-  "Kami kabari hasil pendaftaran lewat nomor ini.": "We'll tell you the result of your registration through this number.",
+  "Kami hubungi nomor ini kalau ada yang perlu diperbaiki dari pendaftaran Anda.": "We contact this number if something in your application needs fixing.",
   "Kamu bayar": "You pay",
   "Kamu bisa menghapus akun kapan saja dari halaman Akun.": "You can delete your account anytime from the Account page.",
   "Kamu membatalkan pesanan ini. Tidak ada biaya apa pun.": "You canceled this order. There's no fee at all.",
@@ -478,7 +478,7 @@
   "Potongan Freejek": "Freejek commission",
   "Potongan Freejek: {1}": "Freejek commission: {1}",
   "Potongan aplikasi taksi online lain belum dibatasi pemerintah.": "The government hasn't capped what other online taxi apps take from the fare yet.",
-  "Proyek nirlaba kecil dengan kode terbuka (lisensi AGPL). Siapa pun boleh memeriksa cara kerjanya dan ikut membangun.": "A small non-profit project with open code (AGPL license). Anyone can check how it works and help build it.",
+  "Patrick Hermawan, pengembang perangkat lunak di Jakarta. Freejek adalah proyek nirlaba dengan kode terbuka (lisensi AGPL). Siapa pun boleh memeriksa cara kerjanya dan ikut membangun.": "Patrick Hermawan, a software developer in Jakarta. Freejek is a non-profit project with open code (AGPL license). Anyone can check how it works and help build it.",
   "QRIS": "QRIS",
   "QRIS driver": "Driver's QRIS",
   "QRIS {1}": "{1}'s QRIS",
@@ -665,5 +665,9 @@
   "Pilih titik jemput": "Choose a pickup point",
   "Nama driver sudah dicocokkan dengan KTP. Untuk mengubahnya, hubungi kami lewat Bantuan.": "We've checked your driver name against your KTP. To change it, contact us through Help.",
   "Supabase: menyimpan semua data di atas, termasuk dokumen driver, di pusat data Singapura.": "Supabase: stores all the data above, including drivers' documents, in a data center in Singapore.",
-  "MEGA: menyimpan cadangan harian data, tanpa foto dan dokumen, selama 30 hari.": "MEGA: keeps daily backups of the data, without photos and documents, for 30 days."
+  "MEGA: menyimpan cadangan harian data, tanpa foto dan dokumen, selama 30 hari.": "MEGA: keeps daily backups of the data, without photos and documents, for 30 days.",
+  "Pendiri Freejek · Jakarta": "Founder of Freejek · Jakarta",
+  "Profil": "Profile",
+  "Halo Freejek, saya mau bertanya.": "Hello Freejek, I have a question.",
+  "Dokumen Anda hanya dipakai untuk memastikan siapa yang menjemput penumpang. Freejek tidak pernah meminta uang, PIN, atau kode OTP.": "Your documents are only used to make sure who picks riders up. Freejek never asks for money, a PIN or an OTP code."
 }
