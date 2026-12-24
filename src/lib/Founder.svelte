@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Icon from "./Icon.svelte";
   import { openExternal } from "./api";
   import { whatsapp } from "./fmt";
   import { session } from "./session.svelte";
@@ -17,7 +16,7 @@
     <p class="small">
       <a href="https://patrickhermawan.vercel.app" target="_blank" rel="noopener">{t("Profil")}</a>
       {#if support}
-        · <button class="link" type="button" onclick={() => openExternal(whatsapp(support.whatsapp, t("Halo Freejek, saya mau bertanya.")))}><Icon name="chat" size={14} /> WhatsApp</button>
+        · <button class="link" type="button" onclick={() => openExternal(whatsapp(support.whatsapp, t("Halo Freejek, saya mau bertanya.")))}>WhatsApp</button>
       {/if}
     </p>
   </div>
