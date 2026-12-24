@@ -70,10 +70,11 @@
   }
 
   function pick(p: Place) {
-    onpick(field, p);
-    q[field] = "";
+    const which = field; // onpick moves field on to the next one
+    onpick(which, p);
+    q[which] = "";
     results = [];
-    if (field === "pickup" && !dropoff) {
+    if (which === "pickup" && !dropoff) {
       field = "dropoff";
       inputs.dropoff?.focus();
     }
