@@ -56,11 +56,11 @@
   onMount(() => {
     // Drivers land on their own screen when they open the app; the menu's "Mode penumpang" link opts out.
     if (page.url.searchParams.has("rider")) localStorage.removeItem("mode");
-    else if (localStorage.getItem("mode") === "driver") {
+    else if (localStorage.getItem("mode") === "driver" && !page.url.searchParams.has("driver")) {
       goto("/driver", { replaceState: true });
       return;
     }
-    boot().then(load);
+    boot().then(load).then(fromDriverLink);
     locate(false);
     q<Zone[]>(sb.from("zones").select("id,kind,name,center,radius_m"))
       .then((z) => (zones = z))
@@ -107,6 +107,13 @@
       }
     }
     restoreDraft();
+  }
+
+  // "Pesan ke Budi" on a driver's personal link: offer this order to them first.
+  function fromDriverLink() {
+    const { searchParams } = page.url;
+    const driver = searchParams.get("driver") ?? "";
+    if (favorites.some((f) => f.driver === driver)) order = { ...order, driver, service: searchParams.get("service") === "car" ? "car" : "bike" };
   }
 
   // An order started while signed out continues after signing in.
@@ -326,6 +333,7 @@
   }
 
   const goTo = (p: Place) => pick("dropoff", p);
+  const first = $derived(favorites.find((f) => f.driver === order.driver)); // the favorite this order goes to first
 
   const shown = $derived.by(() => {
     if ((mode === "trip" || mode === "done") && trip)
@@ -398,6 +406,7 @@
             {/each}
           </ul>
         {/if}
+        {#if first}<p class="promise small"><Icon name="heart" size={16} />{t("Ditawarkan dulu ke {1}", firstName(first.driver_name))}</p>{/if}
         <p class="promise small"><Icon name="heart" size={16} />{t("0% potongan. Seluruh ongkos untuk driver.")} <a href="/tentang">{t("Kenapa?")}</a></p>
       </div>
     </Sheet>

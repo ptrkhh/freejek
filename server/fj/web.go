@@ -3,6 +3,7 @@ package fj
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"html"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -49,6 +50,41 @@ func csp(index []byte, supabase string, images ...string) string {
 	}, "; ")
 }
 
+var (
+	ogTitle = regexp.MustCompile(`<meta property="og:title"[^>]*>`)
+	ogAbout = regexp.MustCompile(`<meta property="og:description"[^>]*>`)
+)
+
+// preview is index.html as WhatsApp and others should show a link to a page: they don't run the app, so they only see
+// what the server writes. Private pages, about one driver or one trip, stay out of search engines.
+func (f *fj) preview(index []byte, page string) (body []byte, private bool) {
+	var title, about string
+	switch dir, rest, _ := strings.Cut(page, "/"); dir {
+	case "d":
+		private = true
+		if d, u, err := f.linked(rest); err == nil {
+			name, _, _ := strings.Cut(strings.TrimSpace(u.GetString("name")), " ")
+			ride := "ojek"
+			if d.GetString("vehicle_type") == "car" {
+				ride = "taksi"
+			}
+			title, about = "Pesan "+ride+" langsung ke "+name, "Lewat Freejek, tanpa potongan: seluruh ongkos untuk "+name+"."
+		}
+	case "s":
+		private = true
+		title, about = "Ikuti perjalanan ini di Freejek", "Lihat posisi driver di peta, tanpa perlu akun."
+	case "driver":
+		title, about = "Narik tanpa potongan di Freejek", "Seluruh ongkos untuk Anda. Tanpa iuran, tanpa saldo yang ditahan."
+	}
+	if title == "" {
+		return index, private
+	}
+	tag := func(name, text string) []byte {
+		return []byte(`<meta property="og:` + name + `" content="` + html.EscapeString(text) + `" />`)
+	}
+	return ogAbout.ReplaceAllLiteral(ogTitle.ReplaceAllLiteral(index, tag("title", title)), tag("description", about)), private
+}
+
 // serveWeb serves the built web app. Hashed files are cached for a year; everything else is rechecked on every
 // load, so a deploy reaches phones at once; unknown paths get index.html, since the app routes in the browser.
 func (f *fj) serveWeb(mux *http.ServeMux) error {
@@ -88,7 +124,12 @@ func (f *fj) serveWeb(mux *http.ServeMux) error {
 		if name := strings.TrimPrefix(path.Clean("/"+r.PathValue("path")), "/"); name != "" {
 			if st, err := fs.Stat(site, name); err != nil || st.IsDir() { // no folder listings
 				if _, err := fs.Stat(site, path.Join(name, "index.html")); err != nil {
-					http.ServeFileFS(w, r, site, "index.html")
+					body, private := f.preview(index, name)
+					if private {
+						h.Set("X-Robots-Tag", "noindex")
+					}
+					h.Set("Content-Type", "text/html; charset=utf-8")
+					_, _ = w.Write(body)
 					return
 				}
 			}

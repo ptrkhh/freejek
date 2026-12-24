@@ -87,7 +87,7 @@ func TestDriverLinkAndStaff(t *testing.T) {
 	if n, _ := s.app.CountRecords("favorites", "user_id = {:u} and driver = {:d}", store.Params{"u": rider.Id, "d": d.GetString("user_id")}); n != 1 {
 		t.Fatalf("%d favorites, want 1", n)
 	}
-	if r := s.do("GET", "/api/fj/d/"+code, rt, nil); r.body["favorite"] != true {
+	if r := s.do("GET", "/api/fj/d/"+code, rt, nil); r.body["favorite"] != true || r.body["driver"] != d.GetString("user_id") {
 		t.Fatalf("driver link once a favorite: %v", r.body)
 	}
 	// Drivers can't pick their code, only whether to be woken; a suspended driver's link stops working.

@@ -5,18 +5,12 @@
   import { session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { donated } from "#lib/donate.ts";
+  import { share } from "#lib/share.ts";
   import { toast } from "#lib/toast.svelte.ts";
 
   const SOURCE = "https://github.com/ptrkhh/freejek";
   let thanked = $state(false);
   const d = $derived(session.config?.donation ?? null);
-
-  async function share(path: string, text: string) {
-    const url = origin + path;
-    if (navigator.share) return navigator.share({ title: "Freejek", text, url }).catch(() => {});
-    await navigator.clipboard.writeText(`${text} ${url}`);
-    toast(t("Tautan disalin."));
-  }
 
   async function copy(text: string) {
     await navigator.clipboard.writeText(text);
@@ -74,10 +68,10 @@
 
   <section class="stack">
     <h2>{t("Cara lain membantu")}</h2>
-    <button class="row link" onclick={() => share("/", t("Ojek dan taksi online tanpa potongan: seluruh ongkos untuk driver."))}>
+    <button class="row link" onclick={() => share(t("Ojek dan taksi online tanpa potongan: seluruh ongkos untuk driver."), origin)}>
       <Icon name="share" /><span class="grow">{t("Ajak teman naik Freejek")}</span><Icon name="right" />
     </button>
-    <button class="row link" onclick={() => share("/driver", t("Narik motor atau mobil tanpa potongan: ongkos utuh untuk driver."))}>
+    <button class="row link" onclick={() => share(t("Narik motor atau mobil tanpa potongan: ongkos utuh untuk driver."), `${origin}/driver`)}>
       <Icon name="bike" /><span class="grow">{t("Kabari driver yang kamu kenal")}</span><Icon name="right" />
     </button>
     <a class="row link" href="/bantuan"><Icon name="alert" /><span class="grow">{t("Laporkan masalah di aplikasi")}</span><Icon name="right" /></a>

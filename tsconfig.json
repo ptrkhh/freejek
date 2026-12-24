@@ -1,6 +1,6 @@
 {
   "extends": "$app/tsconfig",
   "include": ["src", "test", "*"],
-  "exclude": ["src/service-worker"],
+  "exclude": ["src/service-worker", "test/staging"],
   "compilerOptions": { "strict": true, "noUnusedLocals": true, "noUnusedParameters": true }
 }

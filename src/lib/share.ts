@@ -1,0 +1,9 @@
+import { t } from "./i18n.svelte";
+import { toast } from "./toast.svelte";
+
+/** Opens the phone's share sheet, or copies the text and link where there is none. */
+export async function share(text: string, url: string) {
+  if (navigator.share) return navigator.share({ title: "Freejek", text, url }).catch(() => {});
+  await navigator.clipboard?.writeText(`${text} ${url}`);
+  toast(t("Tautan disalin. Tempel di WhatsApp."));
+}

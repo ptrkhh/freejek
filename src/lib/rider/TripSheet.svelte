@@ -10,6 +10,7 @@
   import { t } from "../i18n.svelte";
   import { firstName, rupiah, time, when } from "../fmt";
   import { STALE_MS, etaMinutes } from "../geo";
+  import { share } from "../share";
   import { toast } from "../toast.svelte";
   import { located, type Trip } from "../types";
 
@@ -63,13 +64,7 @@
     }
   }
 
-  async function share() {
-    const url = origin + "/s/" + trip.share_token;
-    const text = t("Pantau perjalanan Freejek saya secara langsung:");
-    if (navigator.share) return navigator.share({ title: "Freejek", text, url }).catch(() => {});
-    await navigator.clipboard?.writeText(`${text} ${url}`);
-    toast(t("Tautan disalin. Tempel di WhatsApp."));
-  }
+  const shareTrip = () => share(t("Pantau perjalanan Freejek saya secara langsung:"), origin + "/s/" + trip.share_token);
 </script>
 
 {#if trip.status === "requested"}
@@ -121,7 +116,7 @@
       <button onclick={() => openExternal("tel:" + trip.driver_phone)} disabled={!trip.driver_phone} title={trip.driver_phone ? "" : t("Driver tidak membagikan nomornya. Pakai chat.")}>
         <span class="ico"><Icon name="phone" /></span>{t("Telepon")}
       </button>
-      <button onclick={share}><span class="ico"><Icon name="share" /></span>{t("Bagikan")}</button>
+      <button onclick={shareTrip}><span class="ico"><Icon name="share" /></span>{t("Bagikan")}</button>
       <button class="sos" onclick={() => (sos = true)}><span class="ico"><Icon name="shield" /></span>{t("Darurat")}</button>
     </div>
 

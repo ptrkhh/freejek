@@ -290,7 +290,9 @@ func (f *fj) driverLink(e *Event) error {
 	out["favorite"], out["mine"] = false, e.Auth != nil && e.Auth.Id == u.Id
 	if e.Auth != nil {
 		_, err := f.app.FindFirstRecordByFilter("favorites", "user_id = {:u} and driver = {:d}", store.Params{"u": e.Auth.Id, "d": u.Id})
-		out["favorite"] = err == nil
+		if err == nil {
+			out["favorite"], out["driver"] = true, u.Id // to order from them
+		}
 	}
 	return e.JSON(http.StatusOK, out)
 }
