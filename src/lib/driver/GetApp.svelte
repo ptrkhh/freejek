@@ -3,19 +3,19 @@
   import Install from "../Install.svelte";
   import { android } from "../android";
   import { t } from "../i18n.svelte";
+  import { session } from "../session.svelte";
 
   // Only the Android app keeps a driver online behind Maps; elsewhere the home screen shortcut is the best there is.
-  const APK = "https://github.com/ptrkhh/freejek/releases/latest/download/freejek.apk";
-  const phone = /Android/.test(navigator.userAgent);
+  const apk = $derived(/Android/.test(navigator.userAgent) && session.config?.apk);
 </script>
 
 {#if android}
   <!-- This is the app. -->
-{:else if phone}
+{:else if apk}
   <aside class="card stack">
     <p class="row"><Icon name="bike" /><strong class="grow">{t("Aplikasi Android untuk driver")}</strong></p>
     <p class="small">{t("Anda tetap online sambil membuka Google Maps atau aplikasi lain, dan ponsel berdering saat ada order. Masih uji coba.")}</p>
-    <a class="btn primary small" href={APK}>{t("Unduh (10 MB)")}</a>
+    <a class="btn primary small" href={apk}>{t("Unduh (10 MB)")}</a>
     <p class="small muted">{t("Setelah terunduh, buka berkasnya. Android akan meminta izin memasang aplikasi dari browser Anda.")}</p>
   </aside>
 {:else}

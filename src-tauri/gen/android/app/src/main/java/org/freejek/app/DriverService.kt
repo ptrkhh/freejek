@@ -1,7 +1,7 @@
 package org.freejek.app
 
-import android.Manifest
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,7 +9,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationListener
@@ -22,7 +21,6 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import androidx.core.content.ContextCompat
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -32,22 +30,18 @@ import org.json.JSONObject
 
 /**
  * Runs while a driver is online: tells the server where they are and shows what it has for them (orders, chat,
- * cancellations), also when Maps or another app is in front and Android has paused the page.
+ * cancellations), also when Maps or another app is in front and Android has paused the page, or killed it to save
+ * memory: this runs in a process of its own.
  */
 class DriverService : Service(), LocationListener {
   companion object {
-    @Volatile var visible = false // the app is in front
-    @Volatile var watching = false // and shows the driver screen, which rings by itself
-
-    fun mayLocate(c: Context) = ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-      ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-
     private const val ONLINE = 1
     private const val PING_S = 5L // an order is offered for 15 seconds
   }
 
   @Volatile private var origin = ""
   @Volatile private var key = ""
+  @Volatile private var watching = false // the app's driver screen is open; it pings and rings by itself while in front
   @Volatile private var at: Location? = null
   private var loop: ScheduledExecutorService? = null
   private var lock: PowerManager.WakeLock? = null
@@ -66,6 +60,7 @@ class DriverService : Service(), LocationListener {
     }
     origin = intent?.getStringExtra("origin") ?: origin
     key = intent?.getStringExtra("key") ?: key
+    watching = intent?.getBooleanExtra("watching", watching) ?: watching
     if (loop == null) begin()
     return START_NOT_STICKY
   }
@@ -104,9 +99,13 @@ class DriverService : Service(), LocationListener {
   override fun onProviderDisabled(provider: String) {}
   @Deprecated("Deprecated in Java") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
 
+  /** Whether the app itself is in front. Asked of Android, as a page that was killed can't say it is gone. */
+  private fun inFront() = (getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).runningAppProcesses.orEmpty()
+    .any { it.processName == packageName && it.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND }
+
   private fun ping() {
-    val l = at
-    if (visible && watching || l == null) return
+    val l = at ?: return
+    if (watching && inFront()) return
     val c = URL("$origin/api/fj/driver/ping").openConnection() as HttpURLConnection
     try {
       c.connectTimeout = 8000

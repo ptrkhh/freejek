@@ -15,6 +15,8 @@ export type Config = {
   support: { whatsapp: string; hours: string } | null;
   /** The server can send email, so password resets work. */
   mail: boolean;
+  /** Where drivers download the Android app, once there is one to offer. */
+  apk: string;
 };
 
 // The profile as last seen, so the app opens signed in even offline.

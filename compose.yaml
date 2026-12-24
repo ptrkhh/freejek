@@ -24,6 +24,7 @@ services:
       FJ_DONATION_BANK: ${FJ_DONATION_BANK:-}
       FJ_SUPPORT_WHATSAPP: ${FJ_SUPPORT_WHATSAPP:-}
       FJ_SUPPORT_HOURS: ${FJ_SUPPORT_HOURS:-}
+      FJ_APK: ${FJ_APK:-}
       FJ_MAIL: ${FJ_MAIL:-} # 1 once Supabase can send email: shows "Lupa kata sandi?"
     logging: *logs
     restart: unless-stopped
