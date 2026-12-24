@@ -24,6 +24,7 @@
     rating: number;
     rating_count: number;
     favorite: boolean;
+    driver?: string; // their id, once a favorite
     mine: boolean;
   };
 
@@ -46,7 +47,7 @@
     busy = true;
     try {
       await fj(`d/${encodeURIComponent(code)}`, {});
-      d = { ...d!, favorite: true };
+      d = await fj<Driver>(`d/${encodeURIComponent(code)}`);
     } catch (e) {
       toast(message(e));
     } finally {
@@ -82,8 +83,8 @@
     {#if d.mine}
       <p class="card">{t("Ini link pribadi Anda. Bagikan ke penumpang supaya mereka bisa memesan langsung ke Anda.")}</p>
     {:else if d.favorite}
-      <p class="card">{t("{1} sudah jadi driver langgananmu. Saat memesan, pilih dia supaya ordernya ditawarkan kepadanya lebih dulu.", name)}</p>
-      <a class="btn primary block" href="/">{t("Pesan sekarang")}</a>
+      <p class="card">{t("{1} sudah jadi driver langgananmu. Order dari sini ditawarkan kepadanya lebih dulu.", name)}</p>
+      <a class="btn primary block" href="/?driver={d.driver}&service={d.service}">{t("Pesan ke {1}", name)}</a>
     {:else}
       <p>{t("Jadikan {1} driver langgananmu. Saat memesan, kamu bisa menawarkan ordernya kepada {1} lebih dulu.", name)}</p>
       <button class="btn primary block" disabled={busy} onclick={save}><Icon name="heart" />{t("Jadikan langganan")}</button>

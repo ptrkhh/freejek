@@ -54,6 +54,42 @@ func TestWeb(t *testing.T) {
 	}
 }
 
+// What WhatsApp and search engines see, on the real page, so a reworded app.html can't quietly lose the previews.
+func TestPreviews(t *testing.T) {
+	index, err := os.ReadFile("../../src/app.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "index.html"), index, 0o644)
+	s := serve(t, Config{PublicDir: dir})
+	d, _ := s.driver(`Budi"><script>x</script> Santoso`, nil)
+	for path, want := range map[string]struct {
+		title string
+		index bool
+	}{
+		"/":                             {"tanpa potongan", true},
+		"/driver":                       {"Narik tanpa potongan", true},
+		"/d/" + d.GetString("code"):     {`langsung ke Budi&#34;&gt;&lt;script&gt;x&lt;/script&gt;"`, false},
+		"/d/abcdefgh":                   {"tanpa potongan", false},
+		"/s/abcdefghijklmnopqrstuvwxyz": {"Ikuti perjalanan", false},
+	} {
+		r := s.do("GET", path, "", nil)
+		body, robots := r.raw.Body.String(), r.raw.Header().Get("X-Robots-Tag")
+		_, title, _ := strings.Cut(body, `property="og:title" content="`)
+		title, _, _ = strings.Cut(title, "\n")
+		if r.code != 200 || !strings.Contains(title, want.title) || strings.Contains(body, "<script>x") || strings.Contains(body, "Santoso") {
+			t.Errorf("%s: %d, title %s", path, r.code, title)
+		}
+		if (robots == "") != want.index {
+			t.Errorf("%s: X-Robots-Tag %q", path, robots)
+		}
+		if h := r.raw.Header(); h.Get("Cache-Control") != "no-cache" || !strings.HasPrefix(h.Get("Content-Type"), "text/html") {
+			t.Errorf("%s: %v", path, h)
+		}
+	}
+}
+
 func TestSignIn(t *testing.T) {
 	s := serve(t, Config{})
 	u, tok := s.user("Rina", "")

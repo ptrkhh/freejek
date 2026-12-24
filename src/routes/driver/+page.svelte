@@ -15,6 +15,7 @@
   import { message } from "#lib/errors.ts";
   import { rupiah } from "#lib/fmt.ts";
   import { haversine, position } from "#lib/geo.ts";
+  import { share } from "#lib/share.ts";
   import { toast } from "#lib/toast.svelte.ts";
   import { live, type Offer, type Row, type Trip } from "#lib/types.ts";
 
@@ -195,12 +196,7 @@
     }
   }
 
-  async function shareLink() {
-    const text = t("Pesan ojek ke saya lewat Freejek, tanpa potongan aplikasi:");
-    if (navigator.share) return navigator.share({ title: "Freejek", text, url: link }).catch(() => {});
-    await navigator.clipboard?.writeText(`${text} ${link}`);
-    toast(t("Tautan disalin. Tempel di WhatsApp."));
-  }
+  const shareLink = () => share(t("Pesan ojek ke saya lewat Freejek, tanpa potongan aplikasi:"), link);
 
   function startTracking() {
     keepAwake();

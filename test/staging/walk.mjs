@@ -16,7 +16,7 @@ const sql = (s) => {
   return out.split("\n").filter((l) => l.startsWith("   [")).map((l) => l.trim());
 };
 const tag = randomBytes(4).toString("hex"), password = randomBytes(12).toString("base64url");
-const monas = { lat: -6.1754, lon: 106.8272 }, gi = { lat: -6.1951, lon: 106.8217 };
+const monas = { lat: -6.1754, lon: 106.8272 };
 const people = [], trips = [], errors = [];
 
 async function account(role, name, phone) {
@@ -102,9 +102,25 @@ try {
   await d.getByRole("button", { name: "Berhenti menerima order" }).waitFor({ timeout: 15000 });
   await each([d], "2-driver-online");
 
-  const quote = await api(null, "quote", { pickup: monas, dropoff: gi });
-  const fare = quote.options.find((o) => o.service === "bike").fare;
-  const trip = await api(rider, "trips", { pickup: monas, dropoff: gi, pickup_address: "Monas, Gambir", dropoff_address: "Grand Indonesia", payment: "cash", service: "bike", fare });
+  // The rider orders the way a driver's regulars do: from the link the driver sent them.
+  const [link] = sql(`select code from ${SCHEMA}.drivers where user_id = '${driver.id}'`).map((l) => SITE + "/d/" + l.replace(/[^a-z0-9]/gi, ""));
+  const preview = await (await fetch(link)).text();
+  if (!preview.includes('content="Pesan ojek langsung ke Dodi"')) throw new Error("the driver's link has no preview");
+  const r = await context(monas, "rider");
+  await signIn(r, rider);
+  await r.goto(link);
+  await r.getByRole("button", { name: "Jadikan langganan" }).click();
+  await r.getByRole("link", { name: "Pesan ke Dodi" }).click();
+  await r.getByText("Ditawarkan dulu ke Dodi").waitFor({ timeout: 15000 });
+  await each([r], "3a-rider-home");
+  await r.getByRole("button", { name: "Mau ke mana?" }).click();
+  await r.locator("input:focus").fill("Grand Indonesia");
+  await r.getByRole("button", { name: /Grand Indonesia/ }).first().click();
+  await r.getByRole("button", { name: /^Pesan Motor/ }).waitFor({ timeout: 15000 });
+  await each([r], "3b-rider-quote");
+  await r.getByRole("button", { name: /^Pesan Motor/ }).click();
+  await d.getByText("Penumpang langganan Anda").waitFor({ timeout: 30000 });
+  const { data: trip } = await rider.sb.from("trips").select("id").eq("rider", rider.id).single();
   trips.push(trip.id);
   await d.getByRole("button", { name: "Terima order" }).waitFor({ timeout: 30000 });
   await shot(d, "3-driver-offer-light"); // the offer lasts 15 s: one shot, then accept
@@ -112,9 +128,6 @@ try {
   await d.getByRole("button", { name: "Saya sudah sampai" }).waitFor({ timeout: 15000 });
   await each([d], "4-driver-pickup");
 
-  const r = await context(monas, "rider");
-  await signIn(r, rider);
-  await r.goto(SITE + "/");
   await each([r], "5-rider-accepted");
 
   const { data: t } = await rider.sb.from("trips").select("share_token").eq("id", trip.id).single();
@@ -138,6 +151,11 @@ try {
   await each([r], "12-rider-done", { map: false });
   await s.reload();
   await each([s], "13-share-done", { map: false });
+  // The same trip as if nobody had taken it: what a rider sees when there are no drivers.
+  sql(`update ${SCHEMA}.trips set status = 'expired', driver = null, updated = now() where id = '${trip.id}'`);
+  await r.reload();
+  await r.getByRole("button", { name: "Ajak driver langgananmu" }).waitFor({ timeout: 15000 });
+  await each([r], "14-rider-nobody", { map: false });
 } catch (e) {
   console.log("FAILED:", e.message.split("\n")[0]);
   for (const pg of browser.contexts().flatMap((c) => c.pages())) await pg.screenshot({ path: `${DIR}fail-${pg.url().split("/")[3] || "home"}.png` }).catch(() => {});

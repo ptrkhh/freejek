@@ -4,11 +4,12 @@
   import Dialog from "../Dialog.svelte";
   import Rating from "../Rating.svelte";
   import Install from "../Install.svelte";
-  import { q, sb } from "../api";
+  import { origin, q, sb } from "../api";
   import { session } from "../session.svelte";
   import { t } from "../i18n.svelte";
   import { dateTime, firstName, km, rupiah } from "../fmt";
   import { asked, count, mayAsk, never, snooze } from "../donate";
+  import { share } from "../share";
   import type { Trip } from "../types";
 
   let { trip, rated = false, onclose, onretry }: { trip: Trip; rated?: boolean; onclose: () => void; onretry: () => void } = $props();
@@ -80,7 +81,7 @@
       <span class="tick off" aria-hidden="true"><Icon name="x" size={30} /></span>
       {#if trip.status === "expired"}
         <h2>{t("Belum ada driver yang menerima")}</h2>
-        <p class="muted">{t("Driver di sekitarmu sedang sibuk atau belum banyak yang online. Coba lagi sebentar lagi, atau pindahkan titik jemput ke jalan yang lebih ramai.")}</p>
+        <p class="muted">{t("Freejek masih baru, jadi belum banyak driver yang online. Coba lagi sebentar lagi, atau ajak driver yang biasa mengantarmu: di sini ongkosnya utuh untuk dia, dan kamu bisa memesan langsung kepadanya.")}</p>
       {:else if trip.cancelled_by === "rider"}
         <h2>{t("Pesanan dibatalkan")}</h2>
         <p class="muted">{t("Kamu membatalkan pesanan ini. Tidak ada biaya apa pun.")}</p>
@@ -93,6 +94,11 @@
       {#if trip.cancel_reason}<p class="small muted">{t("Alasan: {1}", t(trip.cancel_reason))}</p>{/if}
     </div>
     <button class="btn primary block" onclick={onretry}>{t("Pesan lagi")}</button>
+    {#if trip.status === "expired"}
+      <button class="btn block" onclick={() => share(t("Pak/Bu, coba narik lewat Freejek. Ongkosnya utuh untuk driver, tanpa potongan dan tanpa iuran. Kalau sudah terdaftar, saya bisa pesan langsung ke Anda:"), `${origin}/driver`)}>
+        <Icon name="share" />{t("Ajak driver langgananmu")}
+      </button>
+    {/if}
     <button class="btn block" onclick={onclose}>{t("Tutup")}</button>
   </div>
 {/if}
