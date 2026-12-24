@@ -8,6 +8,7 @@
   import Install from "#lib/Install.svelte";
   import OfferCard from "#lib/driver/Offer.svelte";
   import Job from "#lib/driver/Job.svelte";
+  import Founder from "#lib/Founder.svelte";
   import { renderSVG } from "uqr";
   import { fj, origin, q, sb, watch } from "#lib/api.ts";
   import { boot, enablePush, pushState, session } from "#lib/session.svelte.ts";
@@ -363,6 +364,7 @@
           <li><Icon name="ban" /><span>{t("Tidak ada biaya pendaftaran, iuran, atau atribut wajib.")}</span></li>
           <li><Icon name="heart" /><span>{t("Freejek nirlaba dan dibiayai donasi, jadi tidak perlu mengambil uang dari Anda.")}</span></li>
         </ul>
+        <Founder />
         {#if view === "signedout"}
           <a class="btn primary block" href="/masuk?daftar&next=/driver/daftar">{t("Daftar jadi driver")}</a>
           <a class="btn block" href="/masuk?next=/driver">{t("Sudah punya akun? Masuk")}</a>
