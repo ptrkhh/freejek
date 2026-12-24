@@ -2,11 +2,11 @@ import { createClient, isAuthError, type PostgrestSingleResponse } from "@supaba
 
 // The Tauri app runs from tauri://localhost, so it talks to the public server; the web app to its own origin.
 export const inTauri = "__TAURI_INTERNALS__" in window;
-export const origin = inTauri ? "https://freejek.org" : location.origin;
+export const origin: string = inTauri ? (import.meta.env.VITE_SITE ?? "https://freejek.org") : location.origin; // VITE_SITE: an app that talks to the test site
 
 /** Where this site's tables are: the test site, staging.freejek.org, keeps its own beside the live ones in the same
  * Supabase project, so its accounts and trips never mix with real ones. Sign-up says it too, for the database. */
-export const schema = location.hostname.startsWith("staging.") ? "staging" : "public";
+export const schema = new URL(origin).hostname.startsWith("staging.") ? "staging" : "public";
 
 /** Supabase: sign-in, reading one's own rows (row security decides which) and live updates. The key is public by design. */
 export const sb = createClient("https://esnqhohwnphcyibqwotr.supabase.co", "sb_publishable_SXgghV-on8VPsC80gspQ8w_pyfnKFri", { db: { schema } });

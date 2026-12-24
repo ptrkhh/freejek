@@ -66,6 +66,9 @@ type fj struct {
 
 	sweeping sync.Mutex
 	warned   map[string]string // trip id -> the silence its driver was warned about
+
+	inboxMu sync.Mutex
+	inbox   map[string]*inbox // user id -> notices for their Android app's next ping
 }
 
 // Start picks up the driver searches that were running, sweeps every minute until ctx ends, and returns the
@@ -136,7 +139,8 @@ func (f *fj) routes(mux *http.ServeMux) {
 	auth("POST /api/fj/offers/{id}/{action}", f.offerAction)
 	f.handle(mux, "POST /api/fj/driver", true, 40<<20, f.saveDriver) // six photos or scans
 	auth("POST /api/fj/driver/online", f.driverOnline)
-	auth("POST /api/fj/driver/ping", f.driverPing)
+	public("POST /api/fj/driver/ping", f.driverPing) // signed in, or with a ping key
+	auth("POST /api/fj/driver/key", f.driverKey)
 	auth("POST /api/fj/d/{code}", f.favoriteLink)
 	auth("POST /api/fj/reports", f.createReport)
 	auth("POST /api/fj/push", f.subscribe)
