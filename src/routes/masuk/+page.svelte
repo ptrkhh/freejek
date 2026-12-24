@@ -3,7 +3,7 @@
   import { page } from "$app/state";
   import AppBar from "#lib/AppBar.svelte";
   import Dialog from "#lib/Dialog.svelte";
-  import { sb, schema } from "#lib/api.ts";
+  import { origin, sb, schema } from "#lib/api.ts";
   import { loadProfile, session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
@@ -48,8 +48,7 @@
 
   async function reset() {
     try {
-      // shortcut: the emailed link signs the person in, but no page sets a new password yet; add one before config.mail is turned on.
-      const { error: failed } = await sb.auth.resetPasswordForEmail(email.trim());
+      const { error: failed } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: origin + "/sandi" });
       if (failed) throw failed;
       forgot = false;
       toast(t("Kalau email itu terdaftar, tautan untuk membuat kata sandi baru sudah dikirim."));

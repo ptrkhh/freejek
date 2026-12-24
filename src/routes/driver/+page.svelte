@@ -5,7 +5,7 @@
   import Icon from "#lib/Icon.svelte";
   import Menu from "#lib/Menu.svelte";
   import Dialog from "#lib/Dialog.svelte";
-  import Install from "#lib/Install.svelte";
+  import GetApp from "#lib/driver/GetApp.svelte";
   import OfferCard from "#lib/driver/Offer.svelte";
   import Job from "#lib/driver/Job.svelte";
   import Founder from "#lib/Founder.svelte";
@@ -335,16 +335,18 @@
           <button class="btn primary block go" disabled={busy} onclick={() => setOnline(true)}>
             <Icon name="power" />{busy ? t("Menyalakan…") : t("Mulai menerima order")}
           </button>
-          <label class="wake row">
-            <span class="grow">{t("Kabari saya saat offline")}<br /><span class="small muted">{t("Kalau ada penumpang dalam 3 km yang belum dapat driver.")}</span></span>
-            <input type="checkbox" role="switch" checked={!!driver?.wake} disabled={busy} onchange={(e) => setWake(e.currentTarget)} />
-          </label>
+          {#if !android}<!-- it needs web push, which the Android app doesn't have -->
+            <label class="wake row">
+              <span class="grow">{t("Kabari saya saat offline")}<br /><span class="small muted">{t("Kalau ada penumpang dalam 3 km yang belum dapat driver.")}</span></span>
+              <input type="checkbox" role="switch" checked={!!driver?.wake} disabled={busy} onchange={(e) => setWake(e.currentTarget)} />
+            </label>
+          {/if}
           <a class="today row" href="/driver/pendapatan">
             <span class="grow"><span class="small muted">{t("Hari ini")}</span><br /><strong class="num">{rupiah(today.fare)}</strong> · {t("{1} perjalanan", today.trips)}</span>
             <Icon name="right" />
           </a>
           {@render mine()}
-          <Install why={t("Supaya order dan kabar penumpang di sekitar tetap masuk lewat notifikasi, juga di iPhone.")} />
+          <GetApp />
           <p class="small muted promise"><Icon name="heart" size={16} />{t("Seluruh ongkos untuk Anda. Freejek tidak memotong.")}</p>
         </div>
       {/if}
@@ -362,6 +364,7 @@
           <p>{t("Tim Freejek memeriksa dokumen Anda. Hasilnya muncul di halaman ini, dan lewat notifikasi kalau Anda mengizinkannya.")}</p>
         {/if}
         {#if driver.note}<p class="card">{driver.note}</p>{/if}
+        {#if driver.status === "pending"}<GetApp />{/if}
         {#if driver.status !== "suspended"}<a class="btn block" href="/driver/daftar">{t("Lihat atau ubah data pendaftaran")}</a>{/if}
         <a class="btn ghost block" href="/bantuan">{t("Hubungi kami")}</a>
       </section>

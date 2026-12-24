@@ -58,7 +58,7 @@ src/                    SvelteKit app (static SPA): MapLibre GL with OpenFreeMap
   routes/               One folder per screen: / (rider), /driver, /riwayat, /akun, /s/[token] (shared trip) …
   lib/                  Shared components; i18n/en.json holds the English for the Indonesian strings
   service-worker/       Push notifications only: no offline cache, so every load gets the current version
-src-tauri/              Tauri 2 shell for desktop and, later, Android and iOS
+src-tauri/              Tauri 2 shell for desktop and Android (gen/android: the app that keeps drivers online), later iOS
 static/                 Icons, manifest, the transparansi CSVs
 ```
 
@@ -98,6 +98,7 @@ npm run check                       # type check
 | `FJ_VALHALLA_URL` | Road routing ([Valhalla](https://github.com/valhalla/valhalla)). Empty: straight line × 1.5 + 1.5 km |
 | `FJ_DONATION_QRIS`, `FJ_DONATION_BANK` | The yayasan's QRIS image URL and bank line. Both empty: no donation asks anywhere |
 | `FJ_SUPPORT_WHATSAPP`, `FJ_SUPPORT_HOURS` | The support number (E.164) and hours shown in `/bantuan` |
+| `FJ_MAIL` | `1` once Supabase can send email (its SMTP is set, and the redirect list has `/sandi` on both sites): shows "Lupa kata sandi?" |
 | `FJ_SCHEMA` | Unset on the live site. The test site sets `staging`: its tables live in that schema of the same Supabase project, its files in a `staging/` folder |
 
 ## Put it online
@@ -111,7 +112,10 @@ docker compose up -d --build --remove-orphans    # builds the app and server, th
 `.env` (never committed) holds `TUNNEL_TOKEN` from Cloudflare → Networking → Tunnels; `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `SUPABASE_DB_URL` from the Supabase project; `BACKUP_TO`, `MEGA_USER` and `MEGA_PASS` for the backups; and optionally the `FJ_*` settings above. In the tunnel, publish the domain to `http://app:8090`, and `staging.` the domain to `http://staging:8090`: the test site, for trying a change with throwaway accounts before the live site gets it. To deploy a change: `git pull && docker compose build app && docker compose up -d staging`, try it there (by hand, or with the scripts in `test/staging`: `test/staging/run.sh e2e`, `walk light dark` and `theme`; see run.sh), then `docker compose up -d app`. Migrations run on start, so the test site runs them first, on its own copy of the tables (Supabase → Settings → Data API must list `staging` among the exposed schemas).
 
 - **Install:** riders and drivers open the address in Chrome and tap ⋮ → *Instal aplikasi*. On iPhone: Safari → Bagikan → *Tambahkan ke Layar Utama*. Location needs HTTPS.
-- **Web app limits:** the driver's position updates only while Freejek is open (it keeps the screen on). A driver who switches to another app gets offers as push notifications for 15 minutes, then only a nudge when a rider nearby finds nobody, for 4 hours. Riders see their position freeze while they navigate in Google Maps, so a silent driver keeps the order for 10 minutes plus the ride to the pickup. The Android build fixes this (see roadmap).
+- **Web app limits:** the driver's position updates only while Freejek is open (it keeps the screen on). A driver who switches to another app gets offers as push notifications for 15 minutes, then only a nudge when a rider nearby finds nobody, for 4 hours. Riders see their position freeze while they navigate in Google Maps, so a silent driver keeps the order for 10 minutes plus the ride to the pickup. The Android app below fixes this.
+- **Android app:** for drivers. It opens freejek.org itself, so a deploy reaches it without an update. While a driver is online, its own service (`DriverService.kt`) sends their position and rings for orders, chat and cancellations, whatever app is in front. It needs JDK 21, the Android SDK and NDK; set `JAVA_HOME`, `ANDROID_HOME` and `NDK_HOME`.
+  - Release: raise `version` in `src-tauri/tauri.conf.json`, `npx tauri android build --apk --target aarch64 armv7`, then upload the APK as `freejek.apk` to a new GitHub release, where the driver page's download button points. Signing reads `src-tauri/gen/android/keystore.properties` (`storeFile`, `password`, `keyAlias`; never committed). Lose that key and no installed app can be updated again.
+  - Test: `npx tauri android build --debug --apk --target x86_64 --config '{"app":{"windows":[{"title":"Freejek","url":"https://staging.freejek.org"}]}}'`, `adb install -g` it on an emulator, then `test/staging/run.sh android`.
 - **Backups:** Supabase's free plan keeps none, so the `backup` service dumps the database to MEGA at every start and nightly at 02:30 WIB, keeping 30 days (restore steps in `compose.yaml`). Driver photos and documents in Supabase Storage aren't backed up.
 - **Rate limits:** requests are limited per visitor IP, taken from Cloudflare's `CF-Connecting-IP` header, so never expose port 8090 directly: anyone could fake that header.
 - **Crashes** in riders' and drivers' browsers are sent to `POST /api/fj/error` and logged as `client error` with their stack (`docker compose logs app`); the app shows a reload button instead of a bare "500".

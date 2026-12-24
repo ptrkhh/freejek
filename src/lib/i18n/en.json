@@ -308,7 +308,7 @@
   "Link pribadi Anda": "Your personal link",
   "Lokasi diperbarui otomatis.": "Location updates automatically.",
   "Lokasi driver belum tersedia.": "The driver's location isn't available yet.",
-  "Lokasi driver: dikirim kira-kira setiap 15 detik selama online, supaya bisa ditawari order terdekat dan diikuti penumpang saat menjemput.": "Driver location: sent roughly every 15 seconds while online, so you can be offered the nearest orders and riders can follow you on the way to pickup.",
+  "Lokasi driver: dikirim setiap 5 sampai 15 detik selama online, supaya bisa ditawari order terdekat dan diikuti penumpang saat menjemput. Di aplikasi Android, juga saat aplikasi lain sedang dibuka; berhenti begitu driver offline.": "Driver location: sent every 5 to 15 seconds while online, so nearby rides can be offered and riders can follow the pickup. In the Android app, also while another app is open; it stops as soon as the driver goes offline.",
   "Lokasi penumpang: hanya saat aplikasi terbuka, untuk menentukan titik jemput. Tidak dilacak di latar belakang.": "Rider location: only while the app is open, to set the pickup point. Not tracked in the background.",
   "Lokasimu": "Your location",
   "Lokasimu sekarang": "Your current location",
@@ -669,5 +669,13 @@
   "Pendiri Freejek · Jakarta": "Founder of Freejek · Jakarta",
   "Profil": "Profile",
   "Halo Freejek, saya mau bertanya.": "Hello Freejek, I have a question.",
-  "Dokumen Anda hanya dipakai untuk memastikan siapa yang menjemput penumpang. Freejek tidak pernah meminta uang, PIN, atau kode OTP.": "Your documents are only used to make sure who picks riders up. Freejek never asks for money, a PIN or an OTP code."
+  "Dokumen Anda hanya dipakai untuk memastikan siapa yang menjemput penumpang. Freejek tidak pernah meminta uang, PIN, atau kode OTP.": "Your documents are only used to make sure who picks riders up. Freejek never asks for money, a PIN or an OTP code.",
+  "Aplikasi Android untuk driver": "Android app for drivers",
+  "Anda tetap online sambil membuka Google Maps atau aplikasi lain, dan ponsel berdering saat ada order. Masih uji coba.": "You stay online while using Google Maps or another app, and your phone rings when a ride comes in. Still a test version.",
+  "Unduh (10 MB)": "Download (10 MB)",
+  "Setelah terunduh, buka berkasnya. Android akan meminta izin memasang aplikasi dari browser Anda.": "When it has downloaded, open the file. Android will ask to allow installing apps from your browser.",
+  "Kata sandi baru": "New password",
+  "Kata sandi baru tersimpan.": "Your new password is saved.",
+  "Tautan ini sudah tidak berlaku. Minta tautan baru lewat “Lupa kata sandi?” di halaman masuk.": "This link no longer works. Ask for a new one with “Forgot password?” on the sign-in page.",
+  "Kata sandi ini sama dengan yang lama. Pilih yang lain.": "That's the same as your old password. Choose another."
 }

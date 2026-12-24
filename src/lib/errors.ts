@@ -40,6 +40,7 @@ const messages: Record<string, string> = {
   user_already_exists: "Email sudah terdaftar. Silakan masuk.",
   email_exists: "Email sudah terdaftar. Silakan masuk.",
   weak_password: "Kata sandi minimal 8 karakter.",
+  same_password: "Kata sandi ini sama dengan yang lama. Pilih yang lain.",
   email_address_invalid: "Email tidak valid.",
   validation_failed: "Email atau kata sandi belum benar.",
 };
