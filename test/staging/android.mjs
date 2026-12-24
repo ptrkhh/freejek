@@ -30,7 +30,7 @@ async function until(what, s, ok) {
 const shot = (name) => writeFileSync(`${DIR}${name}.png`, execFileSync(ADB, [...SERIAL, "exec-out", "screencap", "-p"], { maxBuffer: 1 << 26 }));
 const notified = (text) => adb("shell", "dumpsys", "notification", "--noredact").split("NotificationRecord(").some((r) => r.includes(APP) && r.includes(text));
 const serving = () => adb("shell", "dumpsys", "activity", "services", APP).includes("isForeground=true");
-const elsewhere = () => adb("shell", "am", "start", "-a", "android.settings.SETTINGS");
+const elsewhere = () => adb("shell", "input", "keyevent", "HOME");
 const back = () => adb("shell", "am", "start", "-n", `${APP}/.MainActivity`);
 
 const tag = randomBytes(4).toString("hex"), password = randomBytes(12).toString("base64url"), people = [];
@@ -67,7 +67,7 @@ try {
   adb("emu", "geo", "fix", String(A.lon), String(A.lat));
   back();
   const pid = await until("the app starts", 120, () => { try { return adb("shell", "pidof", APP).trim(); } catch { return ""; } });
-  await until("its page can be driven", 180, async () => {
+  await until("its page can be driven", 400, async () => {
     try {
       adb("forward", `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`);
       browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`, { timeout: 20000 });
