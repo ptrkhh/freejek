@@ -293,7 +293,7 @@
   "Laporkan masalah": "Report a problem",
   "Laporkan masalah di aplikasi": "Report a problem in the app",
   "Laporkan masalah lewat halaman Bantuan. Dalam keadaan darurat, telepon 112.": "Report problems through the Help page. In an emergency, call 112.",
-  "Laporkan penumpang yang membahayakan dari Riwayat perjalanan. Anda juga bisa memblokirnya saat memberi nilai.": "Report riders who endanger you from Trip history. You can also block them when giving a rating.",
+  "Laporkan penumpang yang membahayakan dari Riwayat perjalanan. Anda juga bisa memblokirnya dari order yang masuk atau saat memberi nilai.": "Report riders who endanger you from Trip history. You can also block them from an incoming ride or when giving a rating.",
   "Layanan gratis ini punya batas pemakaian. Begitu Freejek ramai, kami perlu server sendiri, dan di situlah donasi dipakai.": "This free service has usage limits. Once Freejek gets busy, we'll need our own servers, and that's where donations are used.",
   "Layanan notifikasi bawaan browser atau ponselmu (misalnya Google atau Apple) mengantar notifikasi. Isinya terenkripsi.": "The built-in notification service of your browser or phone (for example Google or Apple) delivers notifications. Their contents are encrypted.",
   "Layanan pihak lain yang kami pakai": "Third-party services we use",
@@ -677,5 +677,6 @@
   "Kata sandi baru": "New password",
   "Kata sandi baru tersimpan.": "Your new password is saved.",
   "Tautan ini sudah tidak berlaku. Minta tautan baru lewat “Lupa kata sandi?” di halaman masuk.": "This link no longer works. Ask for a new one with “Forgot password?” on the sign-in page.",
-  "Kata sandi ini sama dengan yang lama. Pilih yang lain.": "That's the same as your old password. Choose another."
+  "Kata sandi ini sama dengan yang lama. Pilih yang lain.": "That's the same as your old password. Choose another.",
+  "Yakin? Ketuk sekali lagi": "Sure? Tap once more"
 }
