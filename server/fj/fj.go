@@ -24,6 +24,7 @@ type Config struct {
 	DonationBank  string        // e.g. "BCA 1234567890 a.n. Yayasan …"
 	SupportWA     string        // support WhatsApp number, E.164
 	SupportHours  string        // e.g. "08.00–20.00 WIB"
+	APK           string        // where drivers download the Android app; empty = not offered
 	SupabaseURL   string        // the Supabase project: sign-in keys and files
 	SecretKey     string        // its secret API key, for files
 	DatabaseURL   string        // its Postgres
@@ -45,6 +46,7 @@ func ConfigFromEnv() Config {
 		DonationBank:  os.Getenv("FJ_DONATION_BANK"),
 		SupportWA:     os.Getenv("FJ_SUPPORT_WHATSAPP"),
 		SupportHours:  os.Getenv("FJ_SUPPORT_HOURS"),
+		APK:           os.Getenv("FJ_APK"),
 		SupabaseURL:   strings.TrimRight(os.Getenv("SUPABASE_URL"), "/"),
 		SecretKey:     os.Getenv("SUPABASE_SECRET_KEY"),
 		DatabaseURL:   os.Getenv("DATABASE_URL"),
@@ -158,6 +160,7 @@ func (f *fj) config(e *Event) error {
 		"tariffs":       tariffs,
 		"donation":      nil,
 		"support":       nil,
+		"apk":           f.cfg.APK,
 	}
 	if f.cfg.DonationQRIS != "" || f.cfg.DonationBank != "" {
 		out["donation"] = map[string]string{"qris": f.cfg.DonationQRIS, "bank": f.cfg.DonationBank}

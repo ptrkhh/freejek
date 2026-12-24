@@ -1,15 +1,15 @@
-// The Android app on an emulator or a phone with USB debugging, against the test site: a driver goes online, opens
-// another app, and must still be followed, hear of an order, and hear when the rider cancels. Needs the debug build
-// of the test site (README, "Android app"), installed with `adb install -g`. Deletes its accounts and trips.
+// The Android app's own part on an emulator with root (an AOSP image), against the test site: the service that keeps a
+// driver online, started with a real driver's key while the page's process is killed, as Android does when memory is
+// short. The server must still hear the phone move, and orders, chat and cancellations must ring. The page itself isn't
+// driven: Android's web view crashes on an emulator without hardware acceleration. Install a debug build with
+// `adb install -g` first (README, "Android app"). Deletes its accounts and trips.
 // Run through run.sh. Env: ADB (the adb command, e.g. "adb -s emulator-5580").
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { writeFileSync } from "node:fs";
 
-const { chromium } = createRequire(import.meta.url)("playwright");
 const { createClient } = createRequire(import.meta.url)("@supabase/supabase-js");
-const SITE = "https://staging.freejek.org", SCHEMA = "staging", DIR = process.env.OUT + "/", APP = "org.freejek.app", PORT = 9455;
+const SITE = "https://staging.freejek.org", SCHEMA = "staging", APP = "org.freejek.app";
 const [ADB, ...SERIAL] = (process.env.ADB ?? "adb").split(" ");
 const adb = (...a) => execFileSync(ADB, [...SERIAL, ...a], { encoding: "utf8", maxBuffer: 1 << 26, timeout: 120000 });
 const sql = (s) => {
@@ -27,9 +27,9 @@ async function until(what, s, ok) {
     await sleep(1000);
   }
 }
-const shot = (name) => writeFileSync(`${DIR}${name}.png`, execFileSync(ADB, [...SERIAL, "exec-out", "screencap", "-p"], { maxBuffer: 1 << 26 }));
 const notified = (text) => adb("shell", "dumpsys", "notification", "--noredact").split("NotificationRecord(").some((r) => r.includes(APP) && r.includes(text));
 const serving = () => adb("shell", "dumpsys", "activity", "services", APP).includes("isForeground=true");
+const running = () => { try { return adb("shell", "pidof", APP).trim(); } catch { return ""; } };
 const elsewhere = () => adb("shell", "input", "keyevent", "HOME");
 const back = () => adb("shell", "am", "start", "-n", `${APP}/.MainActivity`);
 
@@ -52,7 +52,6 @@ async function api(p, path, body, method) {
 }
 
 const A = { lat: -6.1754, lon: 106.8272 }, B = { lat: -6.1951, lon: 106.8209 };
-let browser;
 try {
   const rider = await account("rider", "Rina Uji", "+6281200000301"), driver = await account("driver", "Dodi Uji", "+6281200000302");
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -62,69 +61,39 @@ try {
   await api(driver, "driver", form);
   sql(`update ${SCHEMA}.drivers set status = 'approved' where user_id = '${driver.id}'`);
 
+  adb("root"); await sleep(3000); adb("wait-for-device");
   adb("shell", "pm", "clear", APP);
   for (const p of ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"]) adb("shell", "pm", "grant", APP, "android.permission." + p);
   adb("emu", "geo", "fix", String(A.lon), String(A.lat));
-  back();
-  const pid = await until("the app starts", 120, () => { try { return adb("shell", "pidof", APP).trim(); } catch { return ""; } });
-  await until("its page can be driven", 400, async () => {
-    try {
-      adb("forward", `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`);
-      browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`, { timeout: 20000 });
-      return browser.contexts()[0]?.pages().length;
-    } catch { return false; }
-  });
-  const page = browser.contexts()[0].pages()[0];
-  page.setDefaultTimeout(90000);
-  page.on("console", (m) => m.type() === "error" && console.log("  console:", m.text().slice(0, 200)));
-  await page.getByRole("button").first().waitFor();
-  shot("a1-start");
-  console.log("  page:", page.url(), "| bridge:", await page.evaluate(() => typeof window.FreejekAndroid), "|", (await page.evaluate(() => navigator.userAgent)).match(/Chrome\/\d+/)?.[0]);
-  await page.goto(`${SITE}/masuk?next=/driver`);
-  await page.getByRole("tab", { name: "Masuk" }).click();
-  await page.locator("input[type=email]:visible").fill(driver.email);
-  await page.locator("input[type=password]:visible").fill(password);
-  await page.locator("form:visible button.primary").click();
-  await page.getByRole("button", { name: "Mulai menerima order" }).click();
-  await page.getByRole("button", { name: "Berhenti menerima order" }).waitFor();
-  await until("the service runs", 30, serving);
-  shot("a2-online");
-
-  elsewhere();
+  await api(driver, "driver/online", { online: true, ...A });
+  const { key } = await api(driver, "driver/key", {});
+  const serve = (k) => adb("shell", "am", "start-foreground-service", "-n", `${APP}/.DriverService`, "--es", "origin", SITE, "--es", "key", k, "--ez", "watching", "true");
+  back(); await sleep(3000); serve(key);
+  await until("the service runs in its own process", 30, () => serving() && adb("shell", "ps", "-A").includes(APP + ":driver"));
+  elsewhere(); try { adb("shell", "kill", "-9", running()); } catch {}
+  await until("the page's process is gone", 20, () => !running());
   await sleep(3000);
   sql(`update ${SCHEMA}.drivers set location_at = now() - interval '1 hour' where user_id = '${driver.id}'`);
   adb("emu", "geo", "fix", String(A.lon + 0.002), String(A.lat));
-  await until("behind another app, the server still hears the phone move", 60, () => sql(`select 1 from ${SCHEMA}.drivers where user_id = '${driver.id}' and location_at > now() - interval '20 seconds' and location::text like '%106.829%'`).length);
-
-  const order = () => api(rider, "trips", { pickup: A, dropoff: B, fare: 99999, pickup_address: "Monas", dropoff_address: "Bundaran HI" });
-  let trip = await order();
-  await until("an order rings over the other app", 14, () => notified("Order baru"));
-  shot("a3-offer");
-  back();
-  await page.getByRole("button", { name: "Terima order" }).click();
-  await page.getByRole("button", { name: "Saya sudah sampai" }).waitFor();
-  shot("a4-pickup");
-  console.log("PASS back in the app, the order can be taken");
-
-  elsewhere();
-  await sleep(7000);
+  await until("without it, the server still hears the phone move", 60, () => sql(`select 1 from ${SCHEMA}.drivers where user_id = '${driver.id}' and location_at > now() - interval '20 seconds' and location::text like '%106.829%'`).length);
+  const trip = await api(rider, "trips", { pickup: A, dropoff: B, fare: 99999, pickup_address: "Monas", dropoff_address: "Bundaran HI" });
+  await until("an order rings", 14, () => notified("Order baru"));
+  const offer = sql(`select id::text from ${SCHEMA}.offers where trip = '${trip.id}' and status = 'pending'`)[0]?.replace(/[^0-9a-f-]/g, "");
+  await api(driver, `offers/${offer}/accept`, {});
   await api(rider, `trips/${trip.id}/message`, { text: "Saya di pintu timur" });
-  await until("chat arrives over the other app", 30, () => notified("Saya di pintu timur"));
+  await until("chat arrives", 30, () => notified("Saya di pintu timur"));
   await api(rider, `trips/${trip.id}/cancel`, {});
   await until("so does the rider cancelling", 30, () => notified("Penumpang membatalkan"));
-  shot("a5-cancelled");
-
-  back();
-  await page.getByRole("button", { name: /Cari order lagi|Tutup|Oke|Kembali/ }).first().click();
-  await page.getByRole("button", { name: "Berhenti menerima order" }).click();
-  await until("the service stops when the driver does", 30, () => !serving());
+  await until("the order's own notification has ended", 30, () => !notified("Order baru"));
+  await api(driver, "driver/online", { online: false, ...A });
+  await until("the service stops when the driver goes offline elsewhere", 30, () => !serving());
+  back(); await sleep(2500); serve("not.a.key"); elsewhere();
+  await until("a key that no longer works says so and stops", 40, () => notified("tag=stopped") && !serving());
   console.log("ALL PASSED");
 } catch (e) {
   console.log("FAILED:", e.message.split("\n").slice(0, 3).join(" | "));
-  try { shot("a-fail"); } catch {}
   process.exitCode = 1;
 } finally {
-  await browser?.close().catch(() => {});
   const ids = people.map((p) => `'${p.id}'`).join(",") || "null";
   sql(`update ${SCHEMA}.trips set status = 'cancelled' where rider in (${ids}) and status not in ('completed', 'cancelled', 'expired')`);
   for (const p of people) await api(p, "account", undefined, "DELETE").catch((e) => (console.log("delete via app failed:", e.message), sql(`delete from auth.users where id = '${p.id}'`)));

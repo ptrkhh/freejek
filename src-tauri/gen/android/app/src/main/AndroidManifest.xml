@@ -34,7 +34,8 @@
             </intent-filter>
         </activity>
 
-        <service android:name=".DriverService" android:exported="false" android:foregroundServiceType="location" />
+        <!-- In a process of its own: Android kills the page's when memory is short, and the driver must stay online -->
+        <service android:name=".DriverService" android:process=":driver" android:exported="false" android:foregroundServiceType="location" />
 
         <provider
           android:name="androidx.core.content.FileProvider"
