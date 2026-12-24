@@ -5,6 +5,8 @@ type Android = {
   offline(): void;
   /** Whether the driver screen is open. It rings by itself, so the service then only reports the position. */
   watching(on: boolean): void;
+  /** Opens a link in the app it belongs to: the dialer, WhatsApp, Maps, the browser. */
+  open(url: string): void;
 };
 
 export const android = (window as { FreejekAndroid?: Android }).FreejekAndroid;
