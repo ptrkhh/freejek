@@ -125,6 +125,8 @@ try {
   trips.push(trip.id);
   await d.getByRole("button", { name: "Terima order" }).waitFor({ timeout: 30000 });
   await shot(d, "3-driver-offer-light"); // the offer lasts 15 s: one shot, then accept
+  await d.getByRole("button", { name: "Jangan tawarkan penumpang ini lagi" }).click(); // the first tap only asks
+  await d.getByRole("button", { name: "Yakin? Ketuk sekali lagi" }).waitFor({ timeout: 3000 });
   await d.getByRole("button", { name: "Terima order" }).click();
   await d.getByRole("button", { name: "Saya sudah sampai" }).waitFor({ timeout: 15000 });
   await each([d], "4-driver-pickup");
@@ -157,6 +159,25 @@ try {
   await r.reload();
   await r.getByRole("button", { name: "Ajak driver langgananmu" }).waitFor({ timeout: 15000 });
   await each([r], "14-rider-nobody", { map: false });
+  // The driver skips the next order, and blocks the rider from the one after.
+  await d.getByRole("button", { name: "Cari order lagi" }).first().click();
+  const order = async () => {
+    const o = await api(rider, "trips", { pickup: monas, dropoff: { lat: monas.lat - 0.02, lon: monas.lon }, fare: 99999 });
+    trips.push(o.id);
+    return o;
+  };
+  const skipped = await order();
+  await d.getByRole("button", { name: "Lewati" }).click({ timeout: 30000 });
+  await d.waitForTimeout(2000);
+  if (!sql(`select 1 from ${SCHEMA}.offers where trip = '${skipped.id}' and driver = '${driver.id}' and status = 'declined'`).length) throw new Error("the server didn't hear of the skipped order");
+  await api(rider, `trips/${skipped.id}/cancel`, {});
+  const again = await order();
+  await d.getByRole("button", { name: "Jangan tawarkan penumpang ini lagi" }).click({ timeout: 30000 });
+  await d.getByRole("button", { name: "Yakin? Ketuk sekali lagi" }).click();
+  await d.getByText("Penumpang ini tidak akan ditawarkan lagi").waitFor({ timeout: 10000 });
+  if (!sql(`select 1 from ${SCHEMA}.ratings where trip = '${again.id}' and author = '${driver.id}' and block`).length) throw new Error("the block wasn't saved");
+  console.log("blocked from the order");
+  await api(rider, `trips/${again.id}/cancel`, {});
 } catch (e) {
   console.log("FAILED:", e.message.split("\n")[0]);
   for (const pg of browser.contexts().flatMap((c) => c.pages())) await pg.screenshot({ path: `${DIR}fail-${pg.url().split("/")[3] || "home"}.png` }).catch(() => {});

@@ -41,32 +41,34 @@
     return () => clearInterval(id);
   });
 
+  // Each of these reads offer.id before the card goes: from then on `offer` is the next order, or nothing.
   async function accept() {
+    const { id } = offer;
     busy = true;
     try {
-      onaccepted(await fj<Trip>(`offers/${offer.id}/accept`, {}));
+      onaccepted(await fj<Trip>(`offers/${id}/accept`, {}));
     } catch (e) {
       toast(message(e));
-      if (errorCode(e) === "offer_gone") ongone(offer.id);
+      if (errorCode(e) === "offer_gone") ongone(id);
     } finally {
       busy = false;
     }
   }
 
   function decline() {
-    ongone(offer.id);
     fj(`offers/${offer.id}/decline`, {}).catch(() => {});
+    ongone(offer.id);
   }
 
   // Asks for a second tap: a block can't be undone, and drivers tap in a hurry.
   let sure = $state(false);
   function block() {
     if (!sure) return void (sure = true);
-    ongone(offer.id);
     fj(`offers/${offer.id}/block`, {}).then(
       () => toast(t("Penumpang ini tidak akan ditawarkan lagi")),
       (e) => toast(message(e)),
     );
+    ongone(offer.id);
   }
 </script>
 
