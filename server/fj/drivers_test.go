@@ -190,3 +190,48 @@ func TestChatReportsAndAccount(t *testing.T) {
 	}
 	s.want(s.do("DELETE", "/api/fj/account", dt, nil), 401, "a deleted account's token")
 }
+
+// A suspended driver who deletes the account and signs up again is let through to staff, marked.
+func TestSuspendedDriverComesBack(t *testing.T) {
+	s := serve(t, Config{})
+	files := []string{"photo", "ktp", "sim", "stnk", "selfie"}
+	apply := func(name, phone, plate string) (map[string]any, string) {
+		t.Helper()
+		_, tok := s.user(name, phone)
+		r := s.signup(tok, vehicle(plate), files...)
+		s.want(r, 200, name+" applying")
+		return r.body, tok
+	}
+	first, tok := apply("Budi", "+6281234567890", "B 1111 AAA")
+	set := func(status string) {
+		t.Helper()
+		if _, err := s.app.Exec("update drivers set status = $2 where id = $1", first["id"], status); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if first["banned_before"] != false {
+		t.Fatal("a first application is marked")
+	}
+	set("suspended")
+	if d, _ := apply("Agus", "+6281234567891", "B 2222 BBB"); d["banned_before"] != false {
+		t.Fatal("somebody else is marked")
+	}
+	s.want(s.do("DELETE", "/api/fj/account", tok, nil), 204, "deleting the account")
+	if d, _ := apply("Budi Baru", "+6281234567892", "B 1111 AAA"); d["banned_before"] != true || d["status"] != "pending" {
+		t.Fatalf("back with the same plate: %v %v", d["banned_before"], d["status"])
+	}
+	if d, _ := apply("Budi Lagi", "+6281234567890", "B 3333 CCC"); d["banned_before"] != true {
+		t.Fatal("back with the same number: not marked")
+	}
+
+	// Lifting a suspension clears it.
+	first, _ = apply("Citra", "+6281234567893", "B 4444 DDD")
+	set("suspended")
+	set("approved")
+	if d, _ := apply("Dewi", "+6281234567894", "B 4444 DDD"); d["banned_before"] != false {
+		t.Fatal("marked for a suspension that was lifted")
+	}
+	if n, err := s.as(first["user_id"].(string), "select * from banned"); err == nil && n > 0 {
+		t.Fatal("drivers can read the suspended list")
+	}
+}
