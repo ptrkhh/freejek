@@ -47,7 +47,7 @@
   <h2>{t("Hakmu")}</h2>
   <ul>
     <li>{t("Melihat dan memperbaiki datamu di halaman Akun.")}</li>
-    <li>{t("Menghapus akun kapan saja di halaman Akun. Nama, email, nomor, tempat tersimpan, driver langganan, data driver, serta chat, alamat, dan rute perjalananmu sebagai penumpang dihapus. Yang tersisa hanya catatan perjalanan tanpa nama dengan lokasi yang dibulatkan ke sekitar 1 km. Perjalanan yang pernah dilaporkan tetap lengkap, tanpa nama dan nomormu, supaya laporannya bisa ditindaklanjuti. Cadangan terhapus sendiri dalam 30 hari.")}</li>
+    <li>{t("Menghapus akun kapan saja di halaman Akun. Nama, email, nomor, tempat tersimpan, driver langganan, data driver, serta chat, alamat, dan rute perjalananmu sebagai penumpang dihapus. Yang tersisa hanya catatan perjalanan tanpa nama dengan lokasi yang dibulatkan ke sekitar 1 km. Perjalanan yang pernah dilaporkan tetap lengkap, tanpa nama dan nomormu, supaya laporannya bisa ditindaklanjuti. Cadangan terhapus sendiri dalam 30 hari. Kalau akun driver dibekukan karena pelanggaran, nomor polisi dan nomor WhatsApp-nya kami simpan 2 tahun, supaya tidak bisa mendaftar lagi tanpa diketahui.")}</li>
     <li>{t("Bertanya atau mengajukan keberatan lewat halaman Bantuan.")}</li>
   </ul>
 

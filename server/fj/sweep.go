@@ -44,6 +44,10 @@ func (f *fj) sweep() {
 	defer f.sweeping.Unlock()
 	ago := func(d time.Duration) store.DateTime { return store.NowDateTime().Add(-d) }
 
+	if _, err := f.app.Exec("delete from banned where created < now() - interval '2 years'"); err != nil {
+		f.app.Logger().Error("forgetting old suspensions", "error", err)
+	}
+
 	accepted, _ := f.app.FindRecordsByFilter("trips", "status = 'accepted' and (driver_location_at is null or driver_location_at < {:t})", "", 0, 0, store.Params{"t": ago(silentWarn)})
 	warned := map[string]string{}
 	for _, t := range accepted {

@@ -179,6 +179,10 @@ var notices = map[string]map[string]notice{
 		"id": {"Driver perlu diperiksa", "{1} · {2}. Periksa dokumennya di dasbor."},
 		"en": {"Driver to check", "{1} · {2}. Check their documents in the dashboard."},
 	},
+	"staff_banned": {
+		"id": {"Pernah dibekukan", "{1} · {2} mendaftar, dan plat atau nomornya pernah dibekukan. Periksa sebelum menyetujui."},
+		"en": {"Suspended before", "{1} · {2} applied, and their plate or number was suspended before. Check before approving."},
+	},
 	"staff_report": {
 		"id": {"Laporan baru", "{1} · {2}: {3}"},
 		"en": {"New report", "{1} · {2}: {3}"},

@@ -157,6 +157,13 @@ func (f *fj) saveDriver(e *Event) error {
 			d.Set("online", false)
 		}
 		review = isNew || changed && status != "pending"
+		// A suspended driver back with a new account. Staff decide: a motorbike can be sold, and a number reused.
+		banned := false
+		if err := tx.QueryRow("select exists (select 1 from banned where driver::text <> $1 and (plate = $2 or phone <> '' and phone = $3))",
+			d.Id, d.GetString("plate"), e.Auth.GetString("phone")).Scan(&banned); err != nil {
+			return err
+		}
+		d.Set("banned_before", banned)
 		return tx.Save(d)
 	})
 	if err != nil {
@@ -165,7 +172,11 @@ func (f *fj) saveDriver(e *Event) error {
 	}
 	f.remove(replaced)
 	if review {
-		f.notifyStaff("staff_driver", e.Auth.GetString("name"), d.GetString("plate"))
+		key := "staff_driver"
+		if d.GetBool("banned_before") {
+			key = "staff_banned"
+		}
+		f.notifyStaff(key, e.Auth.GetString("name"), d.GetString("plate"))
 	}
 	return e.JSON(http.StatusOK, d)
 }
