@@ -1,0 +1,38 @@
+# Social media
+
+One name everywhere: **freejek.org**, which is also the address of the app. On X, which allows no dots, `freejekorg`. On 24 Dec 2026 both names looked free on Instagram, TikTok, Facebook and YouTube (X and Threads didn't show; Threads uses the Instagram name). Plain `freejek` is taken on TikTok (3 followers) and is a person's profile on Facebook.
+
+| Where | For | Now |
+| --- | --- | --- |
+| Instagram, TikTok | Riders and student drivers at the first campus | Post |
+| Facebook page | Drivers, who meet in groups there | Post |
+| YouTube, X, Threads | Nobody yet | Reserve the name |
+
+Every account is registered to a freejek.org mailbox, never a private one. Two-step sign-in on. Nothing is posted, no one is followed, and no message is sent without the founder's OK.
+
+## Profile
+
+- **Picture:** [avatar.png](avatar.png). **Name:** Freejek. **Link:** `https://freejek.org`. **Category:** non-profit organisation, or app.
+- **Bio, Instagram and Facebook** (150 characters at most):
+  > Ojek online tanpa potongan aplikasi. 100% ongkos untuk driver. Nirlaba, kode terbuka. Sedang mencari driver pertama.
+- **Bio, TikTok, X, YouTube** (80 at most):
+  > Ojek online nirlaba tanpa potongan. 100% ongkos untuk driver.
+
+## First posts
+
+Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "sudah tersedia di kotamu".
+
+1. **[post-1.png](post-1.png)**
+   > Kalau kamu bayar ojek Rp 10.000, driver Freejek terima Rp 10.000. Bukan Rp 9.200, bukan Rp 8.000.
+   >
+   > Freejek nirlaba. Kamu bayar langsung ke driver, tunai atau QRIS miliknya. Aplikasinya tidak mengambil apa-apa.
+   >
+   > Kami baru mulai, dan belum ada driver di sebagian besar tempat. Kenal driver ojek? Kirim ini ke mereka. freejek.org
+2. **[post-2.png](post-2.png)**
+   > Untuk driver: Anda tidak perlu menunggu Freejek ramai. Daftar, dapatkan tautan pribadi Anda, lalu kirim ke pelanggan langganan. Mereka memesan langsung ke Anda, ongkosnya dihitung otomatis dari tarif resmi, dan seluruhnya milik Anda.
+   >
+   > Gratis. Tidak ada iuran, tidak ada saldo yang ditahan. freejek.org/driver
+3. **[post-3.png](post-3.png)**
+   > Wikipedia membuat pengetahuan gratis. Freejek ingin membuat hal yang sama untuk perjalanan: aplikasi yang tidak hidup dari potongan ongkos driver.
+   >
+   > Kodenya terbuka, catatan uangnya terbuka. Siapa pun boleh memeriksa. freejek.org/tentang
