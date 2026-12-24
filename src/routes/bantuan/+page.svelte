@@ -125,7 +125,7 @@
     <ul class="tips">
       <li>{t("Lihat penilaian penumpang sebelum menerima order. Melewatkan order tidak ada hukumannya.")}</li>
       <li>{t("Kalau penumpang tidak datang setelah 5 menit di titik jemput, Anda bisa membatalkan tanpa penalti.")}</li>
-      <li>{t("Laporkan penumpang yang membahayakan dari Riwayat perjalanan. Anda juga bisa memblokirnya saat memberi nilai.")}</li>
+      <li>{t("Laporkan penumpang yang membahayakan dari Riwayat perjalanan. Anda juga bisa memblokirnya dari order yang masuk atau saat memberi nilai.")}</li>
     </ul>
   </section>
 

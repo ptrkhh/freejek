@@ -209,9 +209,11 @@ func clearDriver(t *store.Record) {
 	t.Set("share_token", rand.Text()) // the driver who left has seen the old link, and could follow the rider with it
 }
 
+// offerAction accepts or declines an offer. Blocking declines it and keeps the rider away from this driver from now on;
+// it also works once the offer is gone, for a rider who orders and cancels again and again.
 func (f *fj) offerAction(e *Event) error {
 	id, action := e.Request.PathValue("id"), e.Request.PathValue("action")
-	if action != "accept" && action != "decline" {
+	if action != "accept" && action != "decline" && action != "block" {
 		return reply(e, fail(http.StatusNotFound, "unknown_action"))
 	}
 	me := e.Auth
@@ -223,7 +225,14 @@ func (f *fj) offerAction(e *Event) error {
 			return fail(http.StatusNotFound, "not_found")
 		}
 		tripID = o.GetString("trip")
-		if o.GetString("status") != "pending" || o.GetDateTime("expires_at").Time().Before(time.Now().Add(-3*time.Second)) {
+		if action == "block" && o.GetString("status") != "accepted" {
+			if err := blockRider(tx, tripID, me.Id); err != nil || o.GetString("status") != "pending" {
+				return err
+			}
+			o.Set("status", "declined")
+			return tx.Save(o)
+		}
+		if action == "block" || o.GetString("status") != "pending" || o.GetDateTime("expires_at").Time().Before(time.Now().Add(-3*time.Second)) {
 			return fail(http.StatusConflict, "offer_gone")
 		}
 		if action == "decline" {
@@ -266,6 +275,23 @@ func (f *fj) offerAction(e *Event) error {
 	}
 	f.notify(trip.GetString("rider"), "accepted", "/", 10*time.Minute, trip.GetString("driver_name"), trip.GetString("vehicle")+" · "+trip.GetString("plate"))
 	return e.JSON(http.StatusOK, trip)
+}
+
+// blockRider files a driver's block of a trip's rider where unavailable looks for it: as their rating of the trip.
+func blockRider(tx *store.DB, trip, driver string) error {
+	t, err := tx.FindRecordById("trips", trip)
+	if err != nil {
+		return fail(http.StatusNotFound, "not_found")
+	}
+	if t.GetString("rider") == "" {
+		return nil // they deleted their account
+	}
+	if _, err := tx.FindFirstRecordByFilter("ratings", "trip = {:t} and author = {:a}", store.Params{"t": trip, "a": driver}); err == nil {
+		return nil // tapped twice
+	}
+	r := store.NewRecord("ratings")
+	r.Load(map[string]any{"trip": trip, "author": driver, "subject": t.GetString("rider"), "tags": []string{}, "block": true})
+	return tx.Save(r)
 }
 
 // snapshot copies what each side needs to find the other. Phone numbers only with their owner's consent.

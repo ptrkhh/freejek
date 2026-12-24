@@ -57,6 +57,17 @@
     ongone(offer.id);
     fj(`offers/${offer.id}/decline`, {}).catch(() => {});
   }
+
+  // Asks for a second tap: a block can't be undone, and drivers tap in a hurry.
+  let sure = $state(false);
+  function block() {
+    if (!sure) return void (sure = true);
+    ongone(offer.id);
+    fj(`offers/${offer.id}/block`, {}).then(
+      () => toast(t("Penumpang ini tidak akan ditawarkan lagi")),
+      (e) => toast(message(e)),
+    );
+  }
 </script>
 
 <article class="offer stack" aria-labelledby="offer-title">
@@ -107,6 +118,7 @@
     <button class="btn" onclick={decline} disabled={busy}>{t("Lewati")}</button>
     <button class="btn primary grow" onclick={accept} disabled={busy}>{busy ? t("Menerima…") : t("Terima order")}</button>
   </div>
+  <button class="btn ghost small" onclick={block} disabled={busy}>{sure ? t("Yakin? Ketuk sekali lagi") : t("Jangan tawarkan penumpang ini lagi")}</button>
 </article>
 
 <style>
