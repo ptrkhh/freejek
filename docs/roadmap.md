@@ -6,6 +6,11 @@ Freejek does motorbike and car rides in one city first, with as little to run an
 
 | Item | Why it waits | Unblocked by |
 | --- | --- | --- |
+| Android app (Tauri), as a download from freejek.org | The web app can't track GPS in the background: a driver who opens Google Maps or another ride app goes silent. A foreground service fixes that. Google's developer verification doesn't cover direct downloads in Indonesia yet (see [launch.md](launch.md)) | Nothing: this is next. Then a test install on a few real Indonesian phones |
+| A named person behind Freejek on `/tentang`, `/driver` and above the KTP upload | We ask drivers for their KTP without saying who we are, which looks like a loan scam | Someone who agrees to have their name, face and city public |
+| Limits on fake orders and fake trips | Phone numbers aren't verified, so a few throwaway accounts can raise the fare in an area to its legal maximum, keep drivers busy, or farm ratings and the public numbers | Phone verification (below); then count a trip only if the driver was near the pickup and the destination, and cap cancelled orders per account |
+| Suspended drivers can't come back | One who deletes the account can apply again with the same plate, and staff aren't told | A list of suspended plates and numbers, checked at sign-up, before the first driver is suspended |
+| Blocking from an offer | A rider can keep ordering from one driver by their link and cancelling; the driver can only block after a trip | Before drivers share links widely |
 | Self-hosted Valhalla (routing) | The public server (valhalla1.openstreetmap.de) is free for light use only. Without routing, fares fall back to straight line × 1.5 + 1.5 km, which overcharges most trips a little. Place search (Photon) already runs on WS3 since the public photon.komoot.io went down on 8 Dec 2026 | Building Indonesia's routing tiles on WS3 (about 35 GB of its disk is free) |
 | Backups of driver photos and documents | The nightly backup copies the database to MEGA, not the files in Supabase Storage; drivers would re-upload them | More than a few dozen drivers |
 | Password reset and email verification | Supabase sends these by email, which needs an SMTP sender, and the app needs a page to set the new password | A mailbox on freejek.org (or a transactional mail service) for the yayasan |
@@ -21,7 +26,8 @@ Freejek does motorbike and car rides in one city first, with as little to run an
 
 | Item | Why it waits | Unblocked by |
 | --- | --- | --- |
-| Android app (Tauri) | The PWA can't track GPS in the background: a driver who switches apps stops getting offers after 2 minutes, and riders see their position freeze. Store releases need the developer verification Google requires since 2026 | The yayasan's Google developer account (and a D-U-N-S number), then the Tauri Android build with background location and push |
+| Android app on Google Play | Store releases need a verified developer account | The yayasan's Google developer account: US$25 and a free D-U-N-S number, which takes up to 28 days |
+| Pages that answer what people search for ("tarif ojol per km 2026", "potongan ojol berapa persen"), readable without JavaScript | Visitors would find no drivers yet | Drivers online in the launch city |
 | iOS app | The PWA already works on iPhones through Safari | An Apple developer account, and riders asking for it |
 | Women-only matching (a woman rider can ask for a woman driver) | Needs gender recorded and checked for drivers, and enough women drivers online that the rider isn't left waiting | Enough women drivers in the launch city to answer in a few minutes |
 | A staff screen for approvals and reports | Supabase's dashboard does the job for a handful of staff | More than a few approvals a day |

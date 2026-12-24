@@ -23,6 +23,12 @@ var radii = []float64{1, 2, 3.5, 5, 7, 10}
 
 const perWave = 3
 
+// hasQRIS narrows a search to drivers a rider without cash can pay.
+const hasQRIS = " and qris <> ''"
+
+// wakeFor is how long a driver who went silent without pressing stop, e.g. busy in another ride app, is still woken.
+const wakeFor = 4 * time.Hour
+
 // dispatch starts looking for a driver for a requested trip, or nudges the search already running.
 func (f *fj) dispatch(id string) {
 	f.mu.Lock()
@@ -91,8 +97,8 @@ func (f *fj) resume() {
 
 // search offers the trip in waves: the rider's favorite driver alone first if they asked for one, then up to
 // three of the nearest free drivers per wave, each wave looking further out, until someone accepts or time runs out.
-// When nobody near has the app open, drivers on standby get offers by push and drivers who asked to be woken get a
-// nudge, and the search runs longer to give them time to come.
+// When nobody near has the app open, drivers on standby get offers by push and drivers further out of reach get a
+// nudge (see wake), and the search runs longer to give them time to come.
 func (f *fj) search(id string, kick <-chan struct{}) {
 	start := time.Now()
 	deadline, woken := start.Add(f.cfg.SearchTimeout), false
@@ -181,6 +187,9 @@ func (f *fj) offer(trip *store.Record, km float64, only string, standby bool) []
 	if only != "" {
 		filter += " and user_id = {:only}"
 	}
+	if trip.GetString("payment") == "qris" {
+		filter += hasQRIS
+	}
 	span := f.cfg.Wave
 	if standby {
 		filter += " and location_at <= {:fresh}"
@@ -257,15 +266,20 @@ func reachable(app *store.DB, user string) bool {
 	return n > 0
 }
 
-// wake pushes up to five offline drivers within 3 km of the pickup (as of when they went offline) who asked to hear
-// when riders there find nobody, each at most once in 10 minutes, and returns how many it reached.
+// wake pushes up to five drivers within 3 km of the pickup (as of when we last heard from them) that riders there find
+// nobody: offline ones who asked for it, and online ones past standby, who never said they stopped. Each at most once
+// in 10 minutes. It returns how many it reached.
 func (f *fj) wake(trip *store.Record) int {
 	pickup := trip.GetGeoPoint("pickup")
-	drivers, err := f.app.FindRecordsByFilter("drivers", "status = 'approved' and wake = true and online = false and "+
-		"vehicle_type = {:service} and user_id != {:rider} and (woken_at is null or woken_at < {:again}) and "+
-		"geo_km(location, {:p}) <= 3", "", 500, 0,
-		store.Params{"service": trip.GetString("service"), "rider": trip.GetString("rider"),
-			"again": store.NowDateTime().Add(-10 * time.Minute), "p": pickup})
+	filter := "status = 'approved' and (online = false and wake = true or online = true and location_at <= {:standby} and location_at > {:gone}) and " +
+		"vehicle_type = {:service} and user_id != {:rider} and (woken_at is null or woken_at < {:again}) and geo_km(location, {:p}) <= 3"
+	if trip.GetString("payment") == "qris" {
+		filter += hasQRIS
+	}
+	drivers, err := f.app.FindRecordsByFilter("drivers", filter, "", 500, 0,
+		store.Params{"service": trip.GetString("service"), "rider": trip.GetString("rider"), "p": pickup,
+			"standby": store.NowDateTime().Add(-standbyFor), "gone": store.NowDateTime().Add(-wakeFor),
+			"again": store.NowDateTime().Add(-10 * time.Minute)})
 	if err != nil {
 		return 0
 	}

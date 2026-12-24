@@ -72,7 +72,7 @@
     <div class="radar" aria-hidden="true"><span></span><span></span><Icon name={trip.service} size={28} /></div>
     <h2>{t("Mencari driver terdekat…")}</h2>
     <p class="muted">
-      {trip.offered ? t("Sudah ditawarkan ke {1} driver. Driver yang terdekat ditawari lebih dulu.", trip.offered) : t("Pesananmu sedang ditawarkan ke driver di sekitar.")}
+      {trip.offered ? t("Sudah ditawarkan ke {1} driver. Driver yang terdekat ditawari lebih dulu.", trip.offered) : t("Kami sedang mencari driver yang online di sekitarmu.")}
     </p>
     <div class="card">
       <p class="ellipsis">{t("Ke {1}", trip.dropoff_address)}</p>
@@ -89,7 +89,7 @@
     {#if stale}
       <p class="small stale">
         {t("Posisi driver terakhir {1} menit lalu.", Math.floor(age / 60000))}
-        {#if trip.status === "accepted"}{t("Kalau 10 menit tanpa kabar, kami carikan driver lain.")}{/if}
+        {#if trip.status === "accepted"}{t("Mungkin dia sedang membuka aplikasi peta. Kalau terlalu lama tanpa kabar, kami carikan driver lain.")}{/if}
       </p>
     {/if}
 

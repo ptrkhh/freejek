@@ -301,9 +301,16 @@ func (f *fj) quote(e *Event) error {
 	return e.JSON(http.StatusOK, out)
 }
 
-// nearby counts free drivers of a service within 3 km of p and estimates when the nearest could arrive.
+// coarse rounds a position to a grid of about 1 km. Anyone may ask for quotes, so what those say about drivers and
+// waiting riders is worked out on this grid: exact distances from a few places would give away where someone is.
+func coarse(p store.GeoPoint) store.GeoPoint {
+	return store.GeoPoint{Lat: math.Round(p.Lat*100) / 100, Lon: math.Round(p.Lon*100) / 100}
+}
+
+// nearby counts free drivers of a service within 3 km of p and estimates when the nearest could arrive, on the coarse grid.
 func (f *fj) nearby(p store.GeoPoint, service string) (n int, etaS int) {
-	drivers, err := f.app.FindRecordsByFilter("drivers", available+" and vehicle_type = {:service} and geo_km(location, {:p}) <= 3",
+	p = coarse(p)
+	drivers, err := f.app.FindRecordsByFilter("drivers", available+" and vehicle_type = {:service} and geo_km(location, {:p}) <= 4",
 		"", 200, 0, store.Params{"since": fresh(), "service": service, "p": p})
 	if err != nil {
 		return 0, 0
@@ -311,11 +318,12 @@ func (f *fj) nearby(p store.GeoPoint, service string) (n int, etaS int) {
 	busy := f.busyDrivers()
 	best := math.Inf(1)
 	for _, d := range drivers {
-		if busy[d.GetString("user_id")] {
+		away := haversine(coarse(d.GetGeoPoint("location")), p)
+		if away > 3000 || busy[d.GetString("user_id")] {
 			continue
 		}
 		n++
-		best = math.Min(best, haversine(d.GetGeoPoint("location"), p))
+		best = math.Min(best, away)
 	}
 	if n == 0 {
 		return 0, 0
@@ -323,13 +331,19 @@ func (f *fj) nearby(p store.GeoPoint, service string) (n int, etaS int) {
 	return n, int(best*1.3/6) + 60
 }
 
-// waitingRiders counts riders still waiting for a driver of a service within 3 km of p.
+// waitingRiders counts riders still waiting for a driver of a service within 3 km of p, on the coarse grid.
 // shortcut: loads whole trips to count them; use a COUNT query once requested trips nearby number in the hundreds.
-func (f *fj) waitingRiders(p store.GeoPoint, service string) int {
-	trips, err := f.app.FindRecordsByFilter("trips", "status = 'requested' and service = {:service} and geo_km(pickup, {:p}) <= 3",
+func (f *fj) waitingRiders(p store.GeoPoint, service string) (n int) {
+	p = coarse(p)
+	trips, err := f.app.FindRecordsByFilter("trips", "status = 'requested' and service = {:service} and geo_km(pickup, {:p}) <= 4",
 		"", 500, 0, store.Params{"service": service, "p": p})
 	if err != nil {
 		return 0
 	}
-	return len(trips)
+	for _, t := range trips {
+		if haversine(coarse(t.GetGeoPoint("pickup")), p) <= 3000 {
+			n++
+		}
+	}
+	return n
 }

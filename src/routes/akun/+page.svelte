@@ -26,6 +26,7 @@
   let places = $state<Row[]>([]);
   let favorites = $state<Row[]>([]);
   let push = $state(pushState());
+  let nameChecked = $state(false); // staff matched this driver's name with their KTP: only they can change it
 
   let adding = $state<Kind | null>(null);
   let term = $state("");
@@ -43,10 +44,12 @@
     tel = showPhone(u.phone);
     sharePhone = u.share_phone;
     sos = showPhone(u.emergency_phone);
+    const driver = q<Row | null>(sb.from("drivers").select("status").eq("user_id", u.id).maybeSingle()).catch(() => null);
     [places, favorites] = await Promise.all([
       q<Row[]>(sb.from("places").select().eq("user_id", u.id).order("kind").order("created")).catch(() => []),
       q<Row[]>(sb.from("favorites").select().eq("user_id", u.id).order("created", { ascending: false })).catch(() => []),
     ]);
+    nameChecked = ["approved", "suspended"].includes((await driver)?.status);
   });
 
   async function save(e: SubmitEvent) {
@@ -162,7 +165,11 @@
     </div>
 
     <form class="stack" onsubmit={save}>
-      <label class="field"><span>{t("Nama")}</span><input bind:value={name} autocomplete="name" maxlength="100" required /></label>
+      <label class="field">
+        <span>{t("Nama")}</span>
+        <input bind:value={name} autocomplete="name" maxlength="100" required readonly={nameChecked} />
+        {#if nameChecked}<small>{t("Nama driver sudah dicocokkan dengan KTP. Untuk mengubahnya, hubungi kami lewat Bantuan.")}</small>{/if}
+      </label>
       <label class="field">
         <span>{t("Nomor WhatsApp")}</span>
         <input type="tel" inputmode="tel" autocomplete="tel" bind:value={tel} placeholder="0812-3456-7890" />

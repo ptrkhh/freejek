@@ -145,7 +145,7 @@ func TestChatReportsAndAccount(t *testing.T) {
 	d, dt := s.driver("Budi", map[string]any{"photo": d0photo, "ktp": "k.jpg"})
 	_, ot := s.user("Oki", "")
 	trip := store.NewRecord("trips")
-	trip.Load(map[string]any{"rider": rider.Id, "driver": d.GetString("user_id"), "service": "bike", "status": "accepted", "fare": 15000,
+	trip.Load(map[string]any{"rider": rider.Id, "driver": d.GetString("user_id"), "service": "bike", "status": "accepted", "accepted_at": ago(time.Minute), "fare": 15000,
 		"payment": "cash", "pickup": store.GeoPoint{Lon: 106.82, Lat: -6.2}, "dropoff": store.GeoPoint{Lon: 106.82, Lat: -6.28},
 		"rider_name": "Rina", "driver_name": "Budi"})
 	if err := s.app.Save(trip); err != nil {

@@ -74,7 +74,7 @@
       <label class="field">
         <span>{t("Nama")}</span>
         <input bind:value={name} autocomplete="name" required maxlength="100" />
-        <small>{t("Nama depanmu terlihat oleh driver atau penumpang selama perjalanan.")}</small>
+        <small>{t("Driver hanya melihat nama depanmu. Kalau kamu mendaftar jadi driver, penumpang melihat nama lengkapmu.")}</small>
       </label>
     {/if}
     <label class="field">

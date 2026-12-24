@@ -1,3 +1,4 @@
+import { origin } from "./api";
 import { t } from "./i18n.svelte";
 import { toast } from "./toast.svelte";
 
@@ -7,3 +8,6 @@ export async function share(text: string, url: string) {
   await navigator.clipboard?.writeText(`${text} ${url}`);
   toast(t("Tautan disalin. Tempel di WhatsApp."));
 }
+
+/** For a rider who finds no driver: bring the one they already ride with. */
+export const inviteDriver = () => share(t("Pak/Bu, coba narik lewat Freejek. Ongkosnya utuh untuk driver, tanpa potongan dan tanpa iuran. Kalau sudah terdaftar, saya bisa pesan langsung ke Anda:"), `${origin}/driver`);

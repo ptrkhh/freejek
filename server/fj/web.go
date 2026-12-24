@@ -63,7 +63,7 @@ func (f *fj) preview(index []byte, page string) (body []byte, private bool) {
 	case "d":
 		private = true
 		if d, u, err := f.linked(rest); err == nil {
-			name, _, _ := strings.Cut(strings.TrimSpace(u.GetString("name")), " ")
+			name := firstName(u)
 			ride := "ojek"
 			if d.GetString("vehicle_type") == "car" {
 				ride = "taksi"

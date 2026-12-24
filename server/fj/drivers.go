@@ -9,6 +9,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/ptrkhh/freejek/server/store"
 )
@@ -135,8 +136,8 @@ func (f *fj) saveDriver(e *Event) error {
 			d.Set(field, path)
 		}
 		required := []string{"photo", "sim", "stnk"}
-		if isNew {
-			required = append(required, "ktp", "selfie") // deleted once staff approve, so asked for only once
+		if isNew || status == "rejected" {
+			required = append(required, "ktp", "selfie") // deleted once staff approve, or a month after they don't
 		}
 		for _, k := range required {
 			if d.GetString(k) == "" {
@@ -165,10 +166,14 @@ func (f *fj) saveDriver(e *Event) error {
 	return e.JSON(http.StatusOK, d)
 }
 
-// dropDocs deletes approved drivers' KTP and selfie: they were only needed to check who the driver is. Staff
-// approve in Supabase's dashboard, so the minute sweep does this.
+// keepDocs is how long the KTP and selfie of someone who wasn't approved stay, for them to fix the application.
+const keepDocs = 30 * 24 * time.Hour
+
+// dropDocs deletes approved drivers' KTP and selfie, which were only needed to check who the driver is, and everyone
+// else's after keepDocs. Staff approve in Supabase's dashboard, so the minute sweep does this.
 func (f *fj) dropDocs() {
-	ds, err := f.app.FindRecordsByFilter("drivers", "status = 'approved' and (ktp <> '' or selfie <> '')", "", 50, 0)
+	ds, err := f.app.FindRecordsByFilter("drivers", "(status = 'approved' or updated < {:old}) and (ktp <> '' or selfie <> '')", "", 50, 0,
+		store.Params{"old": store.NowDateTime().Add(-keepDocs)})
 	if err != nil {
 		f.app.Logger().Error("dropping documents", "error", err)
 		return
@@ -188,6 +193,23 @@ func (f *fj) dropDocs() {
 		if _, err := f.app.Exec("update drivers set ktp = '', selfie = '' where id = $1 and ktp = $2 and selfie = $3",
 			d.Id, d.GetString("ktp"), d.GetString("selfie")); err != nil {
 			f.app.Logger().Error("dropping documents", "error", err)
+		}
+	}
+}
+
+// tellDrivers pushes the result of a review, which staff enter in Supabase's dashboard, to drivers not told yet.
+func (f *fj) tellDrivers() {
+	ds, err := f.app.FindRecordsByFilter("drivers", "status <> told", "", 50, 0)
+	if err != nil {
+		f.app.Logger().Error("telling drivers", "error", err)
+		return
+	}
+	for _, d := range ds {
+		status := d.GetString("status")
+		if _, err := f.app.Exec("update drivers set told = $2 where id = $1", d.Id, status); err != nil {
+			f.app.Logger().Error("telling drivers", "error", err)
+		} else if status != "pending" {
+			f.notify(d.GetString("user_id"), status, "/driver", 24*time.Hour)
 		}
 	}
 }
@@ -330,6 +352,9 @@ func (f *fj) sendMessage(e *Event) error {
 	if err := e.BindBody(&b); err != nil || cut(b.Text, 500) == "" {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
+	if !f.mayDo(e, "message", 30) {
+		return reply(e, fail(http.StatusTooManyRequests, "rate_limited"))
+	}
 	t, err := f.app.FindRecordById("trips", e.Request.PathValue("id"))
 	if err != nil || e.Auth.Id != t.GetString("rider") && e.Auth.Id != t.GetString("driver") {
 		return reply(e, fail(http.StatusNotFound, "not_found"))
@@ -359,6 +384,9 @@ func (f *fj) createReport(e *Event) error {
 	if err := e.BindBody(&b); err != nil {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
+	if !f.mayDo(e, "report", 5) { // each one alerts staff: a flood of them would bury a real SOS
+		return reply(e, fail(http.StatusTooManyRequests, "rate_limited"))
+	}
 	if b.Trip != "" {
 		t, err := f.app.FindRecordById("trips", b.Trip)
 		if err != nil || e.Auth.Id != t.GetString("rider") && e.Auth.Id != t.GetString("driver") {
@@ -378,12 +406,11 @@ func (f *fj) createReport(e *Event) error {
 }
 
 // deleteAccount deletes the person's account and everything that is only theirs. Not during a trip; and their
-// name, phone and photo are removed from the trips they shared with others, which then keep no link to them.
+// name, phone and photo are removed from the trips they shared with others, which then keep no link to them. A rider's
+// trips also lose the chat and where exactly they went, unless someone reported the trip: staff may still need that.
 func (f *fj) deleteAccount(e *Event) error {
 	id := e.Auth.Id
-	var files []stored
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
-		files = nil
 		trips, err := tx.FindRecordsByFilter("trips", "rider = {:u} or driver = {:u}", "", 0, 0, store.Params{"u": id})
 		if err != nil {
 			return err
@@ -397,6 +424,21 @@ func (f *fj) deleteAccount(e *Event) error {
 			if t.GetString("driver") == id {
 				fields = []string{"driver_name", "driver_phone", "driver_photo", "driver_qris"}
 			}
+			if t.GetString("rider") == id {
+				if n, err := tx.CountRecords("reports", "trip = {:t}", store.Params{"t": t.Id}); err != nil {
+					return err
+				} else if n == 0 {
+					fields = append(fields, "pickup_address", "pickup_note", "dropoff_address", "route")
+					t.Set("pickup", coarse(t.GetGeoPoint("pickup")))
+					t.Set("dropoff", coarse(t.GetGeoPoint("dropoff")))
+					if _, err := tx.Exec("delete from messages where trip = $1", t.Id); err != nil {
+						return err
+					}
+				}
+				if _, err := tx.Exec("delete from offers where trip = $1", t.Id); err != nil {
+					return err
+				}
+			}
 			for _, k := range fields {
 				t.Set(k, "")
 			}
@@ -405,9 +447,16 @@ func (f *fj) deleteAccount(e *Event) error {
 			}
 		}
 		if d, err := tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": id}); err == nil {
+			// Before the rows that say where they are: if this fails, so does the deletion, and the person can try again.
+			files := map[string][]string{}
 			for field, bucket := range driverFiles {
 				if p := d.GetString(field); p != "" {
-					files = append(files, stored{bucket, p})
+					files[bucket] = append(files[bucket], p)
+				}
+			}
+			for bucket, paths := range files {
+				if err := f.removeFiles(bucket, paths...); err != nil {
+					return err
 				}
 			}
 		}
@@ -417,6 +466,5 @@ func (f *fj) deleteAccount(e *Event) error {
 	if err != nil {
 		return reply(e, err)
 	}
-	f.remove(files)
 	return e.NoContent(http.StatusNoContent)
 }

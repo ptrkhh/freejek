@@ -83,6 +83,7 @@ services:
       RCLONE_CONFIG_MEGA_TYPE: mega
       RCLONE_CONFIG_MEGA_USER: ${MEGA_USER:-}
       RCLONE_CONFIG_MEGA_PASS: ${MEGA_PASS:-}
+      RCLONE_CONFIG_MEGA_HARD_DELETE: "true" # else old dumps go to MEGA's trash, and /privasi promises they are gone
     logging: *logs
     restart: unless-stopped
 

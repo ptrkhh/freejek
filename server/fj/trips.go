@@ -182,6 +182,9 @@ func (f *fj) tripAction(e *Event) error {
 	if after != nil {
 		after()
 	}
+	if me != trip.GetString("rider") && me != trip.GetString("driver") {
+		trip.Set("share_token", "") // a driver who handed the trip back: the new link isn't theirs
+	}
 	return e.JSON(http.StatusOK, trip)
 }
 
@@ -203,6 +206,7 @@ func clearDriver(t *store.Record) {
 		"driver_rating_count", "driver_trips", "vehicle", "plate", "driver_qris"} {
 		t.Set(k, nil)
 	}
+	t.Set("share_token", rand.Text()) // the driver who left has seen the old link, and could follow the rider with it
 }
 
 func (f *fj) offerAction(e *Event) error {
@@ -274,7 +278,7 @@ func (f *fj) snapshot(t, rider, user, d *store.Record) {
 	}
 	t.Load(f.card(user, d))
 	t.Load(map[string]any{
-		"rider_name": rider.GetString("name"), "rider_phone": phone(rider),
+		"rider_name": firstName(rider), "rider_phone": phone(rider),
 		"rider_rating": percent(rider.GetInt("rating_up"), rider.GetInt("rating_count")), "rider_rating_count": rider.GetInt("rating_count"),
 		"driver_phone":  phone(user),
 		"driver_rating": percent(d.GetInt("rating_up"), d.GetInt("rating_count")), "driver_rating_count": d.GetInt("rating_count"),
@@ -282,6 +286,12 @@ func (f *fj) snapshot(t, rider, user, d *store.Record) {
 		"driver_location":    d.GetGeoPoint("location"),
 		"driver_location_at": d.GetDateTime("location_at"),
 	})
+}
+
+// firstName is all a driver sees of a rider's name, as sign-up promises.
+func firstName(user *store.Record) string {
+	name, _, _ := strings.Cut(strings.TrimSpace(user.GetString("name")), " ")
+	return name
 }
 
 // card is how a rider recognises a driver, on a trip and in their favorites.

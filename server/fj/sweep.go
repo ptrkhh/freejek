@@ -8,7 +8,7 @@ import (
 
 const (
 	// A driver on the way to a pickup who stops sending their location (app closed, phone dead) is warned, then
-	// loses the trip to another driver, so the rider isn't left waiting for nobody.
+	// loses the trip to another driver, so the rider isn't left waiting for nobody. See patience.
 	silentWarn  = 5 * time.Minute
 	silentLimit = 10 * time.Minute
 	// riderMayEnd is how long a driver must be silent during a ride before the rider may end it themselves.
@@ -28,6 +28,13 @@ func heard(t *store.Record) time.Time {
 	return last
 }
 
+// patience is how long this trip's driver may be silent: silentLimit plus the ride to the pickup from where they were
+// last, at 20 km/h. The web app sends no position while they follow Google Maps, which is no reason to lose the order.
+func patience(t *store.Record) time.Duration {
+	ride := haversine(t.GetGeoPoint("driver_location"), t.GetGeoPoint("pickup")) * 1.3 / (20 / 3.6)
+	return silentLimit + min(time.Duration(ride)*time.Second, time.Hour)
+}
+
 // sweep runs every minute and unsticks trips a driver walked away from, which would otherwise keep the rider
 // (and the driver) from ordering or driving again.
 func (f *fj) sweep() {
@@ -40,14 +47,14 @@ func (f *fj) sweep() {
 	accepted, _ := f.app.FindRecordsByFilter("trips", "status = 'accepted' and (driver_location_at is null or driver_location_at < {:t})", "", 0, 0, store.Params{"t": ago(silentWarn)})
 	warned := map[string]string{}
 	for _, t := range accepted {
-		switch silent := time.Since(heard(t)); {
-		case silent >= silentLimit:
+		switch silent, limit := time.Since(heard(t)), patience(t); {
+		case silent >= limit:
 			f.handBack(t.Id)
-		case silent >= silentWarn:
+		case silent >= limit-silentWarn:
 			// Once per silence: a driver who comes back and goes quiet again is warned again.
 			warned[t.Id] = t.GetString("driver") + t.GetString("driver_location_at")
 			if f.warned[t.Id] != warned[t.Id] {
-				f.notify(t.GetString("driver"), "silent", "/driver", silentLimit-silent)
+				f.notify(t.GetString("driver"), "silent", "/driver", limit-silent)
 			}
 		}
 	}
@@ -65,6 +72,7 @@ func (f *fj) sweep() {
 		f.closeStuck(t.Id, "arrived")
 	}
 	f.dropDocs()
+	f.tellDrivers()
 }
 
 // handBack gives an accepted trip whose driver went silent to the search again, and takes the driver offline.
@@ -72,7 +80,7 @@ func (f *fj) handBack(id string) {
 	var rider, driver, name, plate string
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
 		t, err := tx.FindRecordById("trips", id)
-		if err != nil || t.GetString("status") != "accepted" || time.Since(heard(t)) < silentLimit {
+		if err != nil || t.GetString("status") != "accepted" || time.Since(heard(t)) < patience(t) {
 			return err
 		}
 		rider, driver, name, plate = t.GetString("rider"), t.GetString("driver"), t.GetString("driver_name"), t.GetString("plate")

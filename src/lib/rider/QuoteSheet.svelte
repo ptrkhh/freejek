@@ -10,6 +10,7 @@
   import { session } from "../session.svelte";
   import { t } from "../i18n.svelte";
   import { km, minutes, rupiah } from "../fmt";
+  import { inviteDriver } from "../share";
 
   let {
     pickup,
@@ -100,7 +101,8 @@
       {#if option.drivers_nearby > 0}
         {t("{1} driver di sekitar · jemput ± {2}", option.drivers_nearby, minutes(option.pickup_eta_s))}
       {:else}
-        {t("Belum ada driver online di dekatmu. Kamu tetap bisa mencoba.")}
+        {t("Belum ada driver online di dekatmu. Kamu tetap bisa mencoba, atau ajak driver yang biasa mengantarmu.")}
+        <button class="why" onclick={inviteDriver}>{t("Ajak driver langgananmu")}</button> ·
       {/if}
       <button class="why" onclick={() => (why = true)}>{t("Kenapa ongkosnya segini?")}</button>
       {#if option.service === "car"}<br />{t("Rute tanpa tol. Tol, kalau kamu minta lewat tol, dan parkir kamu bayar sendiri.")}{/if}
@@ -125,7 +127,7 @@
           {/each}
         </div>
       {:else}
-        <p class="small muted">{t("Kamu scan QRIS milik driver di akhir perjalanan. Uangnya langsung masuk ke rekening driver.")}</p>
+        <p class="small muted">{t("Kamu scan QRIS milik driver di akhir perjalanan. Uangnya langsung masuk ke rekening driver. Order ini hanya ditawarkan ke driver yang punya QRIS.")}</p>
       {/if}
     </fieldset>
 
