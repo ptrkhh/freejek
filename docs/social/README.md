@@ -33,16 +33,14 @@ Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "
    > Freejek nirlaba. Kamu bayar langsung ke driver, tunai atau QRIS miliknya. Aplikasinya tidak mengambil apa-apa.
    >
    > Kami baru mulai, dan belum ada driver di sebagian besar tempat. Kenal driver ojek? Kirim ini ke mereka. freejek.org
-2. **[2026-12-28.jpg](2026-12-28.jpg)** (replaces [post-2.png](post-2.png), which promised that customers order "langsung ke Anda"; in the app that driver is only asked first)
-   > Untuk driver: punya pelanggan langganan? Dengan link pribadi dari Freejek, order mereka ditawarkan ke Anda lebih dulu.
+2. **[2026-12-28.jpg](2026-12-28.jpg)** (replaces [post-2.png](post-2.png) and a second version, which asked drivers to sign up: rides open only once there is a legal entity and passenger insurance)
+   > Untuk driver ojek: di Freejek nanti, seluruh ongkos milik Anda. Tidak ada potongan, tidak ada iuran.
    >
-   > Daftar, dan setelah dokumen Anda diperiksa, Anda mendapat link itu. Kirim ke pelanggan, supaya mereka bisa menyimpan Anda sebagai driver langganan dan memesan dari sana. Kalau Anda sedang offline, terlalu jauh, atau tidak mengambil ordernya, order itu ditawarkan ke driver lain.
+   > Perjalanannya belum dibuka: badan hukum dan asuransi penumpang belum ada. Jadi kami belum menerima pendaftaran dan belum meminta dokumen apa pun.
    >
-   > Ongkosnya dihitung otomatis dari tarif resmi, dan seluruhnya milik Anda. Gratis: tidak ada iuran, tidak ada saldo yang ditahan.
+   > Tertarik? Kabari kami lewat WhatsApp di https://freejek.org/driver, dengan nama, daerah, dan motor Anda. Kalau sudah dibuka, kami kabari.
    >
-   > Freejek baru mulai dan order masih sedikit, jadi tetap pakai aplikasi Anda yang sekarang.
-   >
-   > https://freejek.org/driver
+   > Sementara itu, tetap pakai aplikasi Anda yang sekarang.
 3. **[post-3.png](post-3.png)**
    > Wikipedia membuat pengetahuan gratis. Freejek ingin membuat hal yang sama untuk perjalanan: aplikasi yang tidak hidup dari potongan ongkos driver.
    >
