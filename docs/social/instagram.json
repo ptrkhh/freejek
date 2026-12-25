@@ -61,7 +61,7 @@
     "art": "phone",
     "small": "Contoh ongkos nanti",
     "big": "Rp 9.500, semua untuk driver.",
-    "caption": "Rp 9.500, dan semuanya untuk driver.\n\nIni contoh ongkos dari aplikasi Freejek: naik motor 4,7 km, dari kampus UNS ke Stasiun Solo Balapan. Hitungannya memakai tarif batas bawah Kementerian Perhubungan (KP 667/2022). Saat ramai ongkosnya bisa naik, dan kenaikan itu juga untuk driver.\n\nFreejek masih baru. Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada. Driver juga belum ada di sebagian besar tempat.\n\nOngkos rutemu sudah bisa kamu cek di freejek.org.\n\n#ojekonline #solo",
+    "caption": "Rp 9.500, dan semuanya untuk driver.\n\nIni contoh ongkos dari aplikasi Freejek: naik motor 4,7 km, dari kampus UNS ke Stasiun Solo Balapan. Hitungannya memakai tarif batas bawah Kementerian Perhubungan (KP 667/2022). Saat ramai ongkosnya bisa naik, dan kenaikan itu juga untuk driver.\n\nFreejek masih baru. Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada. Driver juga belum ada.\n\nOngkos rutemu sudah bisa kamu cek di freejek.org.\n\n#ojekonline #solo",
     "alt": "Layar aplikasi Freejek di latar biru: peta Solo dengan rute dari Gedung B FKIP UNS ke Stasiun Solo Balapan, motor, 4,7 km, sekitar 13 menit, Rp 9.500. Tulisan di atasnya: Contoh ongkos nanti. Rp 9.500, semua untuk driver. Data peta dari OpenStreetMap.",
     "sources": ["https://freejek.org", "https://freejek.org/tentang"]
   },
@@ -73,8 +73,70 @@
     "big": "Begini cara pesannya nanti.",
     "items": [["step-1", "Tulis tujuan"], ["step-2", "Lihat ongkos"], ["step-3", "Bayar ke driver"]],
     "foot": "Perjalanan belum dibuka",
-    "caption": "Begini cara pesan ojek di Freejek nanti.\n\n1. Tulis tujuanmu.\n2. Lihat ongkosnya sebelum memesan.\n3. Bayar langsung ke driver, tunai atau lewat QRIS miliknya.\n\nSeluruh ongkosnya untuk driver. Freejek nirlaba dan tidak mengambil potongan.\n\nFreejek baru mulai: perjalanan belum dibuka, dan belum ada driver di sebagian besar tempat. Sambil menunggu, coba lihat ongkos rutemu di freejek.org.\n\n#ojekonline #ojol #nirlaba",
+    "caption": "Begini cara pesan ojek di Freejek nanti.\n\n1. Tulis tujuanmu.\n2. Lihat ongkosnya sebelum memesan.\n3. Bayar langsung ke driver, tunai atau lewat QRIS miliknya.\n\nSeluruh ongkosnya untuk driver. Freejek nirlaba dan tidak mengambil potongan.\n\nFreejek baru mulai: perjalanan belum dibuka, dan belum ada driver. Sambil menunggu, coba lihat ongkos rutemu di freejek.org.\n\n#ojekonline #ojol #nirlaba",
     "alt": "Tiga langkah dengan potongan layar aplikasi Freejek. Judul: Begini cara pesannya nanti. 1, tulis tujuan: kolom Mau ke mana. 2, lihat ongkos: Motor, 4,7 km, Rp 9.500. 3, bayar ke driver: Bayar tunai ke driver, Rp 9.500. Di kaki gambar: Perjalanan belum dibuka.",
     "sources": ["https://freejek.org"]
+  },
+  {
+    "file": "ig-10",
+    "publish": "2026-12-29",
+    "pinned": true,
+    "art": "route",
+    "slides": [
+      {
+        "mark": "start",
+        "size": 124,
+        "small": "Ojek online tanpa potongan",
+        "big": "Kenapa Freejek belum dibuka?",
+        "foot": "Perjalanan belum dibuka",
+        "alt": "Slide 1 dari 5. Tulisan besar di latar putih: Kenapa Freejek belum dibuka? Di bawahnya garis rute biru yang berlanjut ke slide berikutnya, dengan tombol bertuliskan Geser."
+      },
+      {
+        "mark": "x",
+        "small": "Alasan pertama",
+        "big": "Belum ada<br>badan hukum.",
+        "text": "Kalau ada masalah, harus jelas siapa yang bertanggung jawab.",
+        "foot": "Perjalanan belum dibuka",
+        "alt": "Slide 2 dari 5. Alasan pertama: Belum ada badan hukum. Kalau ada masalah, harus jelas siapa yang bertanggung jawab. Tanda silang di garis rute."
+      },
+      {
+        "mark": "x",
+        "small": "Alasan kedua",
+        "big": "Belum ada asuransi penumpang.",
+        "text": "Tanpa itu, kami belum mau membuka perjalanan.",
+        "foot": "Perjalanan belum dibuka",
+        "alt": "Slide 3 dari 5. Alasan kedua: Belum ada asuransi penumpang. Tanpa itu, kami belum mau membuka perjalanan. Tanda silang di garis rute."
+      },
+      {
+        "mark": "check",
+        "small": "Yang sudah bisa",
+        "big": "Cek ongkos di freejek.org.",
+        "text": "Kode dan catatan uangnya terbuka.",
+        "foot": "Nirlaba, kode terbuka",
+        "alt": "Slide 4 dari 5. Yang sudah bisa: Cek ongkos di freejek.org. Kode dan catatan uangnya terbuka. Tanda centang di garis rute."
+      },
+      {
+        "mark": "end",
+        "small": "Giliranmu",
+        "big": "Menurutmu, apa lagi yang harus beres dulu?",
+        "text": "Tulis di komentar.",
+        "foot": "Nirlaba, kode terbuka",
+        "alt": "Slide 5 dari 5. Menurutmu, apa lagi yang harus beres dulu? Tulis di komentar. Garis rute berakhir di titik tujuan."
+      }
+    ],
+    "caption": "Kenapa Freejek belum dibuka?\n\nKarena dua hal penting belum ada: badan hukum dan asuransi penumpang. Kalau terjadi sesuatu di jalan, harus jelas siapa yang bertanggung jawab. Sebelum itu beres, belum ada perjalanan dan belum ada driver.\n\nYang sudah bisa: cek ongkos rutemu di freejek.org. Kode dan catatan uangnya juga terbuka untuk siapa saja.\n\nMenurutmu, apa lagi yang harus beres dulu? Tulis di komentar.\n\n#ojekonline #nirlaba",
+    "sources": ["https://freejek.org", "https://freejek.org/transparansi", "https://github.com/ptrkhh/freejek"]
+  },
+  {
+    "file": "ig-11",
+    "publish": "2026-12-31 12:00 WIB",
+    "bg": "blue",
+    "art": "newyear",
+    "small": "31 Desember",
+    "big": "Malam tahun baru, kamu pulang naik apa?",
+    "foot": "Ceritakan di komentar",
+    "caption": "Malam tahun baru, kamu pulang naik apa?\n\nMotor sendiri, nebeng teman, ojek, jalan kaki, atau sekalian menunggu pagi?\n\nFreejek belum bisa mengantarmu, karena perjalanannya belum dibuka. Kami hanya ingin tahu: apa yang biasanya paling susah waktu pulang lewat tengah malam?\n\nCeritakan di komentar. Selamat tahun baru!",
+    "alt": "Gambar garis putih di latar biru: kembang api di atas jalan dan sebuah motor. Tulisan: Malam tahun baru, kamu pulang naik apa? Ceritakan di komentar.",
+    "sources": []
   }
 ]

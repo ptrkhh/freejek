@@ -54,7 +54,12 @@ Seven posts to follow the two that are out, made on 25 Dec 2026 as one grid. Cap
 g="$(npm root -g)"; NODE_PATH="$g:$g/@playwright/mcp/node_modules" node docs/social/make.cjs instagram grid.png
 ```
 
-This renders the seven, checks that the text fits and each caption has 30 to 90 words, and draws the profile grid to the path given last.
+This renders every entry, checks that the text fits and each caption has 30 to 90 words, and draws the profile grid to the path given last.
+
+Two more for the end of the year. Unpin the first once either of its two reasons is no longer true.
+
+- **29 December:** `ig-10-1.jpg` to `ig-10-5.jpg`, one carousel, to be pinned. One caption for the whole, an alt text per slide.
+- **31 December, 12.00 WIB:** `ig-11.jpg`.
 
 ## Facebook queue, January 2027
 
