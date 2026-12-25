@@ -1,0 +1,14 @@
+# Asks the live site for its numbers, which reads the database too. When it fails, GitHub emails whoever last edited
+# the schedule below. GitHub may start it late, and pauses it after 60 days without commits.
+name: uptime
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail --silent --show-error --max-time 20 --retry 4 --retry-delay 20 --retry-all-errors https://freejek.org/api/fj/stats
