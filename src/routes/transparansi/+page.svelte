@@ -57,6 +57,7 @@
         <p class="small muted">{t("Potongan Freejek: {1}", rupiah(0))}</p>
       </div>
     </div>
+    <p class="small muted">{t("Supaya perjalanan palsu tidak ikut terhitung, angka ini hanya memuat perjalanan yang posisi drivernya tercatat di dekat titik jemput saat mulai dan di dekat tujuan saat selesai.")}</p>
   {/if}
 
   <section class="stack">

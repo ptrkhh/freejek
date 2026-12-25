@@ -331,11 +331,13 @@ func (f *fj) nearby(p store.GeoPoint, service string) (n int, etaS int) {
 	return n, int(best*1.3/6) + 60
 }
 
-// waitingRiders counts riders still waiting for a driver of a service within 3 km of p, on the coarse grid.
+// waitingRiders counts riders still waiting for a driver of a service within 3 km of p, on the coarse grid. Only those
+// who have taken a ride that counts (see complete): new accounts are free, and their orders alone mustn't raise a fare.
 // shortcut: loads whole trips to count them; use a COUNT query once requested trips nearby number in the hundreds.
 func (f *fj) waitingRiders(p store.GeoPoint, service string) (n int) {
 	p = coarse(p)
-	trips, err := f.app.FindRecordsByFilter("trips", "status = 'requested' and service = {:service} and geo_km(pickup, {:p}) <= 4",
+	trips, err := f.app.FindRecordsByFilter("trips", "status = 'requested' and service = {:service} and geo_km(pickup, {:p}) <= 4 and "+
+		"exists (select 1 from trips ride where ride.rider = trips.rider and ride.status = 'completed' and ride.counted)",
 		"", 500, 0, store.Params{"service": service, "p": p})
 	if err != nil {
 		return 0

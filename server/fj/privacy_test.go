@@ -37,7 +37,8 @@ func TestQuotesHidePositions(t *testing.T) {
 	same("a driver moving 600 m", before, quote(-6.2, 106.82))
 
 	// 3 km south of a waiting rider, where the count used to flip to the metre.
-	_, tok := s.user("Rina", "+6281234567890")
+	rina, tok := s.user("Rina", "+6281234567890")
+	s.rode(rina.Id)
 	s.want(s.post("/api/fj/trips", tok, map[string]any{"pickup": A, "dropoff": B, "fare": 99999}), 200, "ordering")
 	same("crossing the 3 km line", quote(-6.2269, 106.82), quote(-6.2271, 106.82))
 }
