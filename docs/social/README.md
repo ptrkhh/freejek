@@ -1,13 +1,14 @@
 # Social media
 
-One name everywhere: **freejek.org**, which is also the address of the app. Instagram is the exception: **@freejek**. On X, which allows no dots, `freejekorg`. On 24 Dec 2026 both names looked free on Instagram, TikTok, Facebook and YouTube (X and Threads didn't show; Threads uses the Instagram name). Plain `freejek` is taken on TikTok (3 followers) and is a person's profile on Facebook.
+One name everywhere: **freejek.org**, which is also the address of the app. Instagram is the exception: **@freejek**. On X, which allows no dots, `freejekorg`. On 24 Dec 2026 both names looked free on Instagram, TikTok, Facebook and YouTube (X didn't show; Threads uses the Instagram name). Plain `freejek` is taken on TikTok (3 followers) and is a person's profile on Facebook.
 
 | Where | For | Now |
 | --- | --- | --- |
 | [Instagram](https://www.instagram.com/freejek/) | Riders and student drivers at the first campus | Live since 25 Dec 2026 as @freejek |
 | TikTok | The same people | Post |
 | [Facebook page](https://www.facebook.com/1518477141347397) | Drivers, who meet in groups there | Live since 25 Dec 2026 |
-| YouTube, X, Threads | Nobody yet | Reserve the name |
+| [Threads](https://www.threads.com/@freejek) | Conversations: questions, not announcements | Live since 25 Dec 2026 as @freejek, joined through Instagram; bio and link set, [first post](https://www.threads.com/@freejek/post/DhXOCr5o1F8) out. Composio can post there only after someone registers a Meta developer app |
+| YouTube, X | Nobody yet | Reserve the name |
 
 Every account is registered to a freejek.org mailbox, never a private one. A person creates it: Instagram and X forbid automated sign-ups and browser automation. Posts then go out through the official APIs (Composio), which need an Instagram professional account and a Facebook page; Instagram takes only JPEG. Two-step sign-in on. Posts don't need the founder's OK (25 Dec 2026); messages to people do.
 
@@ -22,7 +23,7 @@ Instagram is a business profile in the category non-profit organisation, connect
   > Cek ongkos rutemu. Driver? Kabari kami.
   > freejek.org
 - **Bio, Facebook** (150 at most):
-  > Ojek online tanpa potongan aplikasi. 100% ongkos untuk driver. Nirlaba, kode terbuka. Sedang mencari driver pertama.
+  > Ojek online nirlaba, potongan 0%. Belum dibuka: badan hukum & asuransi penumpang belum ada. Cek ongkos di freejek.org
 - **Bio, TikTok, X, YouTube** (80 at most):
   > Ojek online nirlaba tanpa potongan. 100% ongkos untuk driver.
 
