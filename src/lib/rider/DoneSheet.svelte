@@ -81,7 +81,7 @@
       <span class="tick off" aria-hidden="true"><Icon name="x" size={30} /></span>
       {#if trip.status === "expired"}
         <h2>{t("Belum ada driver yang menerima")}</h2>
-        <p class="muted">{t("Freejek masih baru, jadi belum banyak driver yang online. Coba lagi sebentar lagi, atau ajak driver yang biasa mengantarmu: di sini ongkosnya utuh untuk dia, dan kamu bisa memesan langsung kepadanya.")}</p>
+        <p class="muted">{t("Freejek masih baru, jadi belum banyak driver yang online. Coba lagi sebentar lagi, atau ajak driver yang biasa mengantarmu: di sini ongkosnya utuh untuk dia, dan pesananmu bisa ditawarkan kepadanya lebih dulu.")}</p>
       {:else if trip.cancelled_by === "rider"}
         <h2>{t("Pesanan dibatalkan")}</h2>
         <p class="muted">{t("Kamu membatalkan pesanan ini. Tidak ada biaya apa pun.")}</p>
