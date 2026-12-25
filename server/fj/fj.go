@@ -36,6 +36,14 @@ type Config struct {
 // testSite: this server runs the test site, whose data stays apart from the live site's in a schema of its own.
 func (c Config) testSite() bool { return c.Schema != "" && c.Schema != "public" }
 
+// host is this server's public address.
+func (c Config) host() string {
+	if c.testSite() {
+		return "staging.freejek.org"
+	}
+	return "freejek.org"
+}
+
 func ConfigFromEnv() Config {
 	return Config{
 		ValhallaURL:   strings.TrimRight(os.Getenv("FJ_VALHALLA_URL"), "/"),
@@ -110,7 +118,7 @@ func start(db *store.DB, cfg Config) (*fj, http.Handler, error) {
 			return nil, nil, err
 		}
 	}
-	return f, cors(mux), nil
+	return f, f.https(cors(mux)), nil
 }
 
 func (f *fj) routes(mux *http.ServeMux) {
