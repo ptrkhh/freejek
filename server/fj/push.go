@@ -201,11 +201,12 @@ var notices = map[string]map[string]notice{
 	},
 }
 
-// notifyStaff alerts everyone marked staff; the dashboard is where they act on it.
+// notifyStaff alerts everyone marked staff; the dashboard is where they act on it. Push services keep it for a day, for
+// a phone that was off overnight.
 func (f *fj) notifyStaff(key string, args ...string) {
 	staff, _ := f.app.FindRecordsByFilter("users", "staff = true", "", 50, 0)
 	for _, u := range staff {
-		f.notify(u.Id, key, "/admin", time.Hour, args...)
+		f.notify(u.Id, key, "/admin", 24*time.Hour, args...)
 	}
 }
 

@@ -96,8 +96,9 @@ try {
 } finally {
   const ids = people.map((p) => `'${p.id}'`).join(",") || "null";
   sql(`update ${SCHEMA}.trips set status = 'cancelled' where rider in (${ids}) and status not in ('completed', 'cancelled', 'expired')`);
-  for (const p of people) await api(p, "account", undefined, "DELETE").catch((e) => (console.log("delete via app failed:", e.message), sql(`delete from auth.users where id = '${p.id}'`)));
+  // Trips first: a driver's account is held for a week after one.
   sql(`delete from ${SCHEMA}.trips where rider in (${ids}) or driver in (${ids})`);
+  for (const p of people) await api(p, "account", undefined, "DELETE").catch((e) => (console.log("delete via app failed:", e.message), sql(`delete from auth.users where id = '${p.id}'`)));
   console.log("left over [accounts trips]:", sql(`select (select count(*) from auth.users where id in (${ids})), (select count(*) from ${SCHEMA}.trips where rider in (${ids}) or driver in (${ids}))`)[0]);
   process.exit();
 }
