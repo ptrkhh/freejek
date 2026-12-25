@@ -1,0 +1,123 @@
+[
+  {
+    "date": "2027-01-01",
+    "blue": true,
+    "small": "Selamat tahun baru 2027",
+    "big": "Satu hal yang harus berubah untuk ojol tahun ini?",
+    "foot": "Tulis jawaban Anda di komentar",
+    "caption": "Selamat tahun baru 2027 untuk semua driver, terutama yang hari ini tetap narik.\n\nKalau Anda boleh mengubah satu hal saja untuk ojol tahun ini, apa yang Anda pilih? Tarif, potongan, pembagian order, asuransi, atau hal lain yang jarang dibahas?\n\nTulis satu saja, dan ceritakan alasannya.",
+    "sources": []
+  },
+  {
+    "date": "2027-01-04",
+    "small": "Motor listrik atau bensin?",
+    "big": "Hemat Rp 10–20 ribu sehari. Kenapa belum pindah?",
+    "foot": "Angka: riset Danantara (detik, Agustus 2026)",
+    "caption": "Motor listrik bisa menghemat Rp 10–20 ribu sehari dibanding motor bensin. Lalu kenapa banyak driver ojol belum pindah?\n\nAngka itu dari riset Danantara. Kendala yang mereka sebut: motor listrik generasi awal kurang kuat di tanjakan, baterainya belum memadai untuk ojol, dan bunga kredit motor mencapai 30–40 persen. Menurut mereka, masalah teknisnya pelan-pelan mulai teratasi, dan Agustus lalu mereka menyusun skema kredit baru bersama bank-bank BUMN.\n\nAnda sudah narik pakai motor listrik? Berapa hematnya sehari, dan apa yang paling merepotkan?\n\nSumber: detik, Agustus 2026",
+    "sources": ["https://oto.detik.com/berita/d-8634083/biang-kerok-ojol-ogah-hijrah-ke-motor-listrik"]
+  },
+  {
+    "date": "2027-01-06",
+    "blue": true,
+    "small": "Contoh hitungan serikat driver SPAI",
+    "big": "Penumpang bayar Rp 15.500.<br>Driver terima Rp 11.040.",
+    "rows": [["Biaya aplikasi", "Rp 2.500"], ["Asuransi", "Rp 1.000"], ["8% dari Rp 12.000", "Rp 960"]],
+    "foot": "Gojek dan Grab menyatakan potongannya 8%",
+    "caption": "Penumpang bayar Rp 15.500, driver terima Rp 11.040. Dari mana hitungannya?\n\nIni contoh dari serikat driver SPAI, tanpa menyebut nama aplikasinya: biaya aplikasi Rp 2.500 dan asuransi Rp 1.000 diambil dulu, lalu 8% dari sisa Rp 12.000. Menurut SPAI, totalnya jadi 29%.\n\nGojek dan Grab menyatakan menerapkan potongan 8% untuk ojek penumpang sejak 1 Juli 2026. Seorang driver Gojek bercerita, potongan order Rp 50 ribu turun dari sekitar Rp 11 ribu menjadi Rp 4–5 ribu. Seorang driver Grab belum merasakan manfaatnya.\n\nCoba cek order terakhir Anda: penumpang bayar berapa, Anda terima berapa?\n\nSumber: detik dan Katadata, Juli 2026",
+    "sources": [
+      "https://finance.detik.com/berita-ekonomi-bisnis/d-8565704/driver-ojol-teriak-pendapatan-tak-naik-karena-potongan-aplikator-masih-20",
+      "https://katadata.co.id/digital/startup/6a4512fa6c419/hari-pertama-komisi-8-pengemudi-gojek-dan-grab-rasakan-dampak-berbeda"
+    ]
+  },
+  {
+    "date": "2027-01-08",
+    "small": "Taksi online: biaya energi per 100 km",
+    "big": "LCGC atau mobil listrik?",
+    "rows": [["LCGC, Pertamax", "Rp 73–89 ribu"], ["LCGC, Pertalite", "Rp 45–56 ribu"], ["Listrik, cas di rumah", "Rp 13–23 ribu"]],
+    "foot": "Belum termasuk sewa atau cicilan",
+    "caption": "Narik 100 km sehari: LCGC atau mobil listrik? Ini hitungan energinya saja.\n\n• LCGC, 18–22 km per liter, jadi 4,5–5,6 liter. Pertamax Rp 15.950: Rp 73–89 ribu\n• Pertalite Rp 10.000: Rp 45–56 ribu, tapi LCGC dianjurkan memakai minimal RON 92\n• Wuling Aira ev, cas di rumah, Rp 5–9 ribu per 40 km: Rp 13–23 ribu. Di SPKLU bisa lebih mahal\n\nSewa dan cicilan belum dihitung. Seorang driver di Bandung menyewa mobil listrik Rp 230 ribu sehari. Uang yang ia bawa pulang naik dari sekitar Rp 50 ribu menjadi Rp 100 ribu, tapi SPKLU di dekat rumahnya masih sedikit.\n\nAnda pilih yang mana, dan kenapa?\n\nSumber: OtoDriver, detik, IDN Times, CNBC Indonesia (harga BBM Jakarta, 22 Desember 2026)",
+    "sources": [
+      "https://otodriver.com/berita/2026/biaya-harian-wuling-aira-ev-lebih-hemat-dibandinglcgc-ini-perbandingannya-dengan-honda-brio-toyota-agya-dan-daihatsu-ayla-biaefabcyla",
+      "https://www.cnbcindonesia.com/news/20261222081626-4-796198/resmi-harga-bbm-di-spbu-pertamina-bp-shell-berlaku-22-desember-2026",
+      "https://oto.detik.com/mobil/d-8525611/harga-pertamax-naik-jangan-tergiur-turun-kasta-ke-pertalite-jangan",
+      "https://jabar.idntimes.com/news/jawa-barat/cerita-pengemudi-taksi-mobil-listrik-lebih-nyaman-pengisiannya-mudah-00-9y7yl-1xfl7g",
+      "https://www.idntimes.com/business/economy/isi-daya-mobil-listrik-di-rumah-vs-spklu-mana-yang-lebih-hemat-00-gshdq-g17qzd"
+    ]
+  },
+  {
+    "date": "2027-01-11",
+    "blue": true,
+    "small": "Batas potongan aplikasi ojol",
+    "big": "Dari 20% ke 8%.",
+    "rows": [["2022", "Aturan: maksimal 20%"], ["Mei 2025", "Driver menuntut 10%"], ["April 2026", "Perpres: maksimal 8%"], ["Juli 2026", "Berlaku di ojek penumpang"]],
+    "foot": "Sumber: detik, CNBC Indonesia, Suara.com",
+    "caption": "Batas potongan aplikasi ojol turun dari 20% menjadi 8%. Begini urutannya.\n\n2022: aturan Kementerian Perhubungan (KP 1001) membatasi potongan maksimal 20%.\n20 Mei 2025: driver di Jakarta dan berbagai daerah berunjuk rasa. Salah satu tuntutannya, potongan 10%.\n30 April 2026: Perpres 27/2026 ditetapkan, batasnya 8%.\n1 Juli 2026: tanggal yang diumumkan Gojek dan Grab untuk mulai menerapkan 8% di ojek penumpang.\n\nPasal 12 Perpres itu juga menyebut pengantaran barang dan makanan. Di aplikasi Anda, berapa potongan untuk antar makanan dan barang sekarang?\n\nFreejek memilih 0%.\n\nSumber: detik, CNBC Indonesia, Suara.com",
+    "sources": [
+      "https://www.detik.com/kalimantan/bisnis/d-7926127/tentang-potongan-biaya-aplikasi-yang-diributkan-driver-ojol",
+      "https://oto.detik.com/motor/d-7926739/ojol-janji-tak-demo-lagi-asal-permintaan-ini-dikabulkan-pemerintah",
+      "https://finance.detik.com/berita-ekonomi-bisnis/d-8565704/driver-ojol-teriak-pendapatan-tak-naik-karena-potongan-aplikator-masih-20",
+      "https://www.cnbcindonesia.com/tech/20261021152757-37-778256/aplikasi-harus-langsung-transfer-penghasilan-ojol-usai-order-selesai",
+      "https://www.suara.com/bisnis/2026/10/16/175047/perpres-ojol-terbit-potongan-aplikasi-maksimal-8-persen"
+    ]
+  },
+  {
+    "date": "2027-01-13",
+    "small": "BPJS Ketenagakerjaan untuk driver",
+    "big": "Mulai Rp 8.400 sebulan, sampai iuran Maret 2027.",
+    "foot": "Sumber: BPJS Ketenagakerjaan",
+    "caption": "Mulai Rp 8.400 sebulan, driver bisa punya perlindungan kecelakaan kerja dan santunan untuk keluarga.\n\nIni iuran BPJS Ketenagakerjaan (program JKK dan JKM) setelah diskon 50%. Untuk pekerja transportasi, termasuk ojol, diskonnya berlaku sampai iuran Maret 2027.\n\nKalau terjadi kecelakaan kerja, perawatannya ditanggung sesuai kebutuhan medis, tanpa batas biaya. Selama belum bisa bekerja, ada santunan 100% dari upah yang Anda daftarkan untuk 12 bulan pertama.\n\nIurannya mengikuti upah yang didaftarkan, jadi tanyakan nominal Anda ke BPJS Ketenagakerjaan sebelum mendaftar.\n\nSudah pernah klaim? Bagaimana prosesnya?\n\nSumber: BPJS Ketenagakerjaan; detik, Februari 2026",
+    "sources": [
+      "https://www.bpjsketenagakerjaan.go.id/bukan-penerima-upah.html",
+      "https://www.bpjsketenagakerjaan.go.id/artikel/18931/artikel--diskon-50-persen-iuran-bpjs-ketenagakerjaan-ini-dia-syaratnya.bpjs",
+      "https://www.bpjsketenagakerjaan.go.id/artikel/19010/artikel-wajibkah-driver-ojol-daftar-bpjs-ketenagakerjaan-ini-jawabannya-.bpjs",
+      "https://www.bpjsketenagakerjaan.go.id/artikel/17374/artikel-manfaat-perlindungan-bpjs-ketenagakerjaan-untuk-mitra-ojol.bpjs",
+      "https://finance.detik.com/moneter/d-8340262/kabar-baik-buat-ojol-iuran-bpjs-ketenagakerjaan-diskon-50-hingga-maret-2027"
+    ]
+  },
+  {
+    "date": "2027-01-15",
+    "blue": true,
+    "small": "Bonus Hari Raya (BHR) ojol motor",
+    "big": "BHR terendah naik. Sudah adil?",
+    "rows": [["2025", "Rp 50 ribu"], ["2026", "Rp 150 ribu"]],
+    "foot": "Gojek dan Grab (CNBC Indonesia)",
+    "caption": "Rp 50 ribu. Itu Bonus Hari Raya yang diterima sebagian driver ojol pada 2025, dan banyak yang protes.\n\nWakil Menteri Ketenagakerjaan saat itu menjelaskan: menurut aplikator, penerima Rp 50 ribu masuk kategori terbawah, yaitu driver sambilan. Gojek mengatakan nilainya mengikuti keaktifan, kinerja, dan produktivitas. Grab melihat pencapaian 12 bulan terakhir.\n\nPada 2026, nilai terendah untuk motor naik menjadi Rp 150 ribu, baik di Gojek maupun Grab.\n\nMenurut Anda, BHR sebaiknya dihitung dari apa: jam online, jumlah order, atau sama rata?\n\nSumber: CNBC Indonesia, Maret 2025 dan Maret 2026",
+    "sources": [
+      "https://www.cnbcindonesia.com/tech/20250328075355-37-622476/thr-ojol-rp-50-ribu-wamenaker-gojek-grab-buka-suara",
+      "https://www.cnbcindonesia.com/tech/20260304095544-37-715818/bhr-gojek-dan-grab-naik-cek-pengumuman-thr-ojol-2026"
+    ]
+  },
+  {
+    "date": "2027-01-18",
+    "small": "Sejarah ojek",
+    "big": "Ojek pertama bukan motor, tapi sepeda.",
+    "rows": [["1969", "Desa di Jawa Tengah"], ["1970", "Pelabuhan Tanjung Priok"], ["1974", "Ojek motor di Ancol"]],
+    "foot": "Menurut Good News From Indonesia",
+    "caption": "Ojek pertama bukan motor, tapi sepeda.\n\nMenurut Good News From Indonesia, yang mengutip Historia, ojek sepeda sudah ada di desa-desa Jawa Tengah sejak 1969, karena jalannya tidak bisa dilewati mobil. Tahun 1970 ojek sepeda muncul di Pelabuhan Tanjung Priok, setelah bemo dan becak dilarang masuk. Lalu pada 1974 seorang pengusaha membeli 20 sepeda motor dan membuka usaha ojek motor di Ancol.\n\nDi daerah Anda, sejak kapan ada ojek pangkalan? Dan siapa di keluarga Anda yang pertama kali narik?\n\nSumber: Good News From Indonesia, 2017",
+    "sources": [
+      "https://www.goodnewsfromindonesia.id/2017/09/18/sekelumit-cerita-tentang-sejarah-ojek-di-indonesia-yuk-cari-tahu",
+      "https://www.liputan6.com/citizen6/read/2260655/menelusuri-riwayat-kehadiran-ojek-motor"
+    ]
+  },
+  {
+    "date": "2027-01-20",
+    "blue": true,
+    "small": "RideAustin, aplikasi nirlaba di Texas",
+    "big": "3 juta perjalanan dalam 4 tahun. Lalu tutup.",
+    "foot": "Sumber: CultureMap Austin, 2020",
+    "caption": "Aplikasi nirlaba ini melayani 3 juta perjalanan dalam empat tahun. Lalu tutup.\n\nNamanya RideAustin, di kota Austin, Texas. Ia berdiri pada 2016, setelah Uber dan Lyft meninggalkan kota itu. Selama empat tahun, para driver-nya memperoleh US$ 38 juta. Tahun 2017 Uber dan Lyft kembali, dan dalam beberapa minggu jumlah penumpangnya turun 62%. Saat pandemi 2020 layanannya berhenti, lalu tutup untuk seterusnya.\n\nPelajaran untuk kami di Freejek: aplikasi yang adil hanya bisa hidup kalau ada yang memakainya.\n\nMenurut Anda, apa yang membuat penumpang mau pindah aplikasi?\n\nSumber: CultureMap Austin, Juni 2020; Washington Examiner, Juni 2017",
+    "sources": [
+      "https://austin.culturemap.com/news/innovation/06-18-20-rideaustin-closing-ride-hailing-app",
+      "https://austin.culturemap.com/news/innovation/07-27-17-ride-sharing-companies-austin-rideaustin-fasten-uber-lyft-return",
+      "https://www.washingtonexaminer.com/news/1524868/taken-for-a-ride-in-austin/"
+    ]
+  },
+  {
+    "date": "2027-01-22",
+    "small": "Untuk driver yang sudah lama narik",
+    "big": "Satu nasihat untuk driver baru?",
+    "foot": "Tulis di komentar",
+    "caption": "Kalau besok pagi ada teman yang mulai narik untuk pertama kali, apa satu nasihat Anda?\n\nBoleh soal apa saja: jam ramai, tempat menunggu order, servis motor, jas hujan, atau cara menghadapi penumpang yang sulit.\n\nTulis di komentar, supaya driver baru bisa ikut membaca.\n\nFreejek juga masih mencari driver pertamanya: freejek.org/driver",
+    "sources": []
+  }
+]

@@ -38,3 +38,17 @@ Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "
    > Wikipedia membuat pengetahuan gratis. Freejek ingin membuat hal yang sama untuk perjalanan: aplikasi yang tidak hidup dari potongan ongkos driver.
    >
    > Kodenya terbuka, catatan uangnya terbuka. Siapa pun boleh memeriksa. freejek.org/tentang
+
+## Facebook queue, January 2027
+
+Ten posts, one each at 19:00 WIB on 1, 4, 6, 8, 11, 13, 15, 18, 20 and 22 January 2027. Texts, image words and sources are in [posts.json](posts.json); the image is `<date>.jpg`. **Refill the queue before 22 January 2027**: Facebook schedules at most 30 days ahead, so it can't be filled further.
+
+To add posts, replace the entries in `posts.json` with the new ones (old images stay) and run, from the repo root:
+
+```sh
+g="$(npm root -g)"; NODE_PATH="$g:$g/@playwright/mcp/node_modules" node docs/social/make.cjs
+```
+
+It renders every entry, stops if a text doesn't fit, and prints each post's time in unix seconds. Look at the images, push, then schedule through Composio: `FACEBOOK_CREATE_PHOTO_POST` with the image's raw.githubusercontent.com address, `published: false` and that time as `scheduled_publish_time`. Compare the result with `FACEBOOK_GET_SCHEDULED_POSTS`.
+
+Every number needs a source that was opened and is named in the caption. Claims about companies go to whoever made them, with the company's side.
