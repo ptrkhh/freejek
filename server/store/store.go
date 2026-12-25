@@ -22,9 +22,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// shortcut: no per-request cancellation; Supabase's statement_timeout (2 min) bounds every query. Pass the request's
-// context through once slow queries matter.
+// bg is for migrations, which may take their time; all else goes through soon.
 var bg = context.Background()
+
+// limit is how long the app waits for one query, or for a free connection: one the network dropped without a word
+// would otherwise hold up whoever uses it for minutes.
+// shortcut: a visitor who leaves doesn't stop their query. Pass the request's context through once slow queries matter.
+const limit = 15 * time.Second
+
+func soon() (context.Context, context.CancelFunc) { return context.WithTimeout(bg, limit) }
 
 type Params map[string]any
 
@@ -59,8 +65,11 @@ func Open(url, schema string, log *slog.Logger) (*DB, error) {
 		return nil, err
 	}
 	cfg.MaxConns = 8 // shortcut: well under the free plan's pooler limit; raise with the plan
+	cfg.ConnConfig.ConnectTimeout = limit
 	// Every connection names its schema, the live site's too: the pooler may hand on a session the test site set up.
-	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error {
+	cfg.AfterConnect = func(_ context.Context, c *pgx.Conn) error {
+		ctx, cancel := soon()
+		defer cancel()
 		_, err := c.Exec(ctx, "set search_path to "+ident(schema)+", extensions")
 		return err
 	}
@@ -68,7 +77,9 @@ func Open(url, schema string, log *slog.Logger) (*DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := pool.Ping(bg); err != nil {
+	ctx, cancel := soon()
+	defer cancel()
+	if err := pool.Ping(ctx); err != nil {
 		pool.Close()
 		return nil, err
 	}
@@ -175,15 +186,23 @@ func (db *DB) RunInTransaction(fn func(tx *DB) error) error {
 }
 
 func (db *DB) attempt(fn func(tx *DB) error) error {
-	t, err := db.pool.BeginTx(bg, pgx.TxOptions{IsoLevel: pgx.Serializable})
+	ctx, cancel := soon()
+	t, err := db.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable})
+	cancel() // it only covers the begin: fn's queries have limits of their own
 	if err != nil {
 		return err
 	}
-	defer t.Rollback(bg) // a no-op after Commit
+	defer func() { // a no-op after Commit
+		ctx, cancel := soon()
+		defer cancel()
+		_ = t.Rollback(ctx)
+	}()
 	tx := *db
 	tx.tx, tx.conflict = t, new(bool)
 	if err = fn(&tx); err == nil {
-		err = tx.note(t.Commit(bg))
+		ctx, cancel := soon()
+		defer cancel()
+		err = tx.note(t.Commit(ctx))
 	}
 	if err != nil && *tx.conflict && !Conflict(err) {
 		return conflictError{err} // fn turned a lost race into some other error, or ignored it
@@ -211,21 +230,28 @@ func (db *DB) note(err error) error {
 
 // Exec runs a statement with $1… arguments and says how many rows it touched.
 func (db *DB) Exec(query string, args ...any) (int64, error) {
-	tag, err := db.q().Exec(bg, query, args...)
+	ctx, cancel := soon()
+	defer cancel()
+	tag, err := db.q().Exec(ctx, query, args...)
 	return tag.RowsAffected(), db.note(err)
 }
 
 // QueryRow runs a query with $1… arguments that returns at most one row.
 func (db *DB) QueryRow(query string, args ...any) pgx.Row {
-	return row{db.q().QueryRow(bg, query, args...), db}
+	ctx, cancel := soon()
+	return row{db.q().QueryRow(ctx, query, args...), db, cancel}
 }
 
 type row struct {
 	pgx.Row
-	db *DB
+	db     *DB
+	cancel context.CancelFunc
 }
 
-func (r row) Scan(dest ...any) error { return r.db.note(r.Row.Scan(dest...)) }
+func (r row) Scan(dest ...any) error {
+	defer r.cancel() // the row is read here
+	return r.db.note(r.Row.Scan(dest...))
+}
 
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
@@ -339,7 +365,9 @@ func (db *DB) Delete(r *Record) error {
 }
 
 func (db *DB) records(table, query string, args ...any) ([]*Record, error) {
-	rows, err := db.q().Query(bg, query, args...)
+	ctx, cancel := soon()
+	defer cancel()
+	rows, err := db.q().Query(ctx, query, args...)
 	if err != nil {
 		return nil, db.note(err)
 	}

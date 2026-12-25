@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/ptrkhh/freejek/server/store"
@@ -185,5 +186,52 @@ func TestTransactionsRetry(t *testing.T) {
 	wg.Wait()
 	if r, _ := db.FindRecordById("users", u.Id); r.GetInt("rating_up") != 8 {
 		t.Fatalf("rating_up = %d, want 8", r.GetInt("rating_up"))
+	}
+}
+
+// A query that hangs, e.g. on a connection the network dropped, must not hold its request and its connection for good.
+// Migrations may take their time.
+func TestQueriesEnd(t *testing.T) {
+	t.Parallel() // the real 15 seconds, beside the other tests
+	db := storetest.DB(t)
+	var wg sync.WaitGroup
+	for name, c := range map[string]struct {
+		run  func() error
+		fine bool
+	}{
+		"Exec":     {run: func() error { _, err := db.Exec("select pg_sleep(25)"); return err }},
+		"QueryRow": {run: func() error { return db.QueryRow("select 1 from pg_sleep(25)").Scan(new(int)) }},
+		"records": {run: func() error {
+			_, err := db.FindRecordsByFilter("schema_migrations", "(select pg_sleep(25)) is not null", "", 0, 0)
+			return err
+		}},
+		"in a transaction": {run: func() error {
+			return db.RunInTransaction(func(tx *store.DB) error { _, err := tx.Exec("select pg_sleep(25)"); return err })
+		}},
+		"a transaction of short queries": {fine: true, run: func() error {
+			return db.RunInTransaction(func(tx *store.DB) error {
+				for range 2 {
+					if _, err := tx.Exec("select pg_sleep(9)"); err != nil {
+						return err
+					}
+				}
+				return nil
+			})
+		}},
+		"Migrate": {fine: true, run: func() error {
+			return db.Migrate(fstest.MapFS{"9999_slow.sql": {Data: []byte("select pg_sleep(18)")}})
+		}},
+	} {
+		wg.Go(func() {
+			start := time.Now()
+			err := c.run()
+			if took := time.Since(start); c.fine && err != nil || !c.fine && (err == nil || took > 17*time.Second) {
+				t.Errorf("%s: after %s: %v", name, took.Round(time.Second), err)
+			}
+		})
+	}
+	wg.Wait()
+	if n, err := db.CountRecords("schema_migrations", "name = '9999_slow.sql'"); n != 1 || err != nil {
+		t.Errorf("afterwards: %d, %v", n, err)
 	}
 }
