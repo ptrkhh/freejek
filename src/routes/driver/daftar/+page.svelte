@@ -200,7 +200,7 @@
         {/if}
         {@render upload("photo", t("Wajah terlihat jelas, tanpa helm atau masker. Ditampilkan ke penumpang."), "image/*", "user")}
         {@render upload("sim", vehicle === "car" ? t("SIM A Umum yang masih berlaku: taksi online wajib memakainya.") : t("SIM C yang masih berlaku."), "image/*,application/pdf")}
-        {@render upload("stnk", t("STNK kendaraan yang dipakai, masih berlaku."), "image/*,application/pdf")}
+        {@render upload("stnk", t("STNK kendaraan yang dipakai, masih berlaku. Boleh atas nama orang lain."), "image/*,application/pdf")}
         {#if !approved}
           {@render upload("ktp", t("Untuk memastikan identitas Anda."), "image/*,application/pdf")}
           {@render upload("selfie", t("Foto diri sambil memegang KTP."), "image/*", "user")}
@@ -216,7 +216,7 @@
 
       <label class="check">
         <input type="checkbox" bind:checked={agree} required />
-        <span>{t("Data ini benar dan milik saya sendiri. Saya setuju dengan")} <a href="/syarat">{t("Syarat Layanan")}</a>.</span>
+        <span>{t("Data ini benar. KTP dan SIM ini milik saya sendiri. Saya setuju dengan")} <a href="/syarat">{t("Syarat Layanan")}</a>.</span>
       </label>
 
       {#if error}<p class="error" role="alert">{error}</p>{/if}

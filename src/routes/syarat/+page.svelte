@@ -30,7 +30,7 @@
 
   <h2>{t("Untuk driver")}</h2>
   <ul>
-    <li>{t("Data, SIM, dan STNK yang diunggah harus asli, masih berlaku, dan milik sendiri. Kendaraan yang dipakai harus sesuai dengan yang terdaftar.")}</li>
+    <li>{t("Data, SIM, dan STNK harus asli dan masih berlaku. SIM harus atas nama Anda. STNK boleh atas nama orang lain, asalkan pemiliknya mengizinkan. Kendaraan yang dipakai harus sesuai dengan yang terdaftar.")}</li>
     <li>{t("Driver motor membawakan helm untuk penumpang. Patuhi aturan lalu lintas.")}</li>
     <li>{t("Akun bisa ditangguhkan bila ada laporan pelanggaran yang terbukti, misalnya membahayakan penumpang, meminta bayaran lebih, atau memakai akun orang lain.")}</li>
   </ul>
