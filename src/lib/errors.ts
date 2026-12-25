@@ -1,5 +1,5 @@
 import { ApiError, errorCode } from "./api";
-import { time } from "./fmt";
+import { date, time } from "./fmt";
 import { t } from "./i18n.svelte";
 
 const messages: Record<string, string> = {
@@ -21,6 +21,8 @@ const messages: Record<string, string> = {
   not_favorite: "Driver itu sudah tidak ada di daftar langgananmu.",
   active_trip: "Masih ada perjalanan yang berjalan.",
   too_many_cancels: "Terlalu banyak pesananmu yang batal setelah driver berangkat menjemput. Kamu bisa memesan lagi pukul {1}.",
+  recent_trip: "Sebagai driver, akunmu baru bisa dihapus 7 hari setelah perjalanan terakhir, supaya penumpang masih bisa melapor. Kamu bisa menghapusnya mulai {2} pukul {1}.",
+  open_report: "Akunmu belum bisa dihapus karena ada laporan yang belum selesai tentang salah satu perjalananmu. Tanyakan ke kami di halaman Bantuan kalau ada yang tidak jelas.",
   bad_state: "Status perjalanan sudah berubah.",
   not_allowed: "Kamu tidak bisa melakukan itu.",
   not_found: "Tidak ditemukan.",
@@ -57,6 +59,6 @@ const fieldNames: Record<string, string> = {
 export function message(e: unknown): string {
   const field = e instanceof ApiError ? e.data?.field : undefined;
   if (field) return t("{1} belum benar.", t(fieldNames[field] ?? field));
-  const until = e instanceof ApiError && e.data?.until ? [time(e.data.until)] : [];
+  const until = e instanceof ApiError && e.data?.until ? [time(e.data.until), date(e.data.until)] : [];
   return t(messages[errorCode(e)] ?? messages.server, ...until);
 }

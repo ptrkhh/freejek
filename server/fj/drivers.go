@@ -464,9 +464,40 @@ func (f *fj) createReport(e *Event) error {
 	return e.JSON(http.StatusOK, r)
 }
 
-// deleteAccount deletes the person's account and everything that is only theirs. Not during a trip; and their
-// name, phone and photo are removed from the trips they shared with others, which then keep no link to them. A rider's
-// trips also lose the chat and where exactly they went, unless someone reported the trip: staff may still need that.
+// reportWithin is how long after a driver's last trip their account must stay, so the rider can still report them.
+const reportWithin = 7 * 24 * time.Hour
+
+// held says why an account can't be deleted yet: a driver's last trip was within reportWithin, or someone else's report
+// on one of the person's trips is open. One's own report holds nobody: whoever reports may leave, and the trip keeps
+// its details for staff. A driver who handed a trip back isn't on it any more; the offer they accepted still says so.
+func held(tx *store.DB, id string) error {
+	var last *time.Time
+	var reported bool
+	err := tx.QueryRow(`select greatest(
+			(select max(greatest(completed_at, cancelled_at)) from trips where driver = $1),
+			(select max(updated) from offers where driver = $1 and status = 'accepted')),
+		exists (select 1 from reports where status <> 'closed' and user_id is distinct from $1 and trip in (
+			select id from trips where rider = $1 or driver = $1
+			union select trip from offers where driver = $1 and status = 'accepted'))`, id).Scan(&last, &reported)
+	if err != nil {
+		return err
+	}
+	// First, so a report made right after the trip isn't given away while driver and rider remember each other.
+	if last != nil && time.Since(*last) < reportWithin {
+		p := fail(http.StatusConflict, "recent_trip")
+		p.data = map[string]any{"until": last.Add(reportWithin).Truncate(time.Minute).Add(time.Minute)} // the app shows no seconds
+		return p
+	}
+	if reported {
+		return fail(http.StatusConflict, "open_report")
+	}
+	return nil
+}
+
+// deleteAccount deletes the person's account and everything that is only theirs, but not during a trip or while it is
+// held. Their name, phone and photo are removed from the trips they shared with others, which then keep no link to them.
+// A rider's trips also lose the chat and where exactly they went, unless someone reported the trip: staff may still need
+// that.
 func (f *fj) deleteAccount(e *Event) error {
 	id := e.Auth.Id
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
@@ -504,6 +535,9 @@ func (f *fj) deleteAccount(e *Event) error {
 			if err := tx.Save(t); err != nil {
 				return err
 			}
+		}
+		if err := held(tx, id); err != nil {
+			return err
 		}
 		if d, err := tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": id}); err == nil {
 			// Before the rows that say where they are: if this fails, so does the deletion, and the person can try again.

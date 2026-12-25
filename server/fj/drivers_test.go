@@ -181,6 +181,9 @@ func TestChatReportsAndAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.want(s.post(chat, rt, map[string]any{"text": "hai"}), 409, "chatting after the trip")
+	if _, err := s.app.Exec("update reports set status = 'closed'"); err != nil { // staff are done with it: see TestHeldAccounts
+		t.Fatal(err)
+	}
 	s.want(s.do("DELETE", "/api/fj/account", dt, nil), 204, "deleting the driver's account")
 	if tr := s.record("trips", trip.Id); tr.GetString("driver") != "" || tr.GetString("driver_name") != "" || tr.GetString("rider_name") != "Rina" {
 		t.Fatalf("trip after the driver left: %v %q", tr.GetString("driver"), tr.GetString("driver_name"))
