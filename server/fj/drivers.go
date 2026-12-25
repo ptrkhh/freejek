@@ -319,7 +319,7 @@ func (f *fj) driverPing(e *Event) error {
 		out["notices"] = f.collect(e.Auth.Id)
 		return e.JSON(http.StatusOK, out)
 	}
-	// Supabase Realtime can drop an insert, and an unanswered offer is never made again: the app shows one it missed.
+	// Supabase Realtime can drop an insert: the app shows an offer it missed.
 	if o, err := f.app.FindFirstRecordByFilter("offers", "driver = {:u} and status = 'pending'", store.Params{"u": e.Auth.Id}); err == nil {
 		out["offer"] = o
 	}
