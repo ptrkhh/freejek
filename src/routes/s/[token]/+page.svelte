@@ -111,7 +111,7 @@
           <p class="muted">{t("Perjalanan bisa diikuti sampai satu jam setelah selesai.")}</p>
         {/if}
         <p class="small sos"><Icon name="shield" size={16} />{t("Kalau kamu khawatir dengan keselamatannya, telepon dia lebih dulu. Dalam keadaan darurat, telepon 112.")}</p>
-        <a class="small muted" href="/">{t("Freejek: ojek dan taksi online tanpa potongan, seluruh ongkos untuk driver.")}</a>
+        <a class="small muted" href="/">{t("Freejek: ojek online tanpa potongan, seluruh ongkos untuk driver.")}</a>
       </div>
     {/if}
   </Sheet>

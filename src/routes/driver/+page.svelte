@@ -11,11 +11,11 @@
   import Founder from "#lib/Founder.svelte";
   import { renderSVG } from "uqr";
   import { android } from "#lib/android.ts";
-  import { fj, origin, q, sb, watch } from "#lib/api.ts";
-  import { boot, enablePush, pushState, session } from "#lib/session.svelte.ts";
+  import { fj, openExternal, origin, q, sb, watch } from "#lib/api.ts";
+  import { boot, closed, enablePush, pushState, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
-  import { rupiah } from "#lib/fmt.ts";
+  import { rupiah, whatsapp } from "#lib/fmt.ts";
   import { haversine, position } from "#lib/geo.ts";
   import { share } from "#lib/share.ts";
   import { toast } from "#lib/toast.svelte.ts";
@@ -35,6 +35,7 @@
   let width = $state(0);
   let push = $state(pushState());
   let linkOpen = $state(false);
+  const support = $derived(session.config?.support);
   const solo = $derived(session.config?.tariffs.bike?.I); // the launch city's zone, see zoneOf in server/fj/fare.go
   const link = $derived(driver?.code ? `${origin}/d/${driver.code}` : "");
   const wide = $derived(width >= 760);
@@ -372,14 +373,14 @@
         {/if}
         {#if driver.note}<p class="card">{driver.note}</p>{/if}
         {#if driver.status === "pending"}<GetApp />{/if}
-        {#if driver.status !== "suspended"}<a class="btn block" href="/driver/daftar">{t("Lihat atau ubah data pendaftaran")}</a>{/if}
+        {#if driver.status !== "suspended" && !closed()}<a class="btn block" href="/driver/daftar">{t("Lihat atau ubah data pendaftaran")}</a>{/if}
         <a class="btn ghost block" href="/bantuan">{t("Hubungi kami")}</a>
       </section>
     {:else}
       <section class="stack pitch">
         <h1>{t("Narik tanpa potongan")}</h1>
         <p class="lead">{t("Seluruh ongkos yang dibayar penumpang milik Anda. Bukan 92%, bukan 80%. Seratus persen.")}</p>
-        <p class="card">{t("Freejek baru mulai, jadi order masih sangat sedikit. Tetap pakai aplikasi Anda yang sekarang. Setelah disetujui, Anda mendapat link pribadi: order dari langganan Anda bisa ditawarkan ke Anda lebih dulu.")}</p>
+        <p class="card">{closed() ? `${t("Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.")} ${t("Belum perlu mengirim dokumen apa pun. Tetap pakai aplikasi Anda yang sekarang. Nanti, order dari langganan Anda bisa ditawarkan ke Anda lebih dulu lewat link pribadi Anda.")}` : t("Freejek baru mulai, jadi order masih sangat sedikit. Tetap pakai aplikasi Anda yang sekarang. Setelah disetujui, Anda mendapat link pribadi: order dari langganan Anda bisa ditawarkan ke Anda lebih dulu.")}</p>
         <ul class="stack">
           {#if solo?.max_min}
             <li><Icon name="cash" /><span>{t("Ongkos motor di Solo: {1} untuk {2} km pertama, lalu {3} per km, seluruhnya untuk Anda. Kalau driver kurang, bisa naik sampai {4} dan {5} per km.", rupiah(solo.min), solo.min_km, rupiah(solo.per_km), rupiah(solo.max_min), rupiah(solo.max_per_km))}</span></li>
@@ -388,9 +389,14 @@
           <li><Icon name="ban" /><span>{t("Tidak ada biaya pendaftaran, iuran, atau atribut wajib.")}</span></li>
           <li><Icon name="heart" /><span>{t("Freejek nirlaba. Saat ini biayanya ditanggung pendiri, nanti dari donasi, bukan dari ongkos Anda.")}</span></li>
         </ul>
-        <a class="btn primary block" href={view === "signedout" ? "/masuk?daftar&next=/driver/daftar" : "/driver/daftar"}>{t("Daftar jadi driver")}</a>
-        <p class="small muted">{t("Siapkan SIM, STNK, dan KTP untuk difoto. Foto KTP dihapus setelah Anda disetujui.")}</p>
-        {#if view === "signedout"}<a class="btn block" href="/masuk?next=/driver">{t("Sudah punya akun? Masuk")}</a>{/if}
+        {#if !closed()}
+          <a class="btn primary block" href={view === "signedout" ? "/masuk?daftar&next=/driver/daftar" : "/driver/daftar"}>{t("Daftar jadi driver")}</a>
+          <p class="small muted">{t("Siapkan SIM, STNK, dan KTP untuk difoto. Foto KTP dihapus setelah Anda disetujui.")}</p>
+          {#if view === "signedout"}<a class="btn block" href="/masuk?next=/driver">{t("Sudah punya akun? Masuk")}</a>{/if}
+        {:else if support}
+          <button class="btn primary block" onclick={() => openExternal(whatsapp(support.whatsapp, t("Halo Freejek, saya tertarik jadi driver.\nNama: \nArea: \nMotor: ")))}>{t("Kabari saya kalau sudah dibuka")}</button>
+          <p class="small muted">{t("Lewat WhatsApp: cukup nama, area, dan motor Anda.")}</p>
+        {/if}
         <Founder />
       </section>
     {/if}

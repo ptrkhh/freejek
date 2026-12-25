@@ -5,7 +5,7 @@
   import Founder from "#lib/Founder.svelte";
   import Icon from "#lib/Icon.svelte";
   import { fj, q, sb } from "#lib/api.ts";
-  import { boot, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
+  import { boot, closed, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { phone } from "#lib/fmt.ts";
@@ -37,6 +37,7 @@
 
   onMount(async () => {
     await boot();
+    if (closed()) return goto("/driver", { replaceState: true }); // it says why, or shows the driver's status
     if (!session.user) return goto("/masuk?daftar&next=/driver/daftar", { replaceState: true });
     driver = await q<Row | null>(sb.from("drivers").select().eq("user_id", session.user.id).maybeSingle()).catch(() => null);
     if (driver) {
@@ -168,7 +169,7 @@
         <h2>{t("Kendaraan")}</h2>
         <div class="row types">
           <button type="button" class="chip" aria-pressed={vehicle === "bike"} onclick={() => (vehicle = "bike")}><Icon name="bike" size={18} />{t("Motor")}</button>
-          <button type="button" class="chip" aria-pressed={vehicle === "car"} onclick={() => (vehicle = "car")}><Icon name="car" size={18} />{t("Mobil")}</button>
+          {#if !session.config?.closed}<button type="button" class="chip" aria-pressed={vehicle === "car"} onclick={() => (vehicle = "car")}><Icon name="car" size={18} />{t("Mobil")}</button>{/if}
         </div>
         {#if vehicle === "car"}<small class="muted">{t("Order mobil baru ada di Jabodetabek.")}</small>{/if}
         <div class="two">

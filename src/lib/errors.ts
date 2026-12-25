@@ -25,6 +25,7 @@ const messages: Record<string, string> = {
   not_allowed: "Kamu tidak bisa melakukan itu.",
   not_found: "Tidak ditemukan.",
   offer_gone: "Order sudah diambil driver lain atau waktunya habis.",
+  not_open: "Layanan ini belum dibuka.",
   not_approved: "Akun driver Anda belum disetujui.",
   busy: "Anda masih punya perjalanan aktif.",
   too_early: "Tunggu penumpang 5 menit dulu.",

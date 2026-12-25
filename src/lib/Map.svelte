@@ -215,7 +215,7 @@
   <div class="center-pin" style:padding="72px 40px {bottom + 40}px {left + 40}px" aria-hidden="true"><div class="fj-marker pickup"></div></div>
 {/if}
 {#if failed}
-  <p class="nomap muted small">{t("Peta tidak bisa tampil di HP ini, tapi kamu tetap bisa memesan lewat pencarian alamat.")}</p>
+  <p class="nomap muted small">{t("Peta tidak bisa tampil di HP ini, tapi kamu tetap bisa mencari alamat.")}</p>
 {/if}
 
 <style>
