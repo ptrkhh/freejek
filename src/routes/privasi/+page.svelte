@@ -91,14 +91,14 @@
   <ul>
     <li>{t("Selama perjalananmu masih berjalan.")}</li>
     <li>{t("Selama ada laporan dari orang lain tentang salah satu perjalananmu yang belum selesai diperiksa. Kalau kamu yang melapor, akunmu tetap bisa dihapus.")}</li>
-    <li>{t("Untuk driver, selama 7 hari setelah perjalanan terakhir, supaya penumpang sempat melapor.")}</li>
+    <li>{t("Untuk driver, selama 7 hari setelah perjalanan terakhir, termasuk order yang diterima lalu dibatalkan, supaya penumpang sempat melapor.")}</li>
   </ul>
   <p>{t("Dasarnya kepentingan yang sah: keselamatan penumpang dan driver. Selama menunggu, kamu bisa bertanya atau mengajukan keberatan lewat halaman Bantuan. Balasannya paling lambat 7 hari.")}</p>
 
   <h2>{t("Setelah akun dihapus")}</h2>
   <ul>
     <li>{t("Nama, email, nomor, tempat tersimpan, driver langganan, serta data dan dokumen driver ikut terhapus.")}</li>
-    <li>{t("Dari perjalananmu sebagai penumpang, chat, alamat, dan rute dihapus. Yang tersisa catatan tanpa namamu: waktu, ongkos, kendaraan, serta titik jemput dan tujuan yang dibulatkan ke sekitar 1 km. Posisi terakhir driver di catatan itu tidak dibulatkan.")}</li>
+    <li>{t("Dari perjalananmu sebagai penumpang, chat, alamat, rute, dan posisi terakhir driver dihapus. Yang tersisa catatan tanpa namamu: waktu, jarak, ongkos, kendaraan, serta titik jemput dan tujuan yang dibulatkan ke sekitar 1 km.")}</li>
     <li>{t("Perjalanan yang pernah dilaporkan tetap lengkap, tanpa nama dan nomormu, supaya laporannya bisa ditindaklanjuti.")}</li>
     <li>{t("Penilaian yang pernah kamu beri tetap ada, tanpa namamu.")}</li>
     <li>{t("Kalau driver menghapus akunnya, perjalanannya tetap ada di riwayat penumpang: tanpa nama, foto, nomor, dan QRIS driver, tetapi dengan kendaraan, nomor polisi, dan chat-nya.")}</li>
