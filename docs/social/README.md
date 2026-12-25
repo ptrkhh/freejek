@@ -8,7 +8,7 @@ One name everywhere: **freejek.org**, which is also the address of the app. On X
 | Facebook page | Drivers, who meet in groups there | Post |
 | YouTube, X, Threads | Nobody yet | Reserve the name |
 
-Every account is registered to a freejek.org mailbox, never a private one. Two-step sign-in on. Nothing is posted, no one is followed, and no message is sent without the founder's OK.
+Every account is registered to a freejek.org mailbox, never a private one. Two-step sign-in on. Posts don't need the founder's OK (25 Dec 2026); messages to people do.
 
 ## Profile
 

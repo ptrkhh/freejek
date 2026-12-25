@@ -37,6 +37,7 @@
     <li>{t("Supabase: menyimpan semua data di atas, termasuk dokumen driver, di pusat data Singapura.")}</li>
     <li>{t("MEGA: menyimpan cadangan harian data, tanpa foto dan dokumen, selama 30 hari.")}</li>
     <li>{t("Cloudflare: semua lalu lintas ke freejek.org melewati jaringannya.")}</li>
+    <li>{t("Lark: mengirim email kalau kamu meminta kata sandi baru, jadi menerima alamat emailmu.")}</li>
     <li>{t("Photon (komoot): teks pencarian alamat dan perkiraan lokasimu, dikirim dari server kami, bukan dari ponselmu.")}</li>
     <li>{t("Valhalla (FOSSGIS): titik jemput dan tujuan untuk menghitung rute, dikirim dari server kami.")}</li>
     <li>{t("OpenFreeMap: gambar peta diunduh langsung oleh ponselmu, jadi layanan ini melihat alamat IP-mu dan bagian peta yang kamu buka.")}</li>
