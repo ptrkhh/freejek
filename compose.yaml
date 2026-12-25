@@ -18,8 +18,7 @@ services:
       SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL in .env}
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?set SUPABASE_SECRET_KEY in .env}
       FJ_PHOTON_URL: ${FJ_PHOTON_URL:-http://photon:2322}
-      # shortcut: the public Valhalla is for light use only; self-host it before launch (docs/roadmap.md).
-      FJ_VALHALLA_URL: ${FJ_VALHALLA_URL:-https://valhalla1.openstreetmap.de}
+      FJ_VALHALLA_URL: ${FJ_VALHALLA_URL:-http://valhalla:8002} # while it's down, fares use an estimated distance
       FJ_DONATION_QRIS: ${FJ_DONATION_QRIS:-}
       FJ_DONATION_BANK: ${FJ_DONATION_BANK:-}
       FJ_SUPPORT_WHATSAPP: ${FJ_SUPPORT_WHATSAPP:-}
@@ -47,6 +46,22 @@ services:
     build: ./photon
     volumes:
       - photon:/data
+    logging: *logs
+    restart: unless-stopped
+
+  # Road routing. Its first start builds Indonesia's tiles (about 10 minutes, 12 GB of disk meanwhile); refresh monthly with
+  #   docker compose run --rm valhalla import && docker compose restart valhalla
+  valhalla:
+    build: ./valhalla
+    volumes:
+      - valhalla:/data
+    mem_limit: 8g # for the build; serving needs far less
+    cpus: 4
+    healthcheck:
+      test: curl -fsS http://localhost:8002/status
+      interval: 1m
+      start_period: 2h # the first build
+      start_interval: 5s
     logging: *logs
     restart: unless-stopped
 
@@ -99,3 +114,4 @@ services:
 
 volumes:
   photon:
+  valhalla:
