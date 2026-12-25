@@ -26,7 +26,7 @@
   <section class="hero stack">
     <Icon name="heart" size={36} />
     <h1>{t("Freejek tidak memotong ongkos sepeser pun.")}</h1>
-    <p>{t("Karena itu, server, peta, dan pengembangan Freejek dibiayai donasi dari orang-orang yang ingin ojek dan taksi online adil bagi driver.")}</p>
+    <p>{t("Karena itu, server, peta, dan pengembangan Freejek akan dibiayai donasi dari orang-orang yang ingin ojek dan taksi online adil bagi driver.")}</p>
   </section>
 
   {#if !session.config}

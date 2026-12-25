@@ -11,6 +11,7 @@
 
   let { children } = $props();
   let online = $state(navigator.onLine);
+  document.getElementById("loading")?.remove(); // app.html's text; the first screen is drawn in this same task
   boot();
   // After a deploy, the next navigation loads the new version instead of mixing old and new code.
   beforeNavigate(({ willUnload, to }) => {

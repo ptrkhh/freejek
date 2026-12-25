@@ -30,6 +30,8 @@
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="tap">
+    <!-- Shown until the app has loaded, seconds on slow data; src/routes/+layout.svelte removes it. -->
+    <p id="loading" class="muted" style="position: fixed; inset: 40% 16px auto; text-align: center">Freejek: ojek tanpa potongan.<br />Memuat…</p>
     <div style="display: contents">%sveltekit.body%</div>
   </body>
 </html>

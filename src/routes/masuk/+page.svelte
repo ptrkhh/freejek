@@ -14,6 +14,8 @@
   const raw = page.url.searchParams.get("next") ?? "/";
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
 
+  const driver = next.startsWith("/driver"); // on the way to becoming a driver, so "Anda", not "kamu"
+
   let tab = $state<"in" | "up">(page.url.searchParams.has("daftar") ? "up" : "in");
   let name = $state("");
   let email = $state("");
@@ -23,6 +25,8 @@
   let error = $state("");
   let busy = $state(false);
   let forgot = $state(false);
+
+  const title = $derived(tab === "in" ? t("Masuk") : driver ? t("Daftar jadi driver") : t("Daftar"));
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -58,9 +62,9 @@
   }
 </script>
 
-<svelte:head><title>{tab === "in" ? t("Masuk") : t("Daftar")} · Freejek</title></svelte:head>
+<svelte:head><title>{title} · Freejek</title></svelte:head>
 
-<AppBar title={tab === "in" ? t("Masuk") : t("Daftar")} />
+<AppBar {title} />
 
 <main class="page stack">
   <div class="tabs" role="tablist">
@@ -70,10 +74,15 @@
 
   <form class="stack" onsubmit={submit}>
     {#if tab === "up"}
+      {#if driver}<p class="muted">{t("Langkah 1 dari 2: buat akun. Berikutnya data kendaraan dan foto dokumen.")}</p>{/if}
       <label class="field">
         <span>{t("Nama")}</span>
         <input bind:value={name} autocomplete="name" required maxlength="100" />
-        <small>{t("Driver hanya melihat nama depanmu. Kalau kamu mendaftar jadi driver, penumpang melihat nama lengkapmu.")}</small>
+        <small>
+          {driver
+            ? t("Nama lengkap seperti di KTP. Penumpang melihat nama lengkap Anda.")
+            : t("Driver hanya melihat nama depanmu. Kalau kamu mendaftar jadi driver, penumpang melihat nama lengkapmu.")}
+        </small>
       </label>
     {/if}
     <label class="field">
@@ -104,7 +113,7 @@
       {#if session.config?.mail}<button type="button" class="btn ghost block" onclick={() => (forgot = true)}>{t("Lupa kata sandi?")}</button>{/if}
     {:else}
       <p class="small muted">
-        {t("Dengan mendaftar, kamu setuju dengan")} <a href="/syarat">{t("Syarat Layanan")}</a>
+        {driver ? t("Dengan mendaftar, Anda setuju dengan") : t("Dengan mendaftar, kamu setuju dengan")} <a href="/syarat">{t("Syarat Layanan")}</a>
         {t("dan")} <a href="/privasi">{t("Kebijakan Privasi")}</a>.
       </p>
     {/if}
@@ -112,7 +121,7 @@
 </main>
 
 <Dialog bind:open={forgot} title={t("Lupa kata sandi")}>
-  <p>{t("Masukkan email akunmu. Kami kirim tautan untuk membuat kata sandi baru.")}</p>
+  <p>{t("Masukkan email yang terdaftar. Kami kirim tautan untuk membuat kata sandi baru.")}</p>
   <label class="field">
     <span>{t("Email")}</span>
     <input type="email" bind:value={email} autocomplete="email" inputmode="email" />

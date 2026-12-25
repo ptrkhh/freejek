@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -223,6 +224,29 @@ func cors(next http.Handler) http.Handler {
 				w.WriteHeader(http.StatusNoContent)
 				return
 			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// https sends visitors who came over plain http to the same page over https, and has browsers use only https for a
+// year. Cloudflare's tunnel says how they came in X-Forwarded-Proto; health checks and local runs have no such header.
+// Only for our own address: the Host header is the visitor's to choose.
+func (f *fj) https(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host, _, _ := strings.Cut(r.Host, ":")
+		switch proto := r.Header.Get("X-Forwarded-Proto"); {
+		case proto == "http" && strings.EqualFold(host, f.cfg.host()):
+			to := url.URL{Scheme: "https", Host: f.cfg.host(), Path: r.URL.Path, RawPath: r.URL.RawPath, RawQuery: r.URL.RawQuery}
+			code := http.StatusPermanentRedirect // keeps the method and body
+			if r.Method == http.MethodGet || r.Method == http.MethodHead {
+				code = http.StatusMovedPermanently
+			}
+			w.Header().Set("Cache-Control", "no-cache") // so Cloudflare never keeps it for the https address too
+			http.Redirect(w, r, to.String(), code)
+			return
+		case proto == "https":
+			w.Header().Set("Strict-Transport-Security", "max-age=31536000")
 		}
 		next.ServeHTTP(w, r)
 	})

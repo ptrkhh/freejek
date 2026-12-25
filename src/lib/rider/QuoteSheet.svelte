@@ -169,7 +169,7 @@
     </p>
   {/if}
   <p>{t("Freejek tidak mengambil potongan sama sekali. Kamu bayar langsung ke driver, dan driver menerima seluruhnya.")}</p>
-  <p>{t("Biaya server Freejek ditanggung donasi, bukan oleh driver atau penumpang.")} <a href="/tentang">{t("Baca selengkapnya")}</a></p>
+  <p>{t("Biaya server Freejek saat ini ditanggung pendiri, nanti dari donasi, bukan dari ongkosmu.")} <a href="/tentang">{t("Baca selengkapnya")}</a></p>
 </Dialog>
 
 <style>

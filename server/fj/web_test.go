@@ -90,6 +90,50 @@ func TestPreviews(t *testing.T) {
 	}
 }
 
+// Cloudflare's tunnel says in X-Forwarded-Proto how a visitor came. KTP photos must not travel over plain http.
+func TestHTTPS(t *testing.T) {
+	s := serve(t, Config{})
+	for _, c := range []struct {
+		method, url, proto string
+		code               int
+		location           string
+	}{
+		{"GET", "http://freejek.org/driver?a=1&b=%2F", "http", 301, "https://freejek.org/driver?a=1&b=%2F"},
+		{"HEAD", "http://freejek.org/", "http", 301, "https://freejek.org/"},
+		{"GET", "http://FREEJEK.org:8080/d/a%2Fb", "http", 301, "https://freejek.org/d/a%2Fb"}, // another port Cloudflare answers on
+		{"GET", "http://freejek.org//evil.example/x", "http", 301, "https://freejek.org//evil.example/x"},
+		{"POST", "http://freejek.org/api/fj/driver", "http", 308, "https://freejek.org/api/fj/driver"},
+		{"GET", "http://evil.example/api/health", "http", 204, ""},
+		{"GET", "http://staging.freejek.org/api/health", "http", 204, ""}, // not this server's address
+		{"GET", "http://freejek.org/api/health", "https", 204, ""},
+		{"GET", "http://freejek.org/api/health", "", 204, ""},
+		{"GET", "http://localhost:8090/api/health", "", 204, ""},
+	} {
+		req := httptest.NewRequest(c.method, c.url, nil)
+		if c.proto != "" {
+			req.Header.Set("X-Forwarded-Proto", c.proto)
+		}
+		r := s.send(req, "")
+		h := r.raw.Header()
+		if r.code != c.code || h.Get("Location") != c.location {
+			t.Errorf("%s %s over %q: %d to %q, want %d to %q", c.method, c.url, c.proto, r.code, h.Get("Location"), c.code, c.location)
+		}
+		want := ""
+		if c.proto == "https" {
+			want = "max-age=31536000"
+		}
+		if got := h.Get("Strict-Transport-Security"); got != want {
+			t.Errorf("%s %s over %q: Strict-Transport-Security %q, want %q", c.method, c.url, c.proto, got, want)
+		}
+	}
+	s.f.cfg.Schema = "staging"
+	req := httptest.NewRequest("GET", "http://staging.freejek.org/driver", nil)
+	req.Header.Set("X-Forwarded-Proto", "http")
+	if r := s.send(req, ""); r.code != 301 || r.raw.Header().Get("Location") != "https://staging.freejek.org/driver" {
+		t.Errorf("the test site: %d %v", r.code, r.raw.Header())
+	}
+}
+
 func TestSignIn(t *testing.T) {
 	s := serve(t, Config{})
 	u, tok := s.user("Rina", "")
