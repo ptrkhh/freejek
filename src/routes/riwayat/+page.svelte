@@ -4,7 +4,7 @@
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
   import { q, sb } from "#lib/api.ts";
-  import { boot, session } from "#lib/session.svelte.ts";
+  import { boot, closed, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { dateTime, firstName, rupiah } from "#lib/fmt.ts";
   import type { Trip } from "#lib/types.ts";
@@ -52,7 +52,7 @@
     <div class="empty stack">
       <Icon name="clock" size={40} />
       <p>{t("Belum ada perjalanan.")}</p>
-      <a class="btn primary" href="/">{t("Pesan perjalanan")}</a>
+      <a class="btn primary" href="/">{closed() ? t("Cek ongkos Freejek") : t("Pesan perjalanan")}</a>
     </div>
   {:else}
     <ul class="list">

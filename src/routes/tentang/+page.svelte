@@ -2,7 +2,7 @@
   import AppBar from "#lib/AppBar.svelte";
   import Founder from "#lib/Founder.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { session } from "#lib/session.svelte.ts";
+  import { closed, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { rupiah } from "#lib/fmt.ts";
   import type { Service } from "#lib/types.ts";
@@ -21,8 +21,9 @@
 <AppBar title={t("Tentang Freejek")} />
 
 <main class="page prose">
-  <h1>{t("Ojek dan taksi online tanpa potongan")}</h1>
-  <p>{t("Freejek adalah aplikasi ojek dan taksi online nirlaba. Penumpang membayar langsung ke driver, dan driver menerima seluruh ongkosnya. Freejek tidak mengambil potongan, tidak memasang iklan, dan tidak menjual data siapa pun.")}</p>
+  <h1>{t("Ojek online tanpa potongan")}</h1>
+  <p>{t("Freejek adalah aplikasi ojek online nirlaba. Penumpang membayar langsung ke driver, dan driver menerima seluruh ongkosnya. Freejek tidak mengambil potongan, tidak memasang iklan, dan tidak menjual data siapa pun.")}</p>
+  {#if closed()}<p class="card">{t("Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.")}</p>{/if}
 
   <Founder />
 
@@ -35,7 +36,7 @@
 
   <details>
     <summary>{t("Bagaimana ongkos dihitung?")}</summary>
-    <p>{t("Dari jarak perjalanan, memakai tarif batas bawah resmi Kementerian Perhubungan untuk wilayahmu: ongkos minimum untuk 4 km pertama, lalu tarif per km. Motor mengikuti KP 667/2022. Mobil mengikuti tarif taksi online, dan perjalanan pendek naik mobil tidak pernah melebihi batas atas per km. Mobil baru tersedia di Jabodetabek. Dibulatkan ke Rp 500. Tidak ada biaya jasa aplikasi.")}</p>
+    <p>{t("Dari jarak perjalanan, memakai tarif batas bawah resmi Kementerian Perhubungan untuk wilayahmu: ongkos minimum untuk 4 km pertama, lalu tarif per km. Motor mengikuti KP 667/2022.")} {#if tariffs.car}{t("Mobil mengikuti tarif taksi online, dan perjalanan pendek naik mobil tidak pernah melebihi batas atas per km. Mobil baru tersedia di Jabodetabek.")}{/if} {t("Dibulatkan ke Rp 500. Tidak ada biaya jasa aplikasi.")}</p>
     <p>{t("Saat penumpang yang menunggu dalam 3 km dari titik jemput lebih banyak dari driver yang kosong, misalnya waktu hujan, ongkos naik bertahap ke arah batas atas resmi, supaya lebih banyak driver datang. Yang dihitung menunggu hanya penumpang yang pernah naik Freejek, supaya pesanan palsu dari akun baru tidak bisa menaikkan ongkos. Seluruh kenaikan itu untuk driver. Kenaikannya selalu tertulis sebelum kamu memesan, dan setelah memesan, ongkosnya tidak berubah lagi.")}</p>
     {#each Object.entries(tariffs) as [service, zones] (service)}
       <table>

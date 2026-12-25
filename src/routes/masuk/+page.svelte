@@ -4,7 +4,7 @@
   import AppBar from "#lib/AppBar.svelte";
   import Dialog from "#lib/Dialog.svelte";
   import { origin, sb, schema } from "#lib/api.ts";
-  import { loadProfile, session } from "#lib/session.svelte.ts";
+  import { closed, loadProfile, session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
   import { phone } from "#lib/fmt.ts";
@@ -14,7 +14,7 @@
   const raw = page.url.searchParams.get("next") ?? "/";
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
 
-  const driver = next.startsWith("/driver"); // on the way to becoming a driver, so "Anda", not "kamu"
+  const driver = $derived(next.startsWith("/driver") && !closed()); // on the way to becoming a driver, so "Anda", not "kamu"
 
   let tab = $state<"in" | "up">(page.url.searchParams.has("daftar") ? "up" : "in");
   let name = $state("");

@@ -12,7 +12,7 @@
   import TripSheet from "#lib/rider/TripSheet.svelte";
   import DoneSheet from "#lib/rider/DoneSheet.svelte";
   import { type ApiError, errorCode, fj, q, sb, watch } from "#lib/api.ts";
-  import { boot, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
+  import { boot, closed, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { firstName, phone as toPhone, when } from "#lib/fmt.ts";
@@ -210,6 +210,7 @@
     problem = "";
     suggestion = null;
     try {
+      await boot(); // the config says whether orders are open, before a form shows
       const next = await fj<Quote>("quote", { pickup: { lat: pickup.lat, lon: pickup.lon }, dropoff: { lat: dropoff.lat, lon: dropoff.lon } });
       if (mine !== quoteSeq) return;
       quote = next;
@@ -379,9 +380,10 @@
   {/if}
 
   {#if mode === "home"}
-    <Sheet bind:height={sheetH} label={t("Pesan perjalanan")}>
+    <Sheet bind:height={sheetH} label={closed() ? t("Cek ongkos Freejek") : t("Pesan perjalanan")}>
       <div class="stack">
-        <h1>{session.user?.name ? t("Halo, {1}", firstName(session.user.name)) : t("Mau ke mana hari ini?")}</h1>
+        <h1>{session.user?.name ? t("Halo, {1}", firstName(session.user.name)) : closed() ? t("Cek ongkos Freejek") : t("Mau ke mana hari ini?")}</h1>
+        {#if closed()}<p class="small muted">{t("Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.")} {t("Kamu sudah bisa melihat ongkosnya.")}</p>{/if}
         <button class="where" onclick={() => openSearch("dropoff")}><Icon name="search" /><span>{t("Mau ke mana?")}</span></button>
         <button class="from" onclick={() => openSearch("pickup")}>
           <span class="dot" aria-hidden="true"></span>

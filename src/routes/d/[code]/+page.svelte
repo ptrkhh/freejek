@@ -7,7 +7,7 @@
   import Icon from "#lib/Icon.svelte";
   import { fj } from "#lib/api.ts";
   import { message } from "#lib/errors.ts";
-  import { boot, session } from "#lib/session.svelte.ts";
+  import { boot, closed, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { firstName } from "#lib/fmt.ts";
   import { toast } from "#lib/toast.svelte.ts";
@@ -63,7 +63,7 @@
   {#if gone}
     <h1>{t("Link ini tidak berlaku")}</h1>
     <p>{t("Driver ini sudah tidak aktif di Freejek, atau linknya salah ketik.")}</p>
-    <a class="btn primary block" href="/">{t("Pesan perjalanan")}</a>
+    <a class="btn primary block" href="/">{closed() ? t("Cek ongkos Freejek") : t("Pesan perjalanan")}</a>
   {:else if !d}
     <p class="muted" aria-busy="true">{t("Memuat…")}</p>
   {:else}
@@ -82,6 +82,8 @@
 
     {#if d.mine}
       <p class="card">{t("Ini link pribadi Anda. Bagikan ke penumpang supaya mereka bisa menawarkan ordernya ke Anda lebih dulu. Kalau Anda offline, terlalu jauh, atau tidak mengambilnya, order itu ditawarkan ke driver lain.")}</p>
+    {:else if closed()}
+      <p class="card">{t("Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.")}</p>
     {:else if d.favorite}
       <p class="card">{t("{1} sudah jadi driver langgananmu. Order dari sini ditawarkan kepadanya lebih dulu.", name)}</p>
       <a class="btn primary block" href="/?driver={d.driver}&service={d.service}">{t("Pesan ke {1}", name)}</a>
