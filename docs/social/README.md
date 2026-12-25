@@ -5,7 +5,7 @@ One name everywhere: **freejek.org**, which is also the address of the app. On X
 | Where | For | Now |
 | --- | --- | --- |
 | Instagram, TikTok | Riders and student drivers at the first campus | Post |
-| Facebook page | Drivers, who meet in groups there | Post |
+| [Facebook page](https://www.facebook.com/1518477141347397) | Drivers, who meet in groups there | Live since 25 Dec 2026 |
 | YouTube, X, Threads | Nobody yet | Reserve the name |
 
 Every account is registered to a freejek.org mailbox, never a private one. A person creates it: Instagram and X forbid automated sign-ups and browser automation. Posts then go out through the official APIs (Composio), which need an Instagram professional account and a Facebook page; Instagram takes only JPEG. Two-step sign-in on. Posts don't need the founder's OK (25 Dec 2026); messages to people do.
@@ -20,6 +20,8 @@ Every account is registered to a freejek.org mailbox, never a private one. A per
 
 ## First posts
 
+On Facebook: 1 went out on 25 Dec 2026; 2 is scheduled for 28 Dec and 3 for 30 Dec, both 19:00 WIB.
+
 Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "sudah tersedia di kotamu".
 
 1. **[post-1.png](post-1.png)**
@@ -29,7 +31,7 @@ Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "
    >
    > Kami baru mulai, dan belum ada driver di sebagian besar tempat. Kenal driver ojek? Kirim ini ke mereka. freejek.org
 2. **[post-2.png](post-2.png)**
-   > Untuk driver: Anda tidak perlu menunggu Freejek ramai. Daftar, dapatkan tautan pribadi Anda, lalu kirim ke pelanggan langganan. Mereka memesan langsung ke Anda, ongkosnya dihitung otomatis dari tarif resmi, dan seluruhnya milik Anda.
+   > Untuk driver: Anda tidak perlu menunggu Freejek ramai. Daftar, dan setelah dokumen Anda diperiksa, Anda mendapat tautan pribadi. Kirim ke pelanggan langganan, dan mereka memesan langsung ke Anda. Ongkosnya dihitung otomatis dari tarif resmi, dan seluruhnya milik Anda.
    >
    > Gratis. Tidak ada iuran, tidak ada saldo yang ditahan. freejek.org/driver
 3. **[post-3.png](post-3.png)**
