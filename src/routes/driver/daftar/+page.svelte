@@ -160,6 +160,8 @@
         <p class="card note small">{t("Mengubah kendaraan, foto, SIM, atau STNK membuat akun Anda ditinjau ulang sebelum bisa online lagi. Mengganti QRIS tidak perlu ditinjau.")}</p>
       {:else if driver?.status === "rejected" && driver.note}
         <p class="card note small">{driver.note}</p>
+      {:else if !driver}
+        <p class="muted">{t("Langkah 2 dari 2: data kendaraan dan foto dokumen.")}</p>
       {/if}
 
       <section class="stack">
