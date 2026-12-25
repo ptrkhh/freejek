@@ -2,6 +2,7 @@ package fj
 
 import (
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -112,6 +113,55 @@ func TestDriversForgetRiders(t *testing.T) {
 		if n, _ := s.app.CountRecords(table, "trip = {:t}", store.Params{"t": id}); n != 0 {
 			t.Errorf("%d %s outlived the account", n, table)
 		}
+	}
+}
+
+// Once a rider deletes their account, no table says exactly where they were, went or live.
+func TestNoExactPointOutlivesRider(t *testing.T) {
+	s := serve(t, Config{Wave: 2 * time.Second, SearchTimeout: time.Minute})
+	home, work := map[string]any{"lat": -6.201234, "lon": 106.821234}, map[string]any{"lat": -6.281234, "lon": 106.831234}
+	rider, rt := s.user("Rina", "+6281234567890")
+	d, dt := s.driver("Budi", map[string]any{"online": true, "location_at": ago(0)})
+	if _, err := s.app.Exec("insert into places (user_id, kind, address, location) values ($1, 'home', 'Jl. Mawar 5', $2)", rider.Id, home); err != nil {
+		t.Fatal(err)
+	}
+	r := s.post("/api/fj/trips", rt, map[string]any{"pickup": home, "dropoff": work, "fare": 99999, "pickup_address": "Jl. Mawar 5"})
+	s.want(r, 200, "ordering")
+	id := r.body["id"].(string)
+	s.want(s.post("/api/fj/offers/"+s.pending(d.GetString("user_id"), 2*time.Second)+"/accept", dt, nil), 200, "accepting")
+	s.want(s.post("/api/fj/trips/"+id+"/message", rt, map[string]any{"text": "Jl. Mawar 5, pagar hijau"}), 200, "chatting")
+	for _, step := range []struct {
+		at     map[string]any
+		action string
+	}{{home, "arrive"}, {home, "start"}, {work, "complete"}} {
+		s.want(s.post("/api/fj/driver/ping", dt, step.at), 200, "ping")
+		s.want(s.post("/api/fj/trips/"+id+"/"+step.action, dt, nil), 200, step.action)
+	}
+	s.want(s.post("/api/fj/trips/"+id+"/rate", rt, map[string]any{"good": true, "favorite": true}), 204, "rating")
+
+	// exact lists the tables with a row that has one of those points or the address. drivers has the driver's own last
+	// position, until their next one.
+	exact := func() (found []string) {
+		t.Helper()
+		var tables []string
+		if err := s.app.QueryRow("select array_agg(table_name::text order by table_name) from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name <> 'drivers'").Scan(&tables); err != nil {
+			t.Fatal(err)
+		}
+		for _, table := range tables {
+			if n, err := s.app.CountRecords(table, "to_jsonb("+table+")::text ~ '\\.[0-9]{2}1234[^0-9]|Mawar'"); err != nil {
+				t.Fatal(err)
+			} else if n > 0 {
+				found = append(found, table)
+			}
+		}
+		return
+	}
+	if got := exact(); !slices.Equal(got, []string{"messages", "offers", "places", "trips"}) {
+		t.Fatalf("before: %v", got)
+	}
+	s.want(s.do("DELETE", "/api/fj/account", rt, nil), 204, "deleting the account")
+	if got := exact(); got != nil {
+		t.Errorf("exact points or the address are still in %v: %v", got, s.record("trips", id))
 	}
 }
 

@@ -24,11 +24,13 @@
   const PING_MS = 15000; // the server stops offering to a driver it hasn't heard from in 2 minutes
 
   let view = $state<"loading" | "signedout" | "none" | "review" | "work">("loading");
+  let failed = $state(false); // reading the driver or their trip: still trying
   let driver = $state<Row | null>(null);
   let me = $state<Point | null>(null);
   let offers = $state<Offer[]>([]);
   let job = $state<Trip | null>(null);
-  let today = $state({ fare: 0, trips: 0 });
+  let earned = $state<{ id: string; fare: number }[]>([]); // today's trips
+  const today = $derived({ fare: earned.reduce((s, x) => s + x.fare, 0), trips: earned.length });
   let busy = $state(false);
   let menu = $state(false);
   let sheetH = $state(0);
@@ -48,6 +50,7 @@
   let lock: WakeLockSentinel | null = null;
   let audio: AudioContext | null = null;
   const stops: (() => void)[] = [];
+  let left = false;
 
   onMount(() => {
     start();
@@ -64,6 +67,7 @@
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      left = true;
       document.removeEventListener("visibilitychange", onVisible);
       android?.watching(false); // its service goes on without this screen
       stopTracking();
@@ -73,34 +77,65 @@
 
   async function start() {
     await boot();
+    if (left) return;
     if (!session.user) return void (view = "signedout");
-    driver = await q<Row | null>(sb.from("drivers").select().eq("user_id", session.user.id).maybeSingle()).catch(() => null);
+    const row = await q<Row | null>(sb.from("drivers").select().eq("user_id", session.user.id).maybeSingle()).catch(() => undefined);
+    if (row === undefined) return again();
+    driver = row;
     if (!driver) return void (view = "none");
     // Only real drivers land here when they open the app, not a rider or guest who peeked at this screen.
     localStorage.setItem("mode", "driver");
     if (driver.status !== "approved") return void (view = "review");
+    if (!(await refresh())) return again(); // before the screen says there is no trip
+    if (left) return;
     view = "work";
-    me = await position(8000);
-    await refresh();
     listen();
-    if (driver.online) startTracking();
+    me = await position(8000);
+    if (driver.online && !left) startTracking();
   }
 
-  // Re-reads everything that can change while the app sleeps: the job, open offers, today's earnings.
+  // A failed read says nothing: not that this person is no driver, nor that they have no trip.
+  function again() {
+    failed = true;
+    if (!left) setTimeout(start, 3000);
+  }
+
+  // Re-reads everything that can change while the app sleeps: the job, open offers, today's earnings. What can't be read
+  // stays as it was. False if that is the job.
   async function refresh() {
     const id = session.user!.id;
+    const sent = performance.now();
+    const skip = () => undefined;
     const [active, open, done] = await Promise.all([
-      q<Trip | null>(sb.from("trips").select().eq("driver", id).in("status", ["accepted", "arrived", "ongoing"]).limit(1).maybeSingle()).catch(() => null),
+      q<Trip | null>(sb.from("trips").select().eq("driver", id).in("status", ["accepted", "arrived", "ongoing"]).limit(1).maybeSingle()).catch(skip),
       // Not filtered on expires_at: the server expires offers itself, and the phone's clock may be off.
-      q<Offer[]>(sb.from("offers").select().eq("status", "pending").eq("driver", id).order("expires_at")).catch(() => [] as Offer[]),
-      q<{ fare: number }[]>(sb.from("trips").select("fare").eq("driver", id).eq("status", "completed").gte("completed_at", midnight().toISOString())).catch(() => []),
+      q<Offer[]>(sb.from("offers").select().eq("status", "pending").eq("driver", id).order("expires_at")).catch(skip),
+      q<{ id: string; fare: number }[]>(sb.from("trips").select("id,fare").eq("driver", id).eq("status", "completed").gte("completed_at", midnight().toISOString())).catch(skip),
     ]);
-    if (active) follow(active);
-    // The trip ended while the app slept: show how (null when the rider was handed to another driver).
-    else if (job && live(job.status)) job = await q<Trip>(sb.from("trips").select().eq("id", job.id).single()).catch(() => null);
-    offers = open;
-    open.forEach((o) => seen.add(o.id));
-    today = { fare: done.reduce((s, x) => s + x.fare, 0), trips: done.length };
+    if (active !== undefined) await current(active, sent);
+    if (open) {
+      offers = open;
+      open.forEach((o) => seen.add(o.id));
+    }
+    if (done) earned = done;
+    return active !== undefined;
+  }
+
+  // The driver's trip (null: none) as the server gave it to a question sent then (performance.now(): the phone's clock may
+  // jump). A trip accepted or finished on this screen since is newer than the answer.
+  let changed = 0;
+  async function current(trip: Trip | null, sent: number) {
+    if (sent < changed) return;
+    changed = sent;
+    if (trip) {
+      if (trip.id !== job?.id) offers = []; // e.g. the reply to accepting one got lost
+      return follow(trip);
+    }
+    if (!job || !live(job.status)) return;
+    const ended = await q<Trip | null>(sb.from("trips").select().eq("id", job.id).maybeSingle()).catch(() => undefined);
+    if (ended === undefined || sent < changed) return; // the next ping tries again
+    if (ended) update(ended);
+    else lost(); // the rider went to another driver, whose trip this one can't read
   }
 
   function midnight() {
@@ -143,17 +178,23 @@
   }
 
   function update(trip: Trip) {
-    if (trip.status === "requested") {
-      // We cancelled before arriving: the rider is matched with someone else.
-      toast(t("Order dibatalkan. Penumpang dicarikan driver lain."));
-      return close();
-    }
+    if (trip.status === "requested") return lost(); // we cancelled before arriving
+    changed = performance.now();
     if (trip.status === "cancelled" && job?.status !== "cancelled" && trip.cancelled_by === "rider") navigator.vibrate?.([200, 100, 200]);
+    // Once, though the reply to our own tap, the live connection and a read may all bring it.
+    if (trip.status === "completed") earned = [...earned.filter((x) => x.id !== trip.id), trip];
     job = trip;
-    if (trip.status === "completed") today = { fare: today.fare + trip.fare, trips: today.trips + 1 };
+  }
+
+  // The rider is matched with someone else.
+  function lost() {
+    if (!job) return; // told already, by the other of a reply and a ping
+    toast(t("Order dibatalkan. Penumpang dicarikan driver lain."));
+    close();
   }
 
   function close() {
+    changed = performance.now();
     unfollow?.();
     unfollow = null;
     followed = "";
@@ -161,6 +202,7 @@
   }
 
   function accepted(trip: Trip) {
+    changed = performance.now();
     offers = [];
     follow(trip);
     navigator.vibrate?.(100);
@@ -239,10 +281,13 @@
     if (!me) return;
     lastSent = Date.now();
     lastAt = me;
-    const r = await fj<{ online: boolean; offer?: Offer }>("driver/ping", me).catch(() => null);
-    // Realtime can drop an insert, and an unanswered offer isn't made again: the ping brings one this screen missed.
-    if (r?.offer) add(r.offer);
-    if (r && !r.online && driver?.online) {
+    const sent = performance.now();
+    const r = await fj<{ online: boolean; trip: Trip | null; offer?: Offer }>("driver/ping", me).catch(() => null);
+    if (!r) return;
+    // Realtime can miss a change, and the reply to a tap can get lost: the ping brings the trip and the offer there are.
+    current(r.trip, sent);
+    if (r.offer) add(r.offer);
+    if (!r.online && driver?.online) {
       // Switched off elsewhere, e.g. on another phone.
       driver = { ...driver, online: false };
       android?.offline();
@@ -364,7 +409,7 @@
   <main class="page stack plain">
     <div class="row"><button class="icon-btn flat" aria-label={t("Menu")} onclick={() => (menu = true)}><Icon name="menu" /></button></div>
     {#if view === "loading"}
-      <p class="muted" aria-busy="true">{t("Memuat…")}</p>
+      <p class="muted" aria-busy="true">{failed ? t("Belum tersambung. Kami coba lagi…") : t("Memuat…")}</p>
     {:else if view === "review" && driver}
       <section class="stack">
         <h1>{driver.status === "pending" ? t("Pendaftaran sedang ditinjau") : driver.status === "rejected" ? t("Pendaftaran belum diterima") : t("Akun driver dibekukan")}</h1>

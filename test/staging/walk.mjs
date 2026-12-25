@@ -204,8 +204,9 @@ try {
   console.log("FAILED:", e.message.split("\n")[0]);
   for (const pg of browser.contexts().flatMap((c) => c.pages())) await pg.screenshot({ path: `${DIR}fail-${pg.url().split("/")[3] || "home"}.png` }).catch(() => {});
 } finally {
-  for (const p of people) await api(p, "account", undefined, "DELETE").catch((e) => (console.log("delete via app failed:", e.message), sql(`delete from auth.users where id = '${p.id}'`)));
+  // Trips first: a driver's account is held for a week after one.
   if (trips.length) sql(`delete from ${SCHEMA}.trips where id in (${trips.map((x) => `'${x}'`).join(",")})`);
+  for (const p of people) await api(p, "account", undefined, "DELETE").catch((e) => (console.log("delete via app failed:", e.message), sql(`delete from auth.users where id = '${p.id}'`)));
   const ids = people.map((p) => `'${p.id}'`).join(",") || "null";
   console.log("left over [accounts trips files]:", sql(`select (select count(*) from auth.users where id in (${ids})), (select count(*) from ${SCHEMA}.trips where rider in (${ids}) or driver in (${ids})), (select count(*) from storage.objects where (storage.foldername(name))[2] in (${ids}))`)[0]);
   console.log(errors.length ? "browser errors:\n  " + [...new Set(errors)].join("\n  ") : "no browser errors");

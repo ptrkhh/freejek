@@ -36,6 +36,7 @@
   let order = $state<Order>({ service: "bike", payment: "cash", pay_with: 0, pickup_note: "", driver: "" });
   let ordering = $state(false);
   let trip = $state<Trip | null>(null);
+  let unread = $state(false); // we can't tell yet whether a trip is running, and it takes long
   let rated = $state(false);
   let saved = $state<Row[]>([]);
   let recent = $state<Place[]>([]);
@@ -61,6 +62,7 @@
       goto("/driver", { replaceState: true });
       return;
     }
+    slow = setTimeout(() => (unread = !!session.user), 3000);
     boot().then(load).then(fromDriverLink);
     locate(false);
     q<Zone[]>(sb.from("zones").select("id,kind,name,center,radius_m"))
@@ -69,28 +71,43 @@
     const visible = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", visible);
     return () => {
+      left = true;
       document.removeEventListener("visibilitychange", visible);
       unwatch();
     };
   });
 
+  // The rider's latest trips. A failed read doesn't mean there are none, so it tries until it works.
+  let left = false;
+  let slow: ReturnType<typeof setTimeout> | undefined;
+  async function latestTrips(): Promise<Trip[]> {
+    let trips: Trip[] | null = null;
+    while (session.user && !left && !trips) {
+      trips = await q<Trip[]>(sb.from("trips").select().eq("rider", session.user.id).order("created", { ascending: false }).range(0, 19)).catch(() => null);
+      if (!trips) await new Promise((r) => setTimeout(r, 3000));
+    }
+    clearTimeout(slow);
+    unread = false;
+    return trips ?? [];
+  }
+
   async function load() {
-    const user = session.user;
-    if (!user) return restoreDraft();
-    const [last, places, favs] = await Promise.all([
-      q<Trip[]>(sb.from("trips").select().eq("rider", user.id).order("created", { ascending: false }).range(0, 19)).catch(() => null),
+    const last = await latestTrips();
+    if (left) return;
+    if (!session.user) return restoreDraft();
+    const latest = last[0];
+    const running = latest && active(latest.status);
+    if (running) follow(latest); // at once: the rest is for the next order
+    [saved, favorites] = await Promise.all([
       q<Row[]>(sb.from("places").select().order("kind").order("created")).catch(() => []),
       q<Row[]>(sb.from("favorites").select().order("created", { ascending: false })).catch(() => []),
     ]);
-    saved = places;
-    favorites = favs;
     const seen = new Set<string>();
-    recent = (last ?? [])
+    recent = last
       .filter((x) => x.status === "completed" && x.dropoff_address && !seen.has(x.dropoff_address) && seen.add(x.dropoff_address))
       .slice(0, 4)
       .map((x) => place(x.dropoff_address, x.dropoff));
-    const latest = last?.[0];
-    if (latest && active(latest.status)) return follow(latest);
+    if (running) return;
     // A trip that ended while the app was closed: show its receipt (or why it was cancelled) once.
     if (latest && localStorage.getItem("seen") !== latest.id) {
       const ago = Date.now() - when(latest.updated).getTime();
@@ -283,22 +300,30 @@
     }
   }
 
-  // Live trip: realtime updates, plus a reload after reconnecting or coming back to the app.
+  // Live trip: realtime updates, plus a reload after reconnecting or coming back to the app, and every 15 s, as the live
+  // connection can go quiet without a word.
   let stop: (() => void) | null = null;
+  let poll: ReturnType<typeof setInterval> | undefined;
   function unwatch() {
     stop?.();
     stop = null;
+    clearInterval(poll);
   }
   function follow(next: Trip) {
     apply(next);
     if (!active(next.status)) return;
     unwatch();
     stop = watch<Trip>("trips", `id=eq.${next.id}`, apply, refresh);
+    poll = setInterval(refresh, 15000);
   }
   async function refresh() {
-    if (trip && active(trip.status)) apply(await q<Trip>(sb.from("trips").select().eq("id", trip.id).single()).catch(() => trip!));
+    if (!trip || !active(trip.status)) return;
+    const { id } = trip;
+    const next = await q<Trip>(sb.from("trips").select().eq("id", id).single()).catch(() => null);
+    if (next && trip?.id === id) apply(next);
   }
   function apply(next: Trip) {
+    if (trip?.id === next.id && when(next.updated) < when(trip.updated)) return; // a read that a live update overtook
     const before = trip?.id === next.id ? trip.status : null;
     trip = next;
     if (before && before !== next.status) {
@@ -379,7 +404,11 @@
     {/if}
   {/if}
 
-  {#if mode === "home"}
+  {#if mode === "home" && unread}
+    <Sheet bind:height={sheetH} label={t("Pesan perjalanan")}>
+      <p class="muted" aria-busy="true">{t("Belum tersambung. Kami coba lagi…")}</p>
+    </Sheet>
+  {:else if mode === "home"}
     <Sheet bind:height={sheetH} label={closed() ? t("Cek ongkos Freejek") : t("Pesan perjalanan")}>
       <div class="stack">
         <h1>{session.user?.name ? t("Halo, {1}", firstName(session.user.name)) : closed() ? t("Cek ongkos Freejek") : t("Mau ke mana hari ini?")}</h1>
