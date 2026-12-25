@@ -48,6 +48,16 @@ Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "
    >
    > Kodenya terbuka, catatan uangnya terbuka. Siapa pun boleh memeriksa. freejek.org/tentang
 
+## Instagram, the first nine
+
+Seven posts to follow the two that are out, made on 25 Dec 2026 as one grid. Captions, alt texts and sources are in [instagram.json](instagram.json), the app screens in [screens](screens). Publish `ig-3.jpg` first and `ig-9.jpg` last, so 9 ends up top left, and only once the site itself says that rides aren't open yet. The payment card in `ig-9` comes from a local build with example data; the other screens are the live app, signed out.
+
+```sh
+g="$(npm root -g)"; NODE_PATH="$g:$g/@playwright/mcp/node_modules" node docs/social/make.cjs instagram grid.png
+```
+
+This renders the seven, checks that the text fits and each caption has 30 to 90 words, and draws the profile grid to the path given last.
+
 ## Facebook queue, January 2027
 
 The post of 28 December 2026 and ten more, one each at 19:00 WIB on 1, 4, 6, 8, 11, 13, 15, 18, 20 and 22 January 2027. Texts, image words and sources are in [posts.json](posts.json); the image is `<date>.jpg`. Say *link pribadi*, as the app does, and never that an order goes straight to one driver. **Refill the queue before 22 January 2027**: Facebook schedules at most 30 days ahead, so it can't be filled further.

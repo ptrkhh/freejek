@@ -1,0 +1,80 @@
+[
+  {
+    "file": "ig-3",
+    "art": "bicycle",
+    "small": "Sejarah ojek",
+    "big": "Ojek pertama bukan motor, tapi sepeda.",
+    "foot": "Menurut Good News From Indonesia",
+    "caption": "Ojek pertama bukan motor, tapi sepeda.\n\nTahun 1969, jalan desa di Jawa Tengah tidak bisa dilewati mobil, jadi orang menawarkan boncengan sepeda. Tahun 1970, ojek sepeda muncul di Pelabuhan Tanjung Priok. Baru pada 1974 seorang pengusaha membeli 20 sepeda motor dan membuka usaha ojek motor di Ancol.\n\nDi daerahmu, ojek pangkalan biasanya mangkal di mana?\n\nSumber: Good News From Indonesia, 2017, mengutip Historia\n\n#ojek #sejarah",
+    "alt": "Gambar garis sepeda berwarna biru di latar putih, dengan tulisan: Ojek pertama bukan motor, tapi sepeda. Menurut Good News From Indonesia.",
+    "sources": ["https://ceritakawan.goodnewsfromindonesia.id/humaniora/sekelumit-cerita-tentang-sejarah-ojek-di-indonesia-yuk-cari-tahu"]
+  },
+  {
+    "file": "ig-4",
+    "bg": "tint",
+    "art": "list",
+    "small": "Privasi di Freejek",
+    "big": "Datamu tidak dijual.",
+    "items": [["ban", "Tanpa iklan"], ["ban", "Tanpa pelacak pihak ketiga"], ["trash", "Akun bisa dihapus kapan saja"]],
+    "foot": "Selengkapnya: freejek.org/privasi",
+    "caption": "Datamu tidak dijual.\n\nDi Freejek tidak ada iklan dan tidak ada pelacak pihak ketiga. Sebagai penumpang, lokasimu hanya dibaca saat aplikasi terbuka. Kalau punya akun, kamu bisa menghapusnya kapan saja di halaman Akun.\n\nNanti, saat perjalanan dibuka, driver hanya melihat nomor WhatsApp-mu kalau kamu mengizinkan. Begitu perjalanan selesai, nomormu dihapus dari catatan perjalanan.\n\nKebijakan privasinya masih draf, dan sudah bisa kamu baca di freejek.org/privasi.",
+    "alt": "Tulisan di latar biru muda: Datamu tidak dijual. Di bawahnya tiga baris dengan ikon: Tanpa iklan. Tanpa pelacak pihak ketiga. Akun bisa dihapus kapan saja.",
+    "sources": ["https://freejek.org/privasi"]
+  },
+  {
+    "file": "ig-5",
+    "art": "tiles",
+    "small": "Begini nanti",
+    "big": "Driver diperiksa dulu, sebelum order pertama.",
+    "items": [["user", "KTP"], ["doc", "SIM"], ["bike", "STNK"], ["camera", "Swafoto"]],
+    "foot": "Perjalanan belum dibuka",
+    "caption": "Sebelum order pertamanya, setiap driver akan diperiksa dulu.\n\nNanti, tim Freejek memeriksa KTP, SIM, STNK, dan swafoto dengan KTP. Sebelum disetujui, driver tidak bisa menerima order. Setelah disetujui, KTP dan swafotonya dihapus. Kalau ganti kendaraan, diperiksa lagi.\n\nPerjalanan belum dibuka, jadi sekarang kami belum meminta dokumen apa pun.\n\nUntuk driver yang tertarik: kabari kami lewat WhatsApp di freejek.org/driver.",
+    "alt": "Tulisan di latar putih: Driver diperiksa dulu, sebelum order pertama. Di bawahnya empat kotak dengan ikon: KTP, SIM, STNK, dan swafoto. Di kaki gambar: Perjalanan belum dibuka.",
+    "sources": ["https://freejek.org/tentang"]
+  },
+  {
+    "file": "ig-6",
+    "bg": "blue",
+    "art": "bars",
+    "small": "Contoh hitungan",
+    "big": "Bayar Rp 10.000.<br>Driver dapat berapa?",
+    "size": 86,
+    "foot": "Batas 8%: Perpres 27/2026, Pasal 12",
+    "caption": "Kamu bayar Rp 10.000. Berapa yang sampai ke driver?\n\nIni contoh hitungan. Kalau aplikasi memotong 8%, driver menerima Rp 9.200 dan aplikasi Rp 800. Kalau potongannya 0%, driver menerima Rp 10.000.\n\nDelapan persen adalah batas tertinggi menurut Perpres 27/2026, Pasal 12. Freejek memilih 0%, karena aplikasinya nirlaba dan tidak hidup dari ongkos driver.\n\nPerjalanan di Freejek belum dibuka. Hitungannya sudah bisa kamu lihat di freejek.org.\n\nSumber batas 8%: CNBC Indonesia, Oktober 2026",
+    "alt": "Contoh hitungan di latar biru: Bayar Rp 10.000, driver dapat berapa? Batang pertama, potongan 8%: driver menerima Rp 9.200, aplikasi Rp 800. Batang kedua, Freejek 0%: driver menerima Rp 10.000. Sumber batas 8%: Perpres 27/2026, Pasal 12.",
+    "sources": ["https://www.cnbcindonesia.com/tech/20261021152757-37-778256/aplikasi-harus-langsung-transfer-penghasilan-ojol-usai-order-selesai"]
+  },
+  {
+    "file": "ig-7",
+    "art": "founder",
+    "small": "Siapa di balik Freejek?",
+    "big": "Patrick Hermawan",
+    "text": "Pendiri Freejek,<br>pengembang perangkat lunak di Jakarta",
+    "foot": "Nirlaba, kode terbuka",
+    "caption": "Siapa di balik Freejek? Patrick Hermawan.\n\nPatrick adalah pendiri Freejek dan pengembang perangkat lunak di Jakarta. Freejek proyek nirlaba dengan kode terbuka: siapa pun boleh memeriksa cara kerjanya dan ikut membangun.\n\nSampai Freejek bisa menerima donasi, biaya servernya ditanggung pendiri. Setiap pemasukan dan pengeluaran dicatat terbuka di freejek.org/transparansi.\n\nMau bertanya? Tombol WhatsApp-nya ada di freejek.org/tentang.",
+    "alt": "Foto Patrick Hermawan, berkacamata, mengenakan jas biru tua dan kemeja biru muda. Tulisan: Siapa di balik Freejek? Patrick Hermawan, pendiri Freejek, pengembang perangkat lunak di Jakarta. Nirlaba, kode terbuka.",
+    "sources": ["https://freejek.org/tentang"]
+  },
+  {
+    "file": "ig-8",
+    "bg": "blue",
+    "art": "phone",
+    "small": "Contoh ongkos nanti",
+    "big": "Rp 9.500, semua untuk driver.",
+    "caption": "Rp 9.500, dan semuanya untuk driver.\n\nIni contoh ongkos dari aplikasi Freejek: naik motor 4,7 km, dari kampus UNS ke Stasiun Solo Balapan. Hitungannya memakai tarif batas bawah Kementerian Perhubungan (KP 667/2022). Saat ramai ongkosnya bisa naik, dan kenaikan itu juga untuk driver.\n\nFreejek masih baru. Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada. Driver juga belum ada di sebagian besar tempat.\n\nOngkos rutemu sudah bisa kamu cek di freejek.org.\n\n#ojekonline #solo",
+    "alt": "Layar aplikasi Freejek di latar biru: peta Solo dengan rute dari Gedung B FKIP UNS ke Stasiun Solo Balapan, motor, 4,7 km, sekitar 13 menit, Rp 9.500. Tulisan di atasnya: Contoh ongkos nanti. Rp 9.500, semua untuk driver. Data peta dari OpenStreetMap.",
+    "sources": ["https://freejek.org", "https://freejek.org/tentang"]
+  },
+  {
+    "file": "ig-9",
+    "bg": "tint",
+    "art": "steps",
+    "small": "Ojek online tanpa potongan",
+    "big": "Begini cara pesannya nanti.",
+    "items": [["step-1", "Tulis tujuan"], ["step-2", "Lihat ongkos"], ["step-3", "Bayar ke driver"]],
+    "foot": "Perjalanan belum dibuka",
+    "caption": "Begini cara pesan ojek di Freejek nanti.\n\n1. Tulis tujuanmu.\n2. Lihat ongkosnya sebelum memesan.\n3. Bayar langsung ke driver, tunai atau lewat QRIS miliknya.\n\nSeluruh ongkosnya untuk driver. Freejek nirlaba dan tidak mengambil potongan.\n\nFreejek baru mulai: perjalanan belum dibuka, dan belum ada driver di sebagian besar tempat. Sambil menunggu, coba lihat ongkos rutemu di freejek.org.\n\n#ojekonline #ojol #nirlaba",
+    "alt": "Tiga langkah dengan potongan layar aplikasi Freejek. Judul: Begini cara pesannya nanti. 1, tulis tujuan: kolom Mau ke mana. 2, lihat ongkos: Motor, 4,7 km, Rp 9.500. 3, bayar ke driver: Bayar tunai ke driver, Rp 9.500. Di kaki gambar: Perjalanan belum dibuka.",
+    "sources": ["https://freejek.org"]
+  }
+]
