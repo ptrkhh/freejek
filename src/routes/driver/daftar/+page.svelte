@@ -27,6 +27,9 @@
   let error = $state("");
   let busy = $state(false);
 
+  // What a new driver has typed: Android may close this page while the camera is open. Never the photos.
+  const DRAFT = "fj.driver-draft"; // signing out clears it too (session.svelte.ts)
+
   const needsPhone = $derived(!session.user?.phone);
   const approved = $derived(driver?.status === "approved");
   // KTP and selfie are deleted once someone is approved, or after a month, so only applications not approved need them.
@@ -42,8 +45,15 @@
       model = driver.vehicle_model;
       color = driver.vehicle_color;
       plate = driver.plate;
+    } else {
+      const draft = sessionStorage.getItem(DRAFT);
+      if (draft) ({ vehicle, brand, model, color, plate, tel } = JSON.parse(draft));
     }
     ready = true;
+  });
+
+  $effect(() => {
+    if (ready && !driver) sessionStorage.setItem(DRAFT, JSON.stringify({ vehicle, brand, model, color, plate, tel }));
   });
 
   /** "B 1234 XYZ" from "b1234xyz"; "" when it can't be an Indonesian plate. */
@@ -102,6 +112,7 @@
       form.set("plate", p);
       for (const [k, f] of Object.entries(files)) if (f) form.set(k, f);
       await fj("driver", form); // creates or updates this person's drivers row
+      sessionStorage.removeItem(DRAFT);
       goto("/driver", { replaceState: true });
     } catch (err) {
       error = message(err);

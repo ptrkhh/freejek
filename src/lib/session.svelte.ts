@@ -29,7 +29,10 @@ function show(user: Row | null) {
   const arrived = user && user.id !== session.user?.id;
   session.user = user;
   if (user) localStorage.setItem("fj.user", JSON.stringify(user));
-  else localStorage.removeItem("fj.user");
+  else {
+    localStorage.removeItem("fj.user");
+    sessionStorage.removeItem("fj.driver-draft"); // a half-filled driver form
+  }
   if (arrived) renewPush();
 }
 
