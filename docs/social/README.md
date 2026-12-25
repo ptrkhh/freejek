@@ -77,17 +77,13 @@ This renders every entry, checks that the text fits and each caption has 30 to 9
 
 ## Threads
 
-About one post a week, a question rather than an announcement, 500 bytes at most. Composio posts as `freejek` through the Meta app "Freejek Poster" (unpublished, under the founder's Facebook account, @freejek is its only tester). It may read our profile and posts, and publish; it can't read replies, so look at those in the Threads app. Meta's access lasts 60 days unless it is renewed: if posting fails after 23 Feb 2027, connect it again in Composio.
+Two short questions a week, Sunday and Wednesday at 19:00 WIB, 500 bytes at most. Eight are scheduled from 27 Dec 2026 to 20 Jan 2027; texts and times are in [threads.json](threads.json).
+
+- **Where they wait:** in Threads itself, so they go out without a computer of ours. Change or delete one there: new thread, the drafts icon, Scheduled posts. The first (27 Dec) says rides aren't open and we don't take drivers yet; change it if that is no longer true.
+- **How to schedule more:** the clock in the composer on threads.com, up to 75 days ahead according to press reports. Its times follow the computer's clock: 19:00 WIB is 12:00 on ours, which runs on UTC. The API can't schedule.
+- **Posting at once:** Composio posts as `freejek` through the Meta app "Freejek Poster" (unpublished, under the founder's Facebook account, @freejek is its only tester). It may read our profile and posts, and publish; it can't read replies, so look at those in the Threads app. Meta's access lasts 60 days unless it is renewed: if posting fails after 23 Feb 2027, connect it again in Composio.
 
 Out: [25 Dec](https://www.threads.com/@freejek/post/DhXOCr5o1F8), who we are and why rides aren't open.
-
-Next, 27 Dec 19:00 WIB:
-
-> Pertanyaan untuk driver ojol:
->
-> Kalau penumpang membayar Rp 20.000 untuk satu perjalanan, kira-kira berapa yang sampai ke Anda setelah semua potongan?
->
-> Kami bertanya karena cerita driver lebih jelas daripada angka di brosur. Di Freejek nanti potongannya 0%, tetapi perjalanannya belum dibuka dan kami belum menerima driver.
 
 ## Facebook queue, January 2027
 
