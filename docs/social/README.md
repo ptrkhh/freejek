@@ -1,14 +1,17 @@
 # Social media
 
-One name everywhere: **freejek.org**, which is also the address of the app. On X, which allows no dots, `freejekorg`. On 24 Dec 2026 both names looked free on Instagram, TikTok, Facebook and YouTube (X and Threads didn't show; Threads uses the Instagram name). Plain `freejek` is taken on TikTok (3 followers) and is a person's profile on Facebook.
+One name everywhere: **freejek.org**, which is also the address of the app. Instagram is the exception: **@freejek**. On X, which allows no dots, `freejekorg`. On 24 Dec 2026 both names looked free on Instagram, TikTok, Facebook and YouTube (X and Threads didn't show; Threads uses the Instagram name). Plain `freejek` is taken on TikTok (3 followers) and is a person's profile on Facebook.
 
 | Where | For | Now |
 | --- | --- | --- |
-| Instagram, TikTok | Riders and student drivers at the first campus | Post |
+| [Instagram](https://www.instagram.com/freejek/) | Riders and student drivers at the first campus | Live since 25 Dec 2026 as @freejek |
+| TikTok | The same people | Post |
 | [Facebook page](https://www.facebook.com/1518477141347397) | Drivers, who meet in groups there | Live since 25 Dec 2026 |
 | YouTube, X, Threads | Nobody yet | Reserve the name |
 
 Every account is registered to a freejek.org mailbox, never a private one. A person creates it: Instagram and X forbid automated sign-ups and browser automation. Posts then go out through the official APIs (Composio), which need an Instagram professional account and a Facebook page; Instagram takes only JPEG. Two-step sign-in on. Posts don't need the founder's OK (25 Dec 2026); messages to people do.
+
+Instagram is a business profile in the category non-profit organisation, connected in Composio as `freejek-ig`, without access to private messages. Its API can't schedule: a post goes out the moment it is sent. The bio, link and picture can only be changed in the app. Links in captions aren't clickable there, so write the address out in plain text.
 
 ## Profile
 
@@ -20,7 +23,7 @@ Every account is registered to a freejek.org mailbox, never a private one. A per
 
 ## First posts
 
-On Facebook: 1 went out on 25 Dec 2026; 2 is scheduled for 28 Dec with the new text and image below, and 3 for 30 Dec, both 19:00 WIB.
+On Facebook: 1 went out on 25 Dec 2026; 2 is scheduled for 28 Dec with the new text and image below, and 3 for 30 Dec, both 19:00 WIB. On Instagram: [1 went out on 25 Dec 2026](https://www.instagram.com/p/DhXJr9noQZb/).
 
 Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "sudah tersedia di kotamu".
 
@@ -55,6 +58,6 @@ To add posts, replace the entries in `posts.json` with the new ones (old images 
 g="$(npm root -g)"; NODE_PATH="$g:$g/@playwright/mcp/node_modules" node docs/social/make.cjs
 ```
 
-It renders every entry, stops if a text doesn't fit, and prints each post's time in unix seconds. Look at the images, push, then schedule through Composio: `FACEBOOK_CREATE_PHOTO_POST` with the image's raw.githubusercontent.com address, `published: false` and that time as `scheduled_publish_time`. Compare the result with `FACEBOOK_GET_SCHEDULED_POSTS`.
+It renders every entry, stops if a text doesn't fit, and prints each post's time in unix seconds. Look at the images, push, then schedule through Composio: `FACEBOOK_CREATE_PHOTO_POST` with the image's raw.githubusercontent.com address, `published: false` and that time as `scheduled_publish_time`. Compare the result with `FACEBOOK_GET_SCHEDULED_POSTS`. The same images and captions work on Instagram, but have to be sent there on the day itself.
 
 Every number needs a source that was opened and is named in the caption. Claims about companies go to whoever made them, with the company's side.
