@@ -52,10 +52,26 @@ services:
 
   # Supabase's free plan keeps no backups, so this dumps the database at every start and nightly at 02:30 WIB to
   # BACKUP_TO, keeping 30 days there. Off unless .env sets BACKUP_TO; for MEGA: BACKUP_TO=mega:Freejek/backups,
-  # MEGA_USER, and MEGA_PASS from `rclone obscure`. Restore into an empty project, accounts first:
-  #   pg_restore -d "$URL" --data-only DAY-auth.dump && pg_restore -d "$URL" --no-owner DAY-public.dump
+  # MEGA_USER, and MEGA_PASS from `rclone obscure`.
   # shortcut: the files (driver photos and documents in Supabase Storage) aren't copied, so drivers re-upload them if
-  #   they're lost, and the restore line is untested. Failures only show in `docker compose logs backup`, no alert.
+  #   they're lost. Failures only show in `docker compose logs backup`, no alert.
+  #
+  # Restore, into an empty Supabase project. DAY is the backup's date, e.g. 2026-12-25.
+  #   1. docker compose down          first: the backup service would save the empty project over today's backup
+  #   2. Check out the code that ran that day (its migrations must match the backup), and put the new project in .env,
+  #      src/lib/api.ts, server/fj/fj.go (/admin) and src-tauri/tauri.conf.json.
+  #   3. docker compose up -d --build app     makes the tables, access rules and buckets; once its log says "serving":
+  #      docker compose stop app
+  #   4. The data, all or nothing. "replica" keeps the sign-up trigger from making the profiles a second time:
+  #      docker compose run --rm backup -c '
+  #        set -e; cd /tmp
+  #        rclone copyto "$BACKUP_TO/DAY-auth.dump" auth.dump; rclone copyto "$BACKUP_TO/DAY-public.dump" public.dump
+  #        echo "set session_replication_role = replica; truncate public.kv, public.schema_migrations;" > all.sql
+  #        pg_restore --data-only -f - auth.dump >> all.sql; pg_restore --data-only -f - public.dump >> all.sql
+  #        psql -1 -v ON_ERROR_STOP=1 -f all.sql "$DATABASE_URL"'
+  #   5. docker compose up -d --build         with the newest code again. Everyone signs in anew, with the same password.
+  #   6. In Supabase's dashboard, set again what no backup holds: sign-in and email settings, and `staging` in the Data API.
+  # Tested 2026-12-25 with these commands on two local databases, not on a real Supabase project.
   backup:
     build:
       dockerfile_inline: |
