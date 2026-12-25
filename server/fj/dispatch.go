@@ -81,15 +81,17 @@ func nudge(ch chan struct{}) {
 	}
 }
 
-// resume restarts the searches a restart interrupted. Offers sent before it are expired, so the
-// drivers who had them are not asked again for those trips.
+// resume picks up what no search looks after any more: after a restart, or a short outage of the database, since a
+// search ends when it can't read its trip. It runs at the start and in every sweep; dispatch only nudges running searches.
 func (f *fj) resume() {
-	pending, _ := f.app.FindRecordsByFilter("offers", "status = 'pending'", "", 0, 0)
-	for _, o := range pending {
-		o.Set("status", "expired")
-		_ = f.app.Save(o)
+	// Past the seconds a late answer still counts. An offer left open would keep its driver from every other order.
+	if _, err := f.app.Exec("update offers set status = 'expired' where status = 'pending' and expires_at < now() - interval '10 seconds'"); err != nil {
+		f.app.Logger().Error("ending old offers", "error", err)
 	}
-	trips, _ := f.app.FindRecordsByFilter("trips", "status = 'requested'", "", 0, 0)
+	trips, err := f.app.FindRecordsByFilter("trips", "status = 'requested'", "", 0, 0)
+	if err != nil {
+		f.app.Logger().Error("resuming searches", "error", err)
+	}
 	for _, t := range trips {
 		f.dispatch(t.Id)
 	}

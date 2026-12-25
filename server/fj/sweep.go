@@ -35,8 +35,8 @@ func patience(t *store.Record) time.Duration {
 	return silentLimit + min(time.Duration(ride)*time.Second, time.Hour)
 }
 
-// sweep runs every minute and unsticks trips a driver walked away from, which would otherwise keep the rider
-// (and the driver) from ordering or driving again.
+// sweep runs every minute and unsticks trips a driver walked away from or whose search ended early, which would
+// otherwise keep the rider (and the driver) from ordering or driving again.
 func (f *fj) sweep() {
 	if !f.sweeping.TryLock() {
 		return
@@ -75,6 +75,7 @@ func (f *fj) sweep() {
 	for _, t := range arrived {
 		f.closeStuck(t.Id, "arrived")
 	}
+	f.resume()
 	f.dropDocs()
 	f.tellDrivers()
 }
