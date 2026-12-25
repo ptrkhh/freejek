@@ -15,10 +15,10 @@
     "art": "list",
     "small": "Privasi di Freejek",
     "big": "Datamu tidak dijual.",
-    "items": [["ban", "Tanpa iklan"], ["ban", "Tanpa pelacak pihak ketiga"], ["trash", "Akun bisa dihapus kapan saja"]],
+    "items": [["ban", "Tanpa iklan"], ["ban", "Tanpa pelacak pihak ketiga"], ["trash", "Akun bisa kamu hapus sendiri"]],
     "foot": "Selengkapnya: freejek.org/privasi",
-    "caption": "Datamu tidak dijual.\n\nDi Freejek tidak ada iklan dan tidak ada pelacak pihak ketiga. Sebagai penumpang, lokasimu hanya dibaca saat aplikasi terbuka. Kalau punya akun, kamu bisa menghapusnya kapan saja di halaman Akun.\n\nNanti, saat perjalanan dibuka, driver hanya melihat nomor WhatsApp-mu kalau kamu mengizinkan. Begitu perjalanan selesai, nomormu dihapus dari catatan perjalanan.\n\nKebijakan privasinya masih draf, dan sudah bisa kamu baca di freejek.org/privasi.",
-    "alt": "Tulisan di latar biru muda: Datamu tidak dijual. Di bawahnya tiga baris dengan ikon: Tanpa iklan. Tanpa pelacak pihak ketiga. Akun bisa dihapus kapan saja.",
+    "caption": "Datamu tidak dijual.\n\nDi Freejek tidak ada iklan dan tidak ada pelacak pihak ketiga. Sebagai penumpang, lokasimu hanya dibaca saat aplikasi terbuka. Kalau punya akun, kamu bisa menghapusnya sendiri di halaman Akun.\n\nNanti, saat perjalanan dibuka, driver hanya melihat nomor WhatsApp-mu kalau kamu mengizinkan. Begitu perjalanan selesai, nomormu dihapus dari catatan perjalanan.\n\nKebijakan privasinya masih draf, dan sudah bisa kamu baca di freejek.org/privasi.",
+    "alt": "Tulisan di latar biru muda: Datamu tidak dijual. Di bawahnya tiga baris dengan ikon: Tanpa iklan. Tanpa pelacak pihak ketiga. Akun bisa kamu hapus sendiri.",
     "sources": ["https://freejek.org/privasi"]
   },
   {
