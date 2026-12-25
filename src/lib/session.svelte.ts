@@ -26,9 +26,17 @@ const cached = () => JSON.parse(localStorage.getItem("fj.user") ?? "null") as Ro
 export const session = $state({ user: cached(), config: null as Config | null });
 
 function show(user: Row | null) {
+  const arrived = user && user.id !== session.user?.id;
   session.user = user;
   if (user) localStorage.setItem("fj.user", JSON.stringify(user));
   else localStorage.removeItem("fj.user");
+  if (arrived) renewPush();
+}
+
+// Signing out drops this browser's push registration, and browsers drop them too. The permission stays, so nothing
+// would ask again and pushes would stop unnoticed.
+function renewPush() {
+  if (session.user && pushState() === "granted") enablePush().catch(() => {});
 }
 
 /** Reads the person's profile again, e.g. after signing in. Keeps what it had when offline. */
@@ -57,6 +65,7 @@ export function boot() {
     const l = session.user?.locale;
     if (l === "id" || l === "en") setLocale(l);
     session.config = await fj<Config>("config").catch(() => null);
+    renewPush();
   })();
   return booted;
 }

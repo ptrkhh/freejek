@@ -296,6 +296,8 @@ func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 			res.Body.Close()
 			if res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusGone {
 				_ = f.app.Delete(d) // the browser dropped the subscription
+			} else if res.StatusCode >= 300 {
+				f.app.Logger().Warn("push refused", "user", user, "status", res.StatusCode)
 			}
 		}
 	}()
