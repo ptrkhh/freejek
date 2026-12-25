@@ -92,11 +92,17 @@ func (f *fj) putFile(user, field string, fh *multipart.FileHeader) (stored, erro
 // vehicle's fields and any of the files. A changed vehicle or document is checked again, and staff hear of
 // every new driver and every change to check.
 func (f *fj) saveDriver(e *Event) error {
+	if f.cfg.closed("bike") { // before anything is read: no documents while closed
+		return reply(e, fail(http.StatusForbidden, "not_open"))
+	}
 	if err := e.Request.ParseMultipartForm(8 << 20); err != nil {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
 	form := e.Request.MultipartForm
 	defer form.RemoveAll()
+	if f.cfg.closed(strings.TrimSpace(e.Request.PostFormValue("vehicle_type"))) {
+		return reply(e, fail(http.StatusForbidden, "not_open"))
+	}
 	var uploaded []stored
 	paths := map[string]string{}
 	for field := range driverFiles {

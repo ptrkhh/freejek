@@ -30,11 +30,18 @@ type Config struct {
 	DatabaseURL   string        // its Postgres
 	Mail          bool          // Supabase can send email, so password resets work
 	Schema        string        // the app's tables: "" (public) live, "staging" on the test site, staging.freejek.org
+	Closed        string        // what isn't open yet: "" nothing, "car" rides by car, "all" every ride and driver sign-up
 	NoRateLimits  bool          // for tests
 }
 
 // testSite: this server runs the test site, whose data stays apart from the live site's in a schema of its own.
 func (c Config) testSite() bool { return c.Schema != "" && c.Schema != "public" }
+
+// closed reports whether rides with a service (car, else motorbike) aren't open yet, nor its driver sign-up. Any value
+// but "car" closes everything, so a typo can't open what must stay closed; the app reads it the same way.
+func (c Config) closed(service string) bool {
+	return c.Closed == "car" && service == "car" || c.Closed != "" && c.Closed != "car"
+}
 
 // host is this server's public address.
 func (c Config) host() string {
@@ -60,6 +67,7 @@ func ConfigFromEnv() Config {
 		DatabaseURL:   os.Getenv("DATABASE_URL"),
 		Mail:          os.Getenv("FJ_MAIL") == "1",
 		Schema:        os.Getenv("FJ_SCHEMA"),
+		Closed:        os.Getenv("FJ_CLOSED"),
 	}
 }
 
@@ -166,9 +174,13 @@ func (f *fj) config(e *Event) error {
 		"offer_seconds": int(f.cfg.Wave.Seconds()),
 		"mail":          f.cfg.Mail, // password resets need it
 		"tariffs":       tariffs,
+		"closed":        f.cfg.Closed,
 		"donation":      nil,
 		"support":       nil,
 		"apk":           f.cfg.APK,
+	}
+	if f.cfg.closed("car") {
+		out["tariffs"] = map[string]any{"bike": tariffs["bike"]}
 	}
 	if f.cfg.DonationQRIS != "" || f.cfg.DonationBank != "" {
 		out["donation"] = map[string]string{"qris": f.cfg.DonationQRIS, "bank": f.cfg.DonationBank}
