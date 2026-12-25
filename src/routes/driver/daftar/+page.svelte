@@ -27,6 +27,9 @@
   let error = $state("");
   let busy = $state(false);
 
+  // What a new driver has typed: Android may close this page while the camera is open. Never the photos.
+  const DRAFT = "fj.driver-draft"; // signing out clears it too (session.svelte.ts)
+
   const needsPhone = $derived(!session.user?.phone);
   const approved = $derived(driver?.status === "approved");
   // KTP and selfie are deleted once someone is approved, or after a month, so only applications not approved need them.
@@ -42,8 +45,15 @@
       model = driver.vehicle_model;
       color = driver.vehicle_color;
       plate = driver.plate;
+    } else {
+      const draft = sessionStorage.getItem(DRAFT);
+      if (draft) ({ vehicle, brand, model, color, plate, tel } = JSON.parse(draft));
     }
     ready = true;
+  });
+
+  $effect(() => {
+    if (ready && !driver) sessionStorage.setItem(DRAFT, JSON.stringify({ vehicle, brand, model, color, plate, tel }));
   });
 
   /** "B 1234 XYZ" from "b1234xyz"; "" when it can't be an Indonesian plate. */
@@ -102,6 +112,7 @@
       form.set("plate", p);
       for (const [k, f] of Object.entries(files)) if (f) form.set(k, f);
       await fj("driver", form); // creates or updates this person's drivers row
+      sessionStorage.removeItem(DRAFT);
       goto("/driver", { replaceState: true });
     } catch (err) {
       error = message(err);
@@ -149,6 +160,8 @@
         <p class="card note small">{t("Mengubah kendaraan, foto, SIM, atau STNK membuat akun Anda ditinjau ulang sebelum bisa online lagi. Mengganti QRIS tidak perlu ditinjau.")}</p>
       {:else if driver?.status === "rejected" && driver.note}
         <p class="card note small">{driver.note}</p>
+      {:else if !driver}
+        <p class="muted">{t("Langkah 2 dari 2: data kendaraan dan foto dokumen.")}</p>
       {/if}
 
       <section class="stack">
@@ -189,7 +202,7 @@
         {/if}
         {@render upload("photo", t("Wajah terlihat jelas, tanpa helm atau masker. Ditampilkan ke penumpang."), "image/*", "user")}
         {@render upload("sim", vehicle === "car" ? t("SIM A Umum yang masih berlaku: taksi online wajib memakainya.") : t("SIM C yang masih berlaku."), "image/*,application/pdf")}
-        {@render upload("stnk", t("STNK kendaraan yang dipakai, masih berlaku."), "image/*,application/pdf")}
+        {@render upload("stnk", t("STNK kendaraan yang dipakai, masih berlaku. Boleh atas nama orang lain."), "image/*,application/pdf")}
         {#if !approved}
           {@render upload("ktp", t("Untuk memastikan identitas Anda."), "image/*,application/pdf")}
           {@render upload("selfie", t("Foto diri sambil memegang KTP."), "image/*", "user")}
@@ -205,7 +218,7 @@
 
       <label class="check">
         <input type="checkbox" bind:checked={agree} required />
-        <span>{t("Data ini benar dan milik saya sendiri. Saya setuju dengan")} <a href="/syarat">{t("Syarat Layanan")}</a>.</span>
+        <span>{t("Data ini benar. KTP dan SIM ini milik saya sendiri. Saya setuju dengan")} <a href="/syarat">{t("Syarat Layanan")}</a>.</span>
       </label>
 
       {#if error}<p class="error" role="alert">{error}</p>{/if}

@@ -110,7 +110,7 @@
   {:else}
     <p>{t("Aplikasi ojek lain boleh memotong sampai 8% dari ongkos, dan driver sering melaporkan potongan nyata yang lebih besar.")}</p>
   {/if}
-  <p>{t("Biaya server Freejek dibiayai donasi, bukan dari ongkosmu.")} <a href="/tentang">{t("Baca selengkapnya")}</a></p>
+  <p>{t("Biaya server Freejek saat ini ditanggung pendiri, nanti dari donasi, bukan dari ongkosmu.")} <a href="/tentang">{t("Baca selengkapnya")}</a></p>
 </Dialog>
 {#if trip.driver_qris}
   <Dialog bind:open={qris} title={t("QRIS {1}", name)}>

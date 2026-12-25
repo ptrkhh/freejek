@@ -3,10 +3,10 @@
 **Ojek dan taksi online tanpa potongan.** A non-profit, zero-commission alternative to Gojek and Grab for Indonesia: motorbike and car rides.
 
 - Riders pay the driver directly, in cash or to the driver's own QRIS. Freejek never touches the fare, so **100% goes to the driver**.
-- Running costs (servers, maps, staff) are paid by donations and grants, never by the people doing the work. Riders are asked Wikipedia-style: rarely, honestly, and never while they are ordering or riding.
+- The founder pays the running costs (servers, maps) for now; donations and grants will later, never the people doing the work. Riders are asked Wikipedia-style: rarely, honestly, and never while they are ordering or riding.
 - Food delivery may come later on the same principle.
 
-Status: motorbike and car rides work end to end as an installable web app (PWA), checked with two-sided browser runs: a rider and a driver on separate phones. Not launched. How we launch: [docs/launch.md](docs/launch.md). What comes next, and why it waits: [docs/roadmap.md](docs/roadmap.md). Similar projects: [docs/landscape.md](docs/landscape.md).
+Status: live at [freejek.org](https://freejek.org) and looking for its first drivers. Motorbike and car rides work end to end as an installable web app (PWA), checked with two-sided browser runs: a rider and a driver on separate phones. How we launch: [docs/launch.md](docs/launch.md). What comes next, and why it waits: [docs/roadmap.md](docs/roadmap.md). Similar projects: [docs/landscape.md](docs/landscape.md).
 
 ## What works
 

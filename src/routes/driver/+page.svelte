@@ -35,6 +35,7 @@
   let width = $state(0);
   let push = $state(pushState());
   let linkOpen = $state(false);
+  const solo = $derived(session.config?.tariffs.bike?.I); // the launch city's zone, see zoneOf in server/fj/fare.go
   const link = $derived(driver?.code ? `${origin}/d/${driver.code}` : "");
   const wide = $derived(width >= 760);
   const offer = $derived(job ? null : (offers[0] ?? null));
@@ -371,19 +372,20 @@
     {:else}
       <section class="stack pitch">
         <h1>{t("Narik tanpa potongan")}</h1>
-        <p class="lead">{t("Di Freejek, seluruh ongkos yang dibayar penumpang menjadi milik Anda. Bukan 92%, bukan 80%. Seratus persen.")}</p>
+        <p class="lead">{t("Seluruh ongkos yang dibayar penumpang milik Anda. Bukan 92%, bukan 80%. Seratus persen.")}</p>
+        <p class="card">{t("Freejek baru mulai, jadi order masih sangat sedikit. Tetap pakai aplikasi Anda yang sekarang. Setelah disetujui, Anda mendapat link pribadi: order dari langganan Anda bisa ditawarkan ke Anda lebih dulu.")}</p>
         <ul class="stack">
+          {#if solo?.max_min}
+            <li><Icon name="cash" /><span>{t("Ongkos motor di Solo: {1} untuk {2} km pertama, lalu {3} per km, seluruhnya untuk Anda. Kalau driver kurang, bisa naik sampai {4} dan {5} per km.", rupiah(solo.min), solo.min_km, rupiah(solo.per_km), rupiah(solo.max_min), rupiah(solo.max_per_km))}</span></li>
+          {/if}
           <li><Icon name="wallet" /><span>{t("Penumpang bayar langsung ke Anda, tunai atau lewat QRIS Anda sendiri. Tidak ada saldo yang ditahan.")}</span></li>
           <li><Icon name="ban" /><span>{t("Tidak ada biaya pendaftaran, iuran, atau atribut wajib.")}</span></li>
-          <li><Icon name="heart" /><span>{t("Freejek nirlaba dan dibiayai donasi, jadi tidak perlu mengambil uang dari Anda.")}</span></li>
+          <li><Icon name="heart" /><span>{t("Freejek nirlaba. Saat ini biayanya ditanggung pendiri, nanti dari donasi, bukan dari ongkos Anda.")}</span></li>
         </ul>
+        <a class="btn primary block" href={view === "signedout" ? "/masuk?daftar&next=/driver/daftar" : "/driver/daftar"}>{t("Daftar jadi driver")}</a>
+        <p class="small muted">{t("Siapkan SIM, STNK, dan KTP untuk difoto. Foto KTP dihapus setelah Anda disetujui.")}</p>
+        {#if view === "signedout"}<a class="btn block" href="/masuk?next=/driver">{t("Sudah punya akun? Masuk")}</a>{/if}
         <Founder />
-        {#if view === "signedout"}
-          <a class="btn primary block" href="/masuk?daftar&next=/driver/daftar">{t("Daftar jadi driver")}</a>
-          <a class="btn block" href="/masuk?next=/driver">{t("Sudah punya akun? Masuk")}</a>
-        {:else}
-          <a class="btn primary block" href="/driver/daftar">{t("Daftar jadi driver")}</a>
-        {/if}
       </section>
     {/if}
   </main>
@@ -395,7 +397,7 @@
   {#if link}
     <button class="today row" onclick={() => (linkOpen = true)}>
       <Icon name="qr" />
-      <span class="grow">{t("Link pribadi Anda")}<br /><span class="small muted">{t("Penumpang langganan memesan langsung ke Anda")}</span></span>
+      <span class="grow">{t("Link pribadi Anda")}<br /><span class="small muted">{t("Order penumpang langganan bisa ditawarkan ke Anda lebih dulu")}</span></span>
       <Icon name="right" />
     </button>
   {/if}

@@ -81,7 +81,7 @@
     </section>
 
     {#if d.mine}
-      <p class="card">{t("Ini link pribadi Anda. Bagikan ke penumpang supaya mereka bisa memesan langsung ke Anda.")}</p>
+      <p class="card">{t("Ini link pribadi Anda. Bagikan ke penumpang supaya mereka bisa menawarkan ordernya ke Anda lebih dulu. Kalau Anda offline, terlalu jauh, atau tidak mengambilnya, order itu ditawarkan ke driver lain.")}</p>
     {:else if d.favorite}
       <p class="card">{t("{1} sudah jadi driver langgananmu. Order dari sini ditawarkan kepadanya lebih dulu.", name)}</p>
       <a class="btn primary block" href="/?driver={d.driver}&service={d.service}">{t("Pesan ke {1}", name)}</a>
