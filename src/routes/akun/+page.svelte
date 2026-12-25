@@ -35,6 +35,7 @@
 
   let deleting = $state(false);
   let confirmText = $state("");
+  let refused = $state(""); // why the account can't be deleted yet
 
   onMount(async () => {
     await boot();
@@ -137,13 +138,14 @@
   }
 
   async function destroy() {
+    refused = "";
     try {
       await fj("account", undefined, "DELETE");
       await signOut();
       goto("/", { replaceState: true });
       toast(t("Akunmu sudah dihapus."));
     } catch (e) {
-      toast(message(e));
+      refused = message(e);
     }
   }
 
@@ -244,7 +246,7 @@
 
     <section class="stack">
       <button class="btn block" onclick={out}><Icon name="logout" />{t("Keluar")}</button>
-      <button class="btn ghost block danger-text" onclick={() => ((confirmText = ""), (deleting = true))}><Icon name="trash" />{t("Hapus akun")}</button>
+      <button class="btn ghost block danger-text" onclick={() => ((confirmText = refused = ""), (deleting = true))}><Icon name="trash" />{t("Hapus akun")}</button>
     </section>
   </main>
 {/if}
@@ -275,6 +277,7 @@
     <span>{t("Ketik HAPUS untuk melanjutkan")}</span>
     <input bind:value={confirmText} autocapitalize="characters" />
   </label>
+  {#if refused}<p class="error" role="alert">{refused}</p>{/if}
   {#snippet actions()}
     <button class="btn danger block" disabled={confirmText.trim().toUpperCase() !== "HAPUS"} onclick={destroy}>{t("Hapus permanen")}</button>
     <button class="btn block" onclick={() => (deleting = false)}>{t("Batal")}</button>
