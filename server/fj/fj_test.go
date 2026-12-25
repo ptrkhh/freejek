@@ -191,9 +191,15 @@ func TestRide(t *testing.T) {
 	if p := s.record("trips", trip).GetGeoPoint("driver_location"); p.Lat != -6.21 {
 		t.Fatalf("ping didn't move the driver on the trip: %v", p)
 	}
+	s.want(s.post("/api/fj/driver/ping", drivers[loser], A), 200, "ping at the pickup")
 	for _, a := range []string{"arrive", "start"} {
 		s.want(s.post("/api/fj/trips/"+trip+"/"+a, drivers[loser], nil), 200, a)
 	}
+	// 25 minutes later, at the destination: a ride counts only if the driver's phone was there (TestOnlyRealRidesCount).
+	if _, err := s.app.Exec("update trips set started_at = now() - interval '25 minutes' where id = $1", trip); err != nil {
+		t.Fatal(err)
+	}
+	s.want(s.post("/api/fj/driver/ping", drivers[loser], B), 200, "ping at the destination")
 	s.want(s.post("/api/fj/trips/"+trip+"/cancel", rt, nil), 409, "rider cancelling mid-ride")
 	r = s.post("/api/fj/trips/"+trip+"/complete", drivers[loser], nil)
 	s.want(r, 200, "complete")
@@ -349,7 +355,8 @@ func TestSurge(t *testing.T) {
 	s := serve(t, Config{Wave: time.Second, SearchTimeout: 30 * time.Second})
 	trips := map[string]string{} // trip id -> its rider's token
 	for i := range 2 {
-		_, tok := s.user("Waiting "+string(rune('A'+i)), "+62812000000"+string(rune('0'+i)))
+		u, tok := s.user("Waiting "+string(rune('A'+i)), "+62812000000"+string(rune('0'+i)))
+		s.rode(u.Id)
 		// A fare above any quote: the rider accepts whatever it is now, and the server charges its own.
 		r := s.post("/api/fj/trips", tok, map[string]any{"pickup": A, "dropoff": B, "fare": 99999})
 		s.want(r, 200, "a rider waiting")
@@ -642,7 +649,8 @@ func TestSweepAndEnd(t *testing.T) {
 	if tr := s.record("trips", id); tr.GetString("status") != "cancelled" || tr.GetString("cancelled_by") != "system" || tr.GetString("rider_phone") != "" {
 		t.Fatalf("stuck pickup: %v", tr)
 	}
-	if n := s.record("drivers", d.Id).GetInt("trip_count"); n != 2 {
-		t.Fatalf("trip_count %d, want 2", n)
+	// Both rides completed, but with the driver silent nothing says they reached the destination: neither counts.
+	if n := s.record("drivers", d.Id).GetInt("trip_count"); n != 0 {
+		t.Fatalf("trip_count %d, want 0", n)
 	}
 }

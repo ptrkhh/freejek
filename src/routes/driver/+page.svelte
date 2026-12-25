@@ -249,6 +249,12 @@
     }
   }
 
+  // Tells the server where the driver is right now, before a ride starts or ends: this screen may just be back from Maps,
+  // and a ride counts only if the server saw the driver there. Never more than 4 seconds, and never an error: the
+  // browser's own limit doesn't cover a permission prompt left open or a slow network.
+  const locate = () =>
+    Promise.race([position(3000, 5000).then((p) => (p ? ((me = p), ping()) : undefined)), new Promise<void>((r) => setTimeout(r, 4000))]);
+
   async function keepAwake() {
     if (lock && !lock.released) return;
     lock = await navigator.wakeLock?.request("screen").catch(() => null);
@@ -299,7 +305,7 @@
 
     <Sheet bind:height={sheetH} label={t("Order")}>
       {#if job}
-        <Job trip={job} {me} onupdate={update} onclose={close} />
+        <Job trip={job} {me} {locate} onupdate={update} onclose={close} />
       {:else if offer}
         {#key offer.id}
           <OfferCard {offer} {me} more={offers.length - 1} onaccepted={accepted} ongone={(id) => (offers = offers.filter((o) => o.id !== id))} />

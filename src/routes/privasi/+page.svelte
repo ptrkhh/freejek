@@ -17,7 +17,7 @@
     <li>{t("Akun: nama, email, kata sandi (tersimpan teracak, tidak bisa dibaca siapa pun), nomor WhatsApp, kontak darurat bila kamu isi, dan pilihan bahasa.")}</li>
     <li>{t("Perjalanan: titik jemput dan tujuan beserta alamatnya, rute, jarak, ongkos, cara bayar, waktu, chat selama perjalanan, dan penilaian.")}</li>
     <li>{t("Lokasi penumpang: hanya saat aplikasi terbuka, untuk menentukan titik jemput. Tidak dilacak di latar belakang.")}</li>
-    <li>{t("Lokasi driver: dikirim setiap 5 sampai 15 detik selama online, supaya bisa ditawari order terdekat dan diikuti penumpang saat menjemput. Di aplikasi Android, juga saat aplikasi lain sedang dibuka; berhenti begitu driver offline.")}</li>
+    <li>{t("Lokasi driver: dikirim setiap 5 sampai 15 detik selama online, supaya bisa ditawari order terdekat dan diikuti penumpang saat menjemput. Di aplikasi Android, juga saat aplikasi lain sedang dibuka; berhenti begitu driver offline. Posisi saat perjalanan mulai dan selesai juga dipakai untuk memeriksa bahwa perjalanannya benar terjadi, sebelum dihitung dalam penilaian dan angka publik.")}</li>
     <li>{t("Data driver: foto wajah, merek, model, warna, dan nomor polisi kendaraan, SIM, STNK, QRIS bila diunggah, serta KTP dan swafoto. KTP dan swafoto dihapus begitu pendaftaran disetujui, atau paling lambat 30 hari kalau belum.")}</li>
     <li>{t("Laporan yang kamu kirim, termasuk lokasi saat menekan tombol Darurat.")}</li>
     <li>{t("Catatan teknis server, seperti alamat IP, waktu akses, dan laporan error dari aplikasi, untuk keamanan dan memperbaiki masalah. Disimpan beberapa hari.")}</li>

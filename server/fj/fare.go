@@ -66,7 +66,8 @@ func fareFor(service, zone string, meters int) (floor, ceiling int) {
 
 // surge is how far a fare rises from its floor toward its ceiling, 0 to 1, when riders waiting for a driver within
 // 3 km of the pickup outnumber the free drivers there: the shortfall over free drivers plus two. One rider waiting
-// with no driver free goes halfway; waiting riders at twice the free drivers plus two reach the ceiling.
+// with no driver free goes halfway; waiting riders at twice the free drivers plus two reach the ceiling. Who counts as
+// waiting: see waitingRiders.
 func surge(waiting, free int) float64 {
 	return min(1, max(0, float64(waiting-free)/float64(free+2)))
 }

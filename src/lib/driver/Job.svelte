@@ -15,7 +15,7 @@
   import type { Point } from "../Map.svelte";
   import type { Trip } from "../types";
 
-  let { trip, me, onupdate, onclose }: { trip: Trip; me: Point | null; onupdate: (t: Trip) => void; onclose: () => void } = $props();
+  let { trip, me, locate, onupdate, onclose }: { trip: Trip; me: Point | null; locate: () => Promise<void>; onupdate: (t: Trip) => void; onclose: () => void } = $props();
 
   // A rider who never shows up can be marked as a no-show after this long at the pickup.
   const NO_SHOW_MS = 5 * 60 * 1000;
@@ -44,6 +44,7 @@
   async function act(action: "arrive" | "start" | "complete" | "cancel", body: object = {}) {
     busy = true;
     try {
+      if (action === "start" || action === "complete") await locate();
       onupdate(await fj<Trip>(`trips/${trip.id}/${action}`, body));
       finishing = cancelling = false;
     } catch (e) {
@@ -138,7 +139,7 @@
       <button class="btn ghost block" onclick={() => ((reason = ""), (cancelling = true))}>{t("Batalkan order")}</button>
     {:else if trip.status === "arrived"}
       <p class="small muted">{t("Sudah menunggu {1}", clock(waited))}</p>
-      <button class="btn primary block big" disabled={busy} onclick={() => act("start")}>{t("Penumpang sudah naik, mulai")}</button>
+      <button class="btn primary block big" disabled={busy} onclick={() => act("start")}>{busy ? t("Mengirim…") : t("Penumpang sudah naik, mulai")}</button>
       <button class="btn ghost block" disabled={busy || waited < NO_SHOW_MS} onclick={() => ((reason = "Penumpang tidak datang"), (cancelling = true))}>
         {waited < NO_SHOW_MS ? t("Penumpang tidak datang (bisa dalam {1})", clock(NO_SHOW_MS - waited)) : t("Penumpang tidak datang")}
       </button>
@@ -161,7 +162,7 @@
     <img class="qris" src={trip.driver_qris} alt={t("QRIS Anda, untuk dipindai penumpang")} />
   {/if}
   {#snippet actions()}
-    <button class="btn primary block" disabled={busy} onclick={() => act("complete")}>{t("Ya, sudah dibayar")}</button>
+    <button class="btn primary block" disabled={busy} onclick={() => act("complete")}>{busy ? t("Mengirim…") : t("Ya, sudah dibayar")}</button>
     <button class="btn block" onclick={() => (finishing = false)}>{t("Belum")}</button>
   {/snippet}
 </Dialog>

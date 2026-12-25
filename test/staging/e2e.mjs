@@ -262,7 +262,9 @@ try {
   ok("rider cancels", cancel.status === 200, brief(cancel));
   ok("cancel arrives live", !!(await t2w.next((t) => t.status === "cancelled")));
   const stats1 = await call(null, "stats");
-  ok("stats count the completed trip", stats1.json?.trips >= 1, JSON.stringify(stats1.json));
+  // The driver never left the pickup, so the ride above completed but doesn't count.
+  ok("a ride that never moved isn't counted", sql(`select 1 from ${SCHEMA}.trips where id = '${t1.json?.id}' and not counted`).rows.length === 1);
+  ok("nor in the stats", stats1.status === 200 && stats1.json?.trips === stats0.json?.trips, JSON.stringify(stats1.json));
   ok("driver goes offline", (await call(B.sb, "driver/online", { online: false, lat: pickup.lat, lon: pickup.lon })).status === 200);
   ok("no live driver or trip rows for test accounts", sql(`select (select count(*) from public.drivers where user_id in ('${A.id}','${B.id}')) + (select count(*) from public.trips where rider in ('${A.id}','${B.id}'))`).rows[0] === "[0]");
 } catch (e) {
