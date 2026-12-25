@@ -33,20 +33,28 @@ Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "
    > Freejek nirlaba. Kamu bayar langsung ke driver, tunai atau QRIS miliknya. Aplikasinya tidak mengambil apa-apa.
    >
    > Kami baru mulai, dan belum ada driver di sebagian besar tempat. Kenal driver ojek? Kirim ini ke mereka. freejek.org
-2. **[2026-12-28.jpg](2026-12-28.jpg)** (replaces [post-2.png](post-2.png), which promised that customers order "langsung ke Anda"; in the app that driver is only asked first)
-   > Untuk driver: punya pelanggan langganan? Dengan link pribadi dari Freejek, order mereka ditawarkan ke Anda lebih dulu.
+2. **[2026-12-28.jpg](2026-12-28.jpg)** (replaces [post-2.png](post-2.png) and a second version, which asked drivers to sign up: rides open only once there is a legal entity and passenger insurance)
+   > Untuk driver ojek: di Freejek nanti, seluruh ongkos milik Anda. Tidak ada potongan, tidak ada iuran.
    >
-   > Daftar, dan setelah dokumen Anda diperiksa, Anda mendapat link itu. Kirim ke pelanggan, supaya mereka bisa menyimpan Anda sebagai driver langganan dan memesan dari sana. Kalau Anda sedang offline, terlalu jauh, atau tidak mengambil ordernya, order itu ditawarkan ke driver lain.
+   > Perjalanannya belum dibuka: badan hukum dan asuransi penumpang belum ada. Jadi kami belum menerima pendaftaran dan belum meminta dokumen apa pun.
    >
-   > Ongkosnya dihitung otomatis dari tarif resmi, dan seluruhnya milik Anda. Gratis: tidak ada iuran, tidak ada saldo yang ditahan.
+   > Tertarik? Kabari kami lewat WhatsApp di https://freejek.org/driver, dengan nama, daerah, dan motor Anda. Kalau sudah dibuka, kami kabari.
    >
-   > Freejek baru mulai dan order masih sedikit, jadi tetap pakai aplikasi Anda yang sekarang.
-   >
-   > https://freejek.org/driver
+   > Sementara itu, tetap pakai aplikasi Anda yang sekarang.
 3. **[post-3.png](post-3.png)**
    > Wikipedia membuat pengetahuan gratis. Freejek ingin membuat hal yang sama untuk perjalanan: aplikasi yang tidak hidup dari potongan ongkos driver.
    >
    > Kodenya terbuka, catatan uangnya terbuka. Siapa pun boleh memeriksa. freejek.org/tentang
+
+## Instagram, the first nine
+
+Seven posts to follow the two that are out, made on 25 Dec 2026 as one grid. Captions, alt texts and sources are in [instagram.json](instagram.json), the app screens in [screens](screens). Publish `ig-3.jpg` first and `ig-9.jpg` last, so 9 ends up top left, and only once the site itself says that rides aren't open yet. The payment card in `ig-9` comes from a local build with example data; the other screens are the live app, signed out.
+
+```sh
+g="$(npm root -g)"; NODE_PATH="$g:$g/@playwright/mcp/node_modules" node docs/social/make.cjs instagram grid.png
+```
+
+This renders the seven, checks that the text fits and each caption has 30 to 90 words, and draws the profile grid to the path given last.
 
 ## Facebook queue, January 2027
 
