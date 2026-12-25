@@ -16,7 +16,12 @@ Instagram is a business profile in the category non-profit organisation, connect
 ## Profile
 
 - **Picture:** [avatar.png](avatar.png). **Name:** Freejek. **Link:** `https://freejek.org`. **Category:** non-profit organisation, or app.
-- **Bio, Instagram and Facebook** (150 characters at most):
+- **Bio, Instagram** (150 characters at most), since 25 Dec 2026:
+  > Ojek online nirlaba, potongan 0%.
+  > Belum dibuka: badan hukum & asuransi penumpang belum ada.
+  > Cek ongkos rutemu. Driver? Kabari kami.
+  > freejek.org
+- **Bio, Facebook** (150 at most):
   > Ojek online tanpa potongan aplikasi. 100% ongkos untuk driver. Nirlaba, kode terbuka. Sedang mencari driver pertama.
 - **Bio, TikTok, X, YouTube** (80 at most):
   > Ojek online nirlaba tanpa potongan. 100% ongkos untuk driver.
@@ -46,20 +51,28 @@ Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "
    >
    > Kodenya terbuka, catatan uangnya terbuka. Siapa pun boleh memeriksa. freejek.org/tentang
 
-## Instagram, the first nine
+## Instagram, the profile grid
 
-Seven posts to follow the two that are out, made on 25 Dec 2026 as one grid. Captions, alt texts and sources are in [instagram.json](instagram.json), the app screens in [screens](screens). Publish `ig-3.jpg` first and `ig-9.jpg` last, so 9 ends up top left, and only once the site itself says that rides aren't open yet. The payment card in `ig-9` comes from a local build with example data; the other screens are the live app, signed out.
+Made on 25 Dec 2026 as one set, to be sent in this order; the times are planned, except where it says published. Captions, alt texts and sources are in [instagram.json](instagram.json).
+
+| Post | When (WIB) | About |
+| --- | --- | --- |
+| `post-1`, `post-3`, `ig-3`, `ig-4` | Published 25 Dec | What Freejek is; the first ojek; your data |
+| `ig-5` | 25 Dec, 17:00 | How drivers will be checked |
+| `ig-6` | 25 Dec, 20:00 | Where Rp 10.000 goes |
+| `ig-7` | 26 Dec, 10:00 | The founder |
+| `ig-8` | 26 Dec, 14:00 | An example fare |
+| `ig-9` | 26 Dec, 18:00 | How ordering will work |
+| `ig-10-1` to `ig-10-5` | 29 Dec, 19:00 | Carousel: why Freejek isn't open yet. Pin it, and unpin it once either reason is gone |
+| `ig-11` | 31 Dec, 12:00 | How do you get home on New Year's Eve? |
+
+The app screens are in [screens](screens): the live app, signed out, taken on 25 Dec 2026 with rides marked as not open. Only the payment card in `ig-9` comes from a local build with example data. If the fare screen changes again, retake them; headless Chromium draws the map only with `--use-angle=swiftshader`.
 
 ```sh
 g="$(npm root -g)"; NODE_PATH="$g:$g/@playwright/mcp/node_modules" node docs/social/make.cjs instagram grid.png
 ```
 
 This renders every entry, checks that the text fits and each caption has 30 to 90 words, and draws the profile grid to the path given last.
-
-Two more for the end of the year. Unpin the first once either of its two reasons is no longer true.
-
-- **29 December:** `ig-10-1.jpg` to `ig-10-5.jpg`, one carousel, to be pinned. One caption for the whole, an alt text per slide.
-- **31 December, 12.00 WIB:** `ig-11.jpg`.
 
 ## Facebook queue, January 2027
 
