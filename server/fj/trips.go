@@ -15,6 +15,22 @@ const activeStatuses = "(status = 'requested' or status = 'accepted' or status =
 // the server takes 4, so a phone clock running a little fast doesn't get a correct cancel refused.
 const noShowWait = 4 * time.Minute
 
+// An account whose orders were cancelled cancelCap times within cancelWindow after a driver had set out waits before
+// it orders again. Five drivers in one evening is more than bad luck, also for a rider whose drivers ask them to
+// cancel; six hours keeps one account from costing drivers more than 20 rides to a pickup a day, and is over by morning.
+const (
+	cancelCap    = 5
+	cancelWindow = 6 * time.Hour
+)
+
+const (
+	// nearM is how far from the pickup or destination a driver's phone may say it is, in meters: pins on a campus or a
+	// mall are a few hundred off, and so is a phone's position among tall buildings.
+	nearM = 500
+	// topSpeed, in m/s (108 km/h) along the straight line between them, is faster than any ride through a city.
+	topSpeed = 30
+)
+
 func (f *fj) createTrip(e *Event) error {
 	var r tripReq
 	if err := e.BindBody(&r); err != nil {
@@ -23,6 +39,13 @@ func (f *fj) createTrip(e *Event) error {
 	me := e.Auth
 	if me.GetString("phone") == "" {
 		return reply(e, fail(http.StatusBadRequest, "phone_required"))
+	}
+	if until, err := f.mayOrderFrom(me.Id); err != nil {
+		return err
+	} else if !until.IsZero() {
+		p := fail(http.StatusTooManyRequests, "too_many_cancels")
+		p.data = map[string]any{"until": until}
+		return reply(e, p)
 	}
 	if r.Payment == "" {
 		r.Payment = "cash"
@@ -73,6 +96,19 @@ func (f *fj) createTrip(e *Event) error {
 	}
 	f.dispatch(trip.Id)
 	return e.JSON(http.StatusOK, trip)
+}
+
+// mayOrderFrom is when a rider past cancelCap may order again, or zero if they may now. A no-show counts as a cancel:
+// it costs the driver more. An order the driver handed back doesn't, as it has no accepted_at any more.
+func (f *fj) mayOrderFrom(rider string) (time.Time, error) {
+	trips, err := f.app.FindRecordsByFilter("trips", "rider = {:u} and status = 'cancelled' and accepted_at is not null and "+
+		"cancelled_by in ('rider', 'driver') and cancelled_at > {:since}", "-cancelled_at", cancelCap, 0,
+		store.Params{"u": rider, "since": store.NowDateTime().Add(-cancelWindow)})
+	if err != nil || len(trips) < cancelCap {
+		return time.Time{}, err
+	}
+	// The next whole minute, as the app shows no seconds.
+	return trips[cancelCap-1].GetDateTime("cancelled_at").Time().Add(cancelWindow).Truncate(time.Minute).Add(time.Minute), nil
 }
 
 // Who may move a trip on, and from which status. A driver cancelling before arrival hands the trip back to
@@ -152,7 +188,7 @@ func (f *fj) tripAction(e *Event) error {
 				f.notify(rider, "arrived", "/", 10*time.Minute, t.GetString("driver_name"), t.GetString("plate"))
 			}
 		case action == "start" && st == "arrived":
-			t.Load(map[string]any{"status": "ongoing", "started_at": now})
+			t.Load(map[string]any{"status": "ongoing", "started_at": now, "counted": near(t, "pickup")})
 		case action == "complete" && st == "ongoing":
 			if err := complete(tx, t, ""); err != nil {
 				return err
@@ -188,9 +224,23 @@ func (f *fj) tripAction(e *Event) error {
 	return e.JSON(http.StatusOK, trip)
 }
 
-// complete ends a ride; by says who did it for a driver who didn't: the rider, or the system long after.
+// near says whether the driver's phone was at one end of the trip ("pickup" or "dropoff") within the last 2 minutes, by
+// its own account. On a trip under 1,250 m it has to be nearer, within 0.4 of the distance: the two ends then stay a
+// fifth of it apart (60 m on the shortest trip), so a phone that stays put, give or take its GPS, is never at both.
+func near(t *store.Record, end string) bool {
+	reach := min(nearM, 0.4*haversine(t.GetGeoPoint("pickup"), t.GetGeoPoint("dropoff")))
+	return t.GetDateTime("driver_location_at").Time().After(fresh().Time()) && haversine(t.GetGeoPoint("driver_location"), t.GetGeoPoint(end)) < reach
+}
+
+// complete ends a ride; by says who did it for a driver who didn't: the rider, or the system long after. A ride the
+// driver's position doesn't bear out completes all the same, but counts towards no rating and no public number.
 func complete(tx *store.DB, t *store.Record, by string) error {
-	t.Load(map[string]any{"status": "completed", "completed_at": store.NowDateTime(), "ended_by": by})
+	took := time.Since(t.GetDateTime("started_at").Time()).Seconds()
+	counted := t.GetBool("counted") && near(t, "dropoff") && haversine(t.GetGeoPoint("pickup"), t.GetGeoPoint("dropoff")) < took*topSpeed
+	t.Load(map[string]any{"status": "completed", "completed_at": store.NowDateTime(), "ended_by": by, "counted": counted})
+	if !counted {
+		return nil
+	}
 	d, err := tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": t.GetString("driver")})
 	if err != nil {
 		return nil
@@ -382,7 +432,7 @@ func (f *fj) rate(e *Event, id string) error {
 		} else {
 			rated, err = tx.FindRecordById("users", subject)
 		}
-		if err == nil {
+		if err == nil && t.GetBool("counted") {
 			rated.Set("rating_count", rated.GetInt("rating_count")+1)
 			if b.Good {
 				rated.Set("rating_up", rated.GetInt("rating_up")+1)
@@ -447,15 +497,16 @@ func (f *fj) share(e *Event) error {
 	return e.JSON(http.StatusOK, out)
 }
 
-// stats is the public tally on the transparency page: completed trips and the fares that went to drivers in full.
+// stats is the public tally on the transparency page: the completed trips that count (see complete) and the fares that
+// went to drivers in full.
 func (f *fj) stats(e *Event) error {
 	var out struct {
 		Trips   int64 `json:"trips"`
 		Fares   int64 `json:"fares"`
 		Drivers int64 `json:"drivers"`
 	}
-	err := f.app.QueryRow("select (select count(*) from trips where status = 'completed'), "+
-		"(select coalesce(sum(fare), 0)::bigint from trips where status = 'completed'), "+
+	err := f.app.QueryRow("select (select count(*) from trips where status = 'completed' and counted), "+
+		"(select coalesce(sum(fare), 0)::bigint from trips where status = 'completed' and counted), "+
 		"(select count(*) from drivers where status = 'approved')").Scan(&out.Trips, &out.Fares, &out.Drivers)
 	if err != nil {
 		return err

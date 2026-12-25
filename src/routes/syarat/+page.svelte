@@ -26,12 +26,14 @@
     <li>{t("Ongkos ditampilkan sebelum memesan dan tidak berubah selama perjalanan ke tujuan yang sama.")}</li>
     <li>{t("Penumpang membayar langsung ke driver, tunai atau lewat QRIS milik driver, sebesar ongkos di aplikasi. Driver tidak boleh meminta lebih.")}</li>
     <li>{t("Membatalkan pesanan tidak dikenai biaya.")}</li>
+    <li>{t("Membatalkan sebelum ada driver yang menerima selalu boleh. Kalau dalam 6 jam ada 5 pesananmu yang batal setelah driver menerimanya, karena kamu batalkan atau kamu tidak datang ke titik jemput, kamu baru bisa memesan lagi setelah pembatalan pertama dari kelimanya lewat 6 jam.")}</li>
   </ul>
 
   <h2>{t("Untuk driver")}</h2>
   <ul>
     <li>{t("Data, SIM, dan STNK yang diunggah harus asli, masih berlaku, dan milik sendiri. Kendaraan yang dipakai harus sesuai dengan yang terdaftar.")}</li>
     <li>{t("Driver motor membawakan helm untuk penumpang. Patuhi aturan lalu lintas.")}</li>
+    <li>{t("Perjalanan masuk ke penilaian dan jumlah perjalanan Anda kalau posisi Anda tercatat di dekat titik jemput saat mulai dan di dekat tujuan saat selesai. Kalau tidak, misalnya karena GPS lemah, perjalanannya tetap selesai dan ongkosnya tetap utuh untuk Anda.")}</li>
     <li>{t("Akun bisa ditangguhkan bila ada laporan pelanggaran yang terbukti, misalnya membahayakan penumpang, meminta bayaran lebih, atau memakai akun orang lain.")}</li>
   </ul>
 
