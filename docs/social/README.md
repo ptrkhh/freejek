@@ -54,6 +54,8 @@ Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "
 
 ## Instagram, the profile grid
 
+Instagram's own scheduler is in the phone app: last step of a new post, under the advanced settings, for professional accounts. Meta Business Suite can schedule for Instagram too, from a computer, once the Instagram account is connected to the Facebook page. Connecting them failed on 25 Dec 2026 (Meta: "temporarily restricted from taking this action"), so it waits for a try by hand. Until then the posts below go out through the API at their time.
+
 Made on 25 Dec 2026 as one set, to be sent in this order; the times are planned, except where it says published. Captions, alt texts and sources are in [instagram.json](instagram.json).
 
 | Post | When (WIB) | About |
