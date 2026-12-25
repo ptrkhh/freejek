@@ -209,6 +209,15 @@ func (s *server) driver(name string, fields map[string]any) (*store.Record, stri
 	return d, tok
 }
 
+// rode gives a rider a ride that counts, so that their orders count as demand.
+func (s *server) rode(rider string) {
+	t := store.NewRecord("trips")
+	t.Load(map[string]any{"rider": rider, "service": "bike", "status": "completed", "pickup": A, "dropoff": B, "fare": 8000, "payment": "cash"})
+	if err := s.app.Save(t); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
 // device subscribes a user to push with junk keys, so nothing is ever sent.
 func (s *server) device(user string) {
 	d := store.NewRecord("devices")

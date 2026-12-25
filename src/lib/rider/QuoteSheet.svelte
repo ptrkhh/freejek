@@ -163,8 +163,8 @@
   {#if option?.surge}
     <p>
       {option.drivers_nearby
-        ? t("Sekarang sedang ramai: {1} penumpang menunggu driver dalam 3 km dari titik jemputmu, dan hanya {2} driver yang kosong.", option.riders_waiting, option.drivers_nearby)
-        : t("Sekarang sedang ramai: {1} penumpang menunggu driver dalam 3 km dari titik jemputmu, dan belum ada driver yang kosong.", option.riders_waiting)}
+        ? t("Sekarang sedang ramai: {1} penumpang yang pernah naik Freejek menunggu driver dalam 3 km dari titik jemputmu, dan hanya {2} driver yang kosong.", option.riders_waiting, option.drivers_nearby)
+        : t("Sekarang sedang ramai: {1} penumpang yang pernah naik Freejek menunggu driver dalam 3 km dari titik jemputmu, dan belum ada driver yang kosong.", option.riders_waiting)}
       {t("Supaya lebih banyak driver datang, ongkosnya naik {1}, dan seluruh kenaikan itu untuk driver. Batas atas resmi untuk perjalanan ini {2}. Setelah kamu memesan, ongkosnya tidak berubah lagi.", rupiah(option.surge), rupiah(option.ceiling))}
     </p>
   {/if}
