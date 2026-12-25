@@ -65,9 +65,9 @@
     <ul class="list">
       <li class="row"><span class="grow">{t("Server: komputer milik pendiri, tersambung lewat Cloudflare Tunnel")}</span><span class="num">{rupiah(0)}</span></li>
       <li class="row"><span class="grow">{t("Peta: OpenFreeMap")}</span><span class="num">{rupiah(0)}</span></li>
-      <li class="row"><span class="grow">{t("Pencarian alamat (Photon) dan rute (Valhalla): layanan publik OpenStreetMap")}</span><span class="num">{rupiah(0)}</span></li>
+      <li class="row"><span class="grow">{t("Pencarian alamat (Photon) dan rute (Valhalla): di server yang sama, memakai data OpenStreetMap")}</span><span class="num">{rupiah(0)}</span></li>
     </ul>
-    <p class="small muted">{t("Layanan gratis ini punya batas pemakaian. Begitu Freejek ramai, kami perlu server sendiri, dan di situlah donasi dipakai.")}</p>
+    <p class="small muted">{t("Server ini dan layanan gratis punya batas. Begitu Freejek ramai, kami perlu server yang lebih besar, dan di situlah donasi dipakai.")}</p>
   </section>
 
   {#each books as { title, lines, empty } (title)}

@@ -1,6 +1,18 @@
 # Roadmap: what waits, and why
 
-Freejek does motorbike and car rides in one city first, with as little to run and pay for as possible. Everything below was left out on purpose. Each item says what it waits for.
+Freejek starts with motorbike rides in one city, with as little to run and pay for as possible. Everything below was left out on purpose. Each item says what it waits for.
+
+## The lawful order
+
+No real ride before steps 1 to 6 are done. Until then the site is a preview that takes no orders and no driver documents, and people can only say they are interested. The legal notes behind this aren't published until a lawyer has read them.
+
+1. **Free, now:** the texts. `/privasi`, `/syarat` and the drafts are written, and the founder confirmed the promises in the pages (25 Dec 2026).
+2. **Lawyer:** five questions, in a letter that is ready to send.
+3. **Legal entity:** notary, then the ministry, which decides within 30 days of a complete application. About Rp450,000 in state fees, the notary, and at least Rp10 million in starting assets for a yayasan.
+4. **Licences:** NIB, then PSE registration, both through OSS.
+5. **Insurance:** accident cover for passengers, and proof of each driver's BPJS.
+6. **Drivers:** partnership agreement accepted, documents and motorbike checked in person.
+7. **First motorbike ride,** in one city. Donations and cars come later.
 
 ## Before launch
 
@@ -13,8 +25,10 @@ Freejek does motorbike and car rides in one city first, with as little to run an
 | Phone verification (WhatsApp or SMS OTP) | Each OTP costs money, and needs a provider account in the yayasan's name. For now numbers are typed in, not verified | The yayasan, a provider, and a budget line |
 | SOS that reaches a person | SOS calls 112 and sends the live location to the user's emergency contact. Reports reach staff only in the admin UI, and nobody is on call | A 24/7 safety contact and an alert channel (a WhatsApp group, or a bot that posts every SOS and report) |
 | Support hours | The number is live since 24 Dec 2026 on `/bantuan` and the founder card. `/bantuan` also shows hours once `FJ_SUPPORT_HOURS` is set | The hours the founder wants to answer |
-| Lawyer review of `/syarat` and `/privasi`, the tariff, PSE registration, Perpres 27/2026 | They are drafts written to be plain and honest, not checked by a lawyer | The yayasan's lawyer |
-| Cars through a licensed operator | PM 118/2018 lets an app onboard only cars of a licensed angkutan sewa khusus operator, each with a KESP card. The app doesn't ask for KESP yet | A lawyer, and a partner operator (a driver cooperative) or the yayasan's own licence; then a KESP upload in driver signup |
+| Lawyer review of `/syarat`, `/privasi` and the legal drafts | They are written to be plain and honest, not checked by a lawyer | Step 2 above |
+| What the partnership agreement needs in the app | Not built: accepting it, reading it again, a warning before a suspension, proof of BPJS, the 110 cc minimum, an age statement | The lawyer's answers, and the ministries' rules due by 31 Dec 2026 |
+| An end date for reports, trips and server logs | They are kept until the account goes, or longer. The law wants a period for each | The founder picks the periods; then a few lines in the server's sweep |
+| Cars through a licensed operator | PM 118/2018 lets an app onboard only cars of a licensed angkutan sewa khusus operator, each with a KESP card. The app doesn't ask for KESP yet | A partner operator, such as a driver cooperative: a yayasan is not on the regulation's list of operators. Then a KESP upload in driver signup |
 | Donations switched on | No account to receive them yet; the asks stay hidden until `FJ_DONATION_QRIS` or `FJ_DONATION_BANK` is set | The yayasan's bank account and QRIS |
 | Publish the donation-ask counts on `/transparansi` | There is no data yet; the counts are already kept per day in `counters` | A month of real use |
 
