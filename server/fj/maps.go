@@ -266,6 +266,9 @@ func (f *fj) quote(e *Event) error {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
 	services := []string{"bike", "car"}
+	if f.cfg.closed("car") {
+		services = services[:1] // the motorbike fare always shows; ordering is what stays closed
+	}
 	qs := make([]*priced, len(services))
 	errs := make([]error, len(services))
 	var wg sync.WaitGroup

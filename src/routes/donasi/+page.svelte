@@ -68,10 +68,10 @@
 
   <section class="stack">
     <h2>{t("Cara lain membantu")}</h2>
-    <button class="row link" onclick={() => share(t("Ojek dan taksi online tanpa potongan: seluruh ongkos untuk driver."), origin)}>
-      <Icon name="share" /><span class="grow">{t("Ajak teman naik Freejek")}</span><Icon name="right" />
+    <button class="row link" onclick={() => share(t("Ojek online tanpa potongan: seluruh ongkos untuk driver."), origin)}>
+      <Icon name="share" /><span class="grow">{t("Kenalkan Freejek ke teman")}</span><Icon name="right" />
     </button>
-    <button class="row link" onclick={() => share(t("Narik motor atau mobil tanpa potongan: ongkos utuh untuk driver."), `${origin}/driver`)}>
+    <button class="row link" onclick={() => share(t("Narik tanpa potongan: ongkos utuh untuk driver."), `${origin}/driver`)}>
       <Icon name="bike" /><span class="grow">{t("Kabari driver yang kamu kenal")}</span><Icon name="right" />
     </button>
     <a class="row link" href="/bantuan"><Icon name="alert" /><span class="grow">{t("Laporkan masalah di aplikasi")}</span><Icon name="right" /></a>

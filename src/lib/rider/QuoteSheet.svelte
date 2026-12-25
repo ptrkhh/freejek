@@ -7,7 +7,7 @@
   import Icon from "../Icon.svelte";
   import Dialog from "../Dialog.svelte";
   import type { Place, Quote } from "../types";
-  import { session } from "../session.svelte";
+  import { closed, session } from "../session.svelte";
   import { t } from "../i18n.svelte";
   import { km, minutes, rupiah } from "../fmt";
   import { inviteDriver } from "../share";
@@ -56,7 +56,7 @@
 <div class="stack">
   <div class="row">
     <button class="icon-btn flat" aria-label={t("Kembali")} onclick={onback}><Icon name="back" /></button>
-    <h2 class="grow">{t("Pesan Freejek")}</h2>
+    <h2 class="grow">{closed() ? t("Ongkos") : t("Pesan Freejek")}</h2>
   </div>
 
   <div class="route card">
@@ -98,7 +98,8 @@
     </div>
     <p class="small muted">
       <strong class="free">{t("Tanpa biaya aplikasi.")}</strong>
-      {#if option.drivers_nearby > 0}
+      {#if closed()}<!-- nobody drives yet -->
+      {:else if option.drivers_nearby > 0}
         {t("{1} driver di sekitar · jemput ± {2}", option.drivers_nearby, minutes(option.pickup_eta_s))}
       {:else}
         {t("Belum ada driver online di dekatmu. Kamu tetap bisa mencoba, atau ajak driver yang biasa mengantarmu.")}
@@ -112,45 +113,52 @@
       <p class="card small"><strong>{t("Titik jemput: {1}", quote.pickup_point.name)}</strong><br />{quote.pickup_point.note}</p>
     {/if}
 
-    <fieldset class="stack">
-      <legend class="small"><strong>{t("Bayar ke driver")}</strong></legend>
-      <div class="row wrap">
-        <button class="chip" aria-pressed={order.payment === "cash"} onclick={() => (order.payment = "cash")}><Icon name="cash" size={18} />{t("Tunai")}</button>
-        <button class="chip" aria-pressed={order.payment === "qris"} onclick={() => ((order.payment = "qris"), (order.pay_with = 0))}><Icon name="qr" size={18} />{t("QRIS driver")}</button>
+    {#if closed()}
+      <div class="order stack">
+        <p>{t("Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.")} {t("Ini ongkosnya nanti.")}</p>
+        <button class="btn primary block" onclick={inviteDriver}><Icon name="share" />{t("Ajak driver langgananmu")}</button>
       </div>
-      {#if order.payment === "cash"}
-        <p class="small muted">{t("Uang yang kamu siapkan, supaya driver membawa kembalian:")}</p>
+    {:else}
+      <fieldset class="stack">
+        <legend class="small"><strong>{t("Bayar ke driver")}</strong></legend>
         <div class="row wrap">
-          <button class="chip" aria-pressed={order.pay_with === 0} onclick={() => (order.pay_with = 0)}>{t("Uang pas")}</button>
-          {#each notes as n (n)}
-            <button class="chip num" aria-pressed={order.pay_with === n} onclick={() => (order.pay_with = n)}>{rupiah(n)}</button>
-          {/each}
+          <button class="chip" aria-pressed={order.payment === "cash"} onclick={() => (order.payment = "cash")}><Icon name="cash" size={18} />{t("Tunai")}</button>
+          <button class="chip" aria-pressed={order.payment === "qris"} onclick={() => ((order.payment = "qris"), (order.pay_with = 0))}><Icon name="qr" size={18} />{t("QRIS driver")}</button>
         </div>
-      {:else}
-        <p class="small muted">{t("Kamu scan QRIS milik driver di akhir perjalanan. Uangnya langsung masuk ke rekening driver. Order ini hanya ditawarkan ke driver yang punya QRIS.")}</p>
-      {/if}
-    </fieldset>
+        {#if order.payment === "cash"}
+          <p class="small muted">{t("Uang yang kamu siapkan, supaya driver membawa kembalian:")}</p>
+          <div class="row wrap">
+            <button class="chip" aria-pressed={order.pay_with === 0} onclick={() => (order.pay_with = 0)}>{t("Uang pas")}</button>
+            {#each notes as n (n)}
+              <button class="chip num" aria-pressed={order.pay_with === n} onclick={() => (order.pay_with = n)}>{rupiah(n)}</button>
+            {/each}
+          </div>
+        {:else}
+          <p class="small muted">{t("Kamu scan QRIS milik driver di akhir perjalanan. Uangnya langsung masuk ke rekening driver. Order ini hanya ditawarkan ke driver yang punya QRIS.")}</p>
+        {/if}
+      </fieldset>
 
-    <label class="field">
-      <span>{t("Patokan (opsional)")}</span>
-      <input bind:value={order.pickup_note} maxlength="140" placeholder={t("Contoh: depan Indomaret, pagar hijau")} />
-    </label>
-
-    {#if favorites.length}
       <label class="field">
-        <span>{t("Driver langganan")}</span>
-        <select bind:value={order.driver}>
-          <option value="">{t("Siapa saja yang terdekat")}</option>
-          {#each favorites as f (f.id)}<option value={f.driver}>{t("Tawarkan dulu ke {1}", f.driver_name)}</option>{/each}
-        </select>
+        <span>{t("Patokan (opsional)")}</span>
+        <input bind:value={order.pickup_note} maxlength="140" placeholder={t("Contoh: depan Indomaret, pagar hijau")} />
       </label>
-    {/if}
 
-    <div class="order">
-      <button class="btn primary block" disabled={busy} onclick={onorder}>
-        {busy ? t("Memesan…") : t("Pesan {1} · {2}", t(label[option.service]), rupiah(option.fare))}
-      </button>
-    </div>
+      {#if favorites.length}
+        <label class="field">
+          <span>{t("Driver langganan")}</span>
+          <select bind:value={order.driver}>
+            <option value="">{t("Siapa saja yang terdekat")}</option>
+            {#each favorites as f (f.id)}<option value={f.driver}>{t("Tawarkan dulu ke {1}", f.driver_name)}</option>{/each}
+          </select>
+        </label>
+      {/if}
+
+      <div class="order">
+        <button class="btn primary block" disabled={busy} onclick={onorder}>
+          {busy ? t("Memesan…") : t("Pesan {1} · {2}", t(label[option.service]), rupiah(option.fare))}
+        </button>
+      </div>
+    {/if}
   {/if}
 </div>
 

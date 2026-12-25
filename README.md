@@ -6,7 +6,7 @@
 - The founder pays the running costs (servers, maps) for now; donations and grants will later, never the people doing the work. Riders are asked Wikipedia-style: rarely, honestly, and never while they are ordering or riding.
 - Food delivery may come later on the same principle.
 
-Status: live at [freejek.org](https://freejek.org) and looking for its first drivers. Motorbike and car rides work end to end as an installable web app (PWA), checked with two-sided browser runs: a rider and a driver on separate phones. How we launch: [docs/launch.md](docs/launch.md). What comes next, and why it waits: [docs/roadmap.md](docs/roadmap.md). Similar projects: [docs/landscape.md](docs/landscape.md).
+Status: a preview at [freejek.org](https://freejek.org). People can look up fares, but rides and driver sign-up stay closed (`FJ_CLOSED=all`) until there is a legal entity and passenger insurance; cars also need a licensed partner. Motorbike and car rides work end to end as an installable web app (PWA), checked with two-sided browser runs: a rider and a driver on separate phones. How we launch: [docs/launch.md](docs/launch.md). What comes next, and why it waits: [docs/roadmap.md](docs/roadmap.md). Similar projects: [docs/landscape.md](docs/landscape.md).
 
 ## What works
 
@@ -32,7 +32,7 @@ Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help an
 | Motorbike and car rides; food later | Car drivers lose the same cut elsewhere, and riders compare both on one screen. Food needs merchants and three-party payouts | Rides are stable in the launch city |
 | No money handling: the rider pays the driver directly | 0% commission needs no escrow or payment licence, and there is nothing to skim | Riders demand in-app payment |
 | Fare = the lower bound of Kepmenhub KP 667/2022 for the pickup's zone, rounded up to Rp500: zone I Rp8,000 for the first 4 km then Rp2,000/km, zone II Rp10,200 then Rp2,550/km, zone III Rp9,200 then Rp2,300/km. Cars, Jabodetabek only: the Kemenhub taksi online floor of Rp3,500/km (band Rp3,500–6,000, unchanged since 2017), at least Rp14,000 for the first 4 km but never above Rp6,000/km. Surge: when riders waiting within 3 km of the pickup (only those who have taken a ride that counts, see below) outnumber free drivers there, the fare rises toward the upper bound (zone I Rp10,000 then Rp2,500/km, II Rp11,200 then Rp2,800/km, III Rp11,000 then Rp2,750/km; cars Rp6,000/km) by the share (waiting − free) / (free + 2), at most 1, rounded down to Rp500. A fare is fixed once ordered and never above what the rider was shown | The lowest fare the law allows, and the driver keeps all of it. The server computes it and shows it before ordering. Surge brings drivers to where riders are stranded (rain, rush hour); the law caps it and all of it goes to the driver Cars stay in Jabodetabek because each province sets its own car tariff (Jawa Tengah and Jawa Timur higher, Sulawesi Tengah lower) | **A lawyer checks the current tariffs before launch**; the car band comes from news reports, not the decree |
-| Road distance from Valhalla, avoiding toll roads (motorbikes are banned there; car tolls aren't in the fare); straight line × 1.5 + 1.5 km if routing is down (on the safe side for the driver) | Fair fares need real roads | Self-host Valhalla before launch (see roadmap) |
+| Road distance from Valhalla, avoiding toll roads (motorbikes are banned there; car tolls aren't in the fare); straight line × 1.5 + 1.5 km if routing is down (on the safe side for the driver) | Fair fares need real roads. We run our own Valhalla: the public one is for light use only | Drivers report wrong distances: fix the road in OpenStreetMap, then refresh the tiles |
 | Offers in waves: up to 3 of the nearest free drivers of the chosen vehicle at a time, 1 km out, then up to 10 km; the rider's favourite driver alone first. When nobody new is left, those who didn't answer are asked again after 30 seconds; those who declined never. No acceptance rates, no penalties | Riders get the closest driver; drivers stay free to say no | Many drivers per area |
 | Two-way ratings: thumbs up or down with tags, shown as a percent after 5 ratings ("Penumpang baru" before that). Either side can block the other. No automatic suspension | One bad first rating shouldn't define anyone, and a person, not a formula, decides who leaves | Enough trips to see patterns |
 | A ride counts towards ratings, a driver's trip count and the public numbers only if the driver's phone, heard from in the last 2 minutes (the app sends its position right before both), was within 500 m of the pickup when it started and of the destination when it ended (on trips under 1,250 m: within 0.4 of the distance), at a speed under 108 km/h. Any other ride completes the same, with the fare in the driver's earnings | Throwaway accounts could farm ratings and numbers with rides that never happened. Weak GPS may cost a rating, never a ride or money | Phones are verified, or many honest rides don't count (`counted` in `trips`) |
@@ -97,11 +97,12 @@ npm run check                       # type check
 | Setting | What it does |
 | --- | --- |
 | `FJ_PHOTON_URL` | Place search ([Photon](https://github.com/komoot/photon)). Empty: search is off, riders tap the map |
-| `FJ_VALHALLA_URL` | Road routing ([Valhalla](https://github.com/valhalla/valhalla)). Empty: straight line × 1.5 + 1.5 km |
+| `FJ_VALHALLA_URL` | Road routing ([Valhalla](https://github.com/valhalla/valhalla)). In Docker it defaults to our own, `http://valhalla:8002`. Empty: straight line × 1.5 + 1.5 km |
 | `FJ_DONATION_QRIS`, `FJ_DONATION_BANK` | The yayasan's QRIS image URL and bank line. Both empty: no donation asks anywhere |
 | `FJ_SUPPORT_WHATSAPP`, `FJ_SUPPORT_HOURS` | The support number (E.164) and hours shown in `/bantuan` |
 | `FJ_APK` | Where drivers on Android phones download the app, e.g. `https://github.com/ptrkhh/freejek/releases/latest/download/freejek.apk`. Unset: they are offered the home screen shortcut |
 | `FJ_MAIL` | `1` once Supabase can send email (its SMTP is set, and the redirect list has `/sandi` on both sites): shows "Lupa kata sandi?". Freejek sends from no-reply@freejek.org, a Lark public mailbox (450 a day); the text is in [docs/emails](docs/emails/reset-password.html) and pasted into Supabase |
+| `FJ_CLOSED` | What isn't open yet. Empty: nothing. `car`: no car fares, orders or driver sign-up. `all` (or any other value): fares for motorbikes only, no orders, no driver sign-up; drivers can ask on WhatsApp to be told. The test site has its own: `FJ_STAGING_CLOSED` in `.env` |
 | `FJ_SCHEMA` | Unset on the live site. The test site sets `staging`: its tables live in that schema of the same Supabase project, its files in a `staging/` folder |
 
 ## Put it online
@@ -120,6 +121,14 @@ docker compose up -d --build --remove-orphans    # builds the app and server, th
   - Release: raise `version` in `src-tauri/tauri.conf.json`, `npx tauri android build --apk --target aarch64 armv7`, then upload the APK as `freejek.apk` to a new GitHub release. `FJ_APK` turns on the driver page's download button. Signing reads `src-tauri/gen/android/keystore.properties` (`storeFile`, `password`, `keyAlias`; never committed). Lose that key and no installed app can be updated again.
   - Test: `npx tauri android build --debug --apk --target x86_64 --config '{"app":{"windows":[{"title":"Freejek","url":"https://staging.freejek.org"}]}}'`, `adb install -g` it on an emulator, then `test/staging/run.sh android` (the service only; try the page on a phone).
 - **Backups:** Supabase's free plan keeps none, so the `backup` service dumps the database to MEGA at every start and nightly at 02:30 WIB, keeping 30 days (restore steps in `compose.yaml`). Driver photos and documents in Supabase Storage aren't backed up.
+- **Place search and routing** run here too (`photon` and `valhalla` in `compose.yaml`), on OpenStreetMap data that ages, so refresh both once a month. Live data stays in use until the restart, which takes seconds:
+
+  ```sh
+  docker compose run --rm photon import && docker compose restart photon
+  docker compose run --rm valhalla import && docker compose restart valhalla
+  ```
+
+  Valhalla's import downloads 2 GB, takes about 10 minutes on 4 cores and up to 12 GB of disk while it runs, and leaves 2 GB. If it fails, the old tiles stay. While Valhalla is down, quotes and orders still work, on the estimated distance (`docker compose logs app` says `valhalla failed`). To go back to the public server, put `FJ_VALHALLA_URL=https://valhalla1.openstreetmap.de` in `.env` and run `docker compose up -d app staging`.
 - **Rate limits:** requests are limited per visitor IP, taken from Cloudflare's `CF-Connecting-IP` header, so never expose port 8090 directly: anyone could fake that header.
 - **Crashes** in riders' and drivers' browsers are sent to `POST /api/fj/error` and logged as `client error` with their stack (`docker compose logs app`); the app shows a reload button instead of a bare "500".
 
