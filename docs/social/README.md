@@ -60,8 +60,7 @@ Made on 25 Dec 2026 as one set, to be sent in this order; the times are planned,
 
 | Post | When (WIB) | About |
 | --- | --- | --- |
-| `post-1`, `post-3`, `ig-3`, `ig-4` | Published 25 Dec | What Freejek is; the first ojek; your data |
-| `ig-5` | 25 Dec, 17:00 | How drivers will be checked |
+| `post-1`, `post-3`, `ig-3`, `ig-4`, `ig-5` | Published 25 Dec | What Freejek is; the first ojek; your data; how drivers will be checked |
 | `ig-6` | 25 Dec, 20:00 | Where Rp 10.000 goes |
 | `ig-7` | 26 Dec, 10:00 | The founder |
 | `ig-8` | 26 Dec, 14:00 | An example fare |
