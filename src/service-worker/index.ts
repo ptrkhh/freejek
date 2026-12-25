@@ -10,8 +10,8 @@ sw.addEventListener("push", (e) => {
   e.waitUntil(
     (async () => {
       const windows = await sw.clients.matchAll({ type: "window", includeUncontrolled: true });
-      // The open app already shows the change; a notification on top would only be noise.
-      if (windows.some((w) => w.visibilityState === "visible")) return;
+      // The page a notice opens already shows the news; any other page, the staff's dashboard included, doesn't.
+      if (windows.some((w) => w.visibilityState === "visible" && new URL(w.url).pathname === data.url)) return;
       await sw.registration.showNotification(data.title || "Freejek", {
         body: data.body,
         tag: data.tag,

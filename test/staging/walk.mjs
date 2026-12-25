@@ -178,6 +178,25 @@ try {
   if (!sql(`select 1 from ${SCHEMA}.ratings where trip = '${again.id}' and author = '${driver.id}' and block`).length) throw new Error("the block wasn't saved");
   console.log("blocked from the order");
   await api(rider, `trips/${again.id}/cancel`, {});
+  // With notifications already allowed, signing in registers the browser for pushes, also after signing out.
+  const n = await context(null, "notified");
+  await n.addInitScript((endpoint) => {
+    const sub = { endpoint, toJSON: () => ({ endpoint, keys: { p256dh: "x", auth: "y" } }), unsubscribe: async () => true };
+    Object.defineProperty(Notification, "permission", { get: () => "granted" });
+    Notification.requestPermission = async () => "granted";
+    PushManager.prototype.getSubscription = PushManager.prototype.subscribe = async () => sub;
+  }, `https://fcm.googleapis.com/fcm/send/walk-${tag}`);
+  const registered = () => sql(`select 1 from ${SCHEMA}.devices where user_id = '${rider.id}'`).length;
+  for (const time of ["first", "second"]) {
+    await signIn(n, rider);
+    await n.waitForTimeout(2000);
+    if (!registered()) throw new Error(`no push registration after the ${time} sign-in`);
+    await n.goto(`${SITE}/akun`);
+    await n.getByRole("button", { name: "Keluar" }).click();
+    await n.waitForTimeout(2000);
+    if (registered()) throw new Error("signing out left the push registration");
+  }
+  console.log("pushes registered at each sign-in");
 } catch (e) {
   console.log("FAILED:", e.message.split("\n")[0]);
   for (const pg of browser.contexts().flatMap((c) => c.pages())) await pg.screenshot({ path: `${DIR}fail-${pg.url().split("/")[3] || "home"}.png` }).catch(() => {});
