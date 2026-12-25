@@ -265,6 +265,7 @@ try {
   // The driver never left the pickup, so the ride above completed but doesn't count.
   ok("a ride that never moved isn't counted", sql(`select 1 from ${SCHEMA}.trips where id = '${t1.json?.id}' and not counted`).rows.length === 1);
   ok("nor in the stats", stats1.status === 200 && stats1.json?.trips === stats0.json?.trips, JSON.stringify(stats1.json));
+  ok("a driver who just drove can't delete the account yet", (await call(B.sb, "account", undefined, "DELETE")).json?.code === "recent_trip");
   ok("driver goes offline", (await call(B.sb, "driver/online", { online: false, lat: pickup.lat, lon: pickup.lon })).status === 200);
   ok("no live driver or trip rows for test accounts", sql(`select (select count(*) from public.drivers where user_id in ('${A.id}','${B.id}')) + (select count(*) from public.trips where rider in ('${A.id}','${B.id}'))`).rows[0] === "[0]");
 } catch (e) {
@@ -278,6 +279,8 @@ try {
     }
   };
   for (const c of channels) await step("stop live updates", () => c.stop());
+  // First, as a driver's account is held for a week after a trip.
+  if (trips.length) await step("delete trips", () => console.log("cleanup:", sql(`delete from ${SCHEMA}.trips where id in (${trips.map((t) => `'${t}'`).join(",")})`).tag));
   // Accounts go through the app's own route, which also removes a driver's files; SQL is the fallback.
   for (const p of people.filter((p) => !p.deleted))
     await step(`delete account ${p.name}`, async () => {
@@ -286,7 +289,6 @@ try {
     });
   if (A) await step("deleted account", async () => ok("deleted account can't sign in", !!(await client().auth.signInWithPassword({ email: A.email, password })).error));
   if (reports.length) await step("delete reports", () => sql(`delete from ${SCHEMA}.reports where id in (${reports.map((r) => `'${r}'`).join(",")})`));
-  if (trips.length) await step("delete trips", () => console.log("cleanup:", sql(`delete from ${SCHEMA}.trips where id in (${trips.map((t) => `'${t}'`).join(",")})`).tag));
   // Only this run's rows: the test site keeps others' (testers' accounts, the walk-through's).
   const list = (xs) => xs.map((x) => `'${x}'`).join(",") || "null";
   const ids = list(people.map((p) => p.id));
