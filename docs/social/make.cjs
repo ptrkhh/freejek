@@ -51,8 +51,8 @@ const arts = {
   tiles: ({ items }) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">${items.map(([i, text]) => `<div style="display:flex;align-items:center;gap:28px;padding:44px 36px;border-radius:32px;background:#EEF0FF;font-size:52px;font-weight:700">${icon(i, 88)}${text}</div>`).join('')}</div>`,
   bars: () => `<div style="display:grid;gap:48px">${bar('Dipotong 8%', 8)}${bar('Freejek, 0%', 0)}</div>`,
   founder: () => `<img src="${image('../../static/patrick.jpg')}" style="width:460px;height:460px;border-radius:50%">`,
-  // Down to the fare: below it the screen has the order button, and nobody can order yet.
-  phone: () => `<div style="position:absolute;left:235px;top:436px;width:610px;height:914px;overflow:hidden;box-sizing:border-box;border:14px solid #16181D;border-bottom:0;border-radius:64px 64px 0 0;background:#fff"><img src="${image('screens/quote.png')}" style="width:100%;height:888px;object-fit:cover;object-position:top;display:block"></div>`,
+  // Down to the fare.
+  phone: () => `<div style="position:absolute;left:248px;top:436px;width:584px;height:914px;overflow:hidden;box-sizing:border-box;border:14px solid #16181D;border-bottom:0;border-radius:64px 64px 0 0;background:#fff"><img src="${image('screens/quote.png')}" style="width:100%;height:882px;object-fit:cover;object-position:top;display:block"></div>`,
   steps: ({ items }) => `<div style="display:grid;gap:22px">${items.map(([shot, text], i) => `<div style="display:flex;align-items:center;gap:24px;height:178px;padding:0 28px;border-radius:32px;background:#fff"><b style="font-size:88px;color:#2F3BD9;width:56px">${i + 1}</b><span style="flex:1;font-size:40px;font-weight:700;line-height:1.15">${text}</span><img src="${image(`screens/${shot}.png`)}" style="width:540px;display:block"></div>`).join('')}</div>`,
 };
 
