@@ -297,7 +297,9 @@ func (f *fj) driverPing(e *Event) error {
 		return reply(e, fail(http.StatusBadRequest, "outside_area"))
 	}
 	online := false
+	var trip *store.Record
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
+		trip = nil
 		d, err := tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": e.Auth.Id})
 		if err != nil {
 			return fail(http.StatusNotFound, "not_a_driver")
@@ -310,11 +312,14 @@ func (f *fj) driverPing(e *Event) error {
 			return err
 		}
 		t, err := tx.FindFirstRecordByFilter("trips", "driver = {:u} and "+liveStatuses, store.Params{"u": e.Auth.Id})
-		if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return nil
+		} else if err != nil {
+			return err // not "no trip": the app would believe it
 		}
 		t.Set("driver_location", p)
 		t.Set("driver_location_at", now)
+		trip = t
 		return tx.Save(t)
 	})
 	if err != nil {
@@ -325,7 +330,8 @@ func (f *fj) driverPing(e *Event) error {
 		out["notices"] = f.collect(e.Auth.Id)
 		return e.JSON(http.StatusOK, out)
 	}
-	// Supabase Realtime can drop an insert: the app shows an offer it missed.
+	// Supabase Realtime can miss a change, and a phone the reply to its own: the app shows the trip and the offer it has.
+	out["trip"] = trip
 	if o, err := f.app.FindFirstRecordByFilter("offers", "driver = {:u} and status = 'pending'", store.Params{"u": e.Auth.Id}); err == nil {
 		out["offer"] = o
 	}

@@ -125,3 +125,36 @@ func TestMissedOfferComesBack(t *testing.T) {
 		t.Errorf("a driver who handed it back was asked again: %d offers", n)
 	}
 }
+
+// The live connection can miss a change, so every ping's reply says which trip the driver is on, if any.
+func TestPingBringsTrip(t *testing.T) {
+	s := serve(t, Config{Wave: 2 * time.Second, SearchTimeout: time.Minute})
+	_, rider := s.user("Rina", "+6281234567890")
+	d, driver := s.driver("Budi", map[string]any{"online": true, "location_at": ago(0)})
+	ping := func(tok string) map[string]any {
+		t.Helper()
+		r := s.post("/api/fj/driver/ping", tok, A)
+		s.want(r, 200, "ping")
+		return r.body
+	}
+	none := func(when string) {
+		t.Helper()
+		if trip, ok := ping(driver)["trip"]; !ok || trip != nil {
+			t.Errorf("%s: trip %v (said: %v), want null", when, trip, ok)
+		}
+	}
+	none("before any trip")
+	r := s.post("/api/fj/trips", rider, map[string]any{"pickup": A, "dropoff": B, "fare": 99999})
+	s.want(r, 200, "ordering")
+	id := r.body["id"].(string)
+	s.want(s.post("/api/fj/offers/"+s.pending(d.GetString("user_id"), 3*time.Second)+"/accept", driver, nil), 200, "accepting")
+	if trip, _ := ping(driver)["trip"].(map[string]any); trip["id"] != id || trip["status"] != "accepted" || trip["rider_name"] != "Rina" {
+		t.Errorf("on a trip: %v", trip)
+	}
+	key := s.post("/api/fj/driver/key", driver, nil).body["key"].(string)
+	if _, ok := ping(key)["trip"]; ok {
+		t.Error("the Android service, which only needs notices, got the trip")
+	}
+	s.want(s.post("/api/fj/trips/"+id+"/cancel", rider, map[string]any{"reason": "x"}), 200, "cancelling")
+	none("after the rider cancelled")
+}
