@@ -24,7 +24,7 @@ Students already sell each other rides in WhatsApp groups ("anjem", antar jemput
 
 Student counts: [GoodStats, 2025](https://data.goodstats.id/statistic/universitas-terbuka-jadi-ptn-dengan-mahasiswa-terbanyak-di-indonesia-2025-tembus-16-juta-Di73b).
 
-- **Main risk: price.** Anjem costs about Rp 5,000 up to 3 km; the legal minimum we follow is Rp 8,000. From 4 km the gap is about Rp 1,000, so lead with trips to the station and the terminal. Ask the lawyer whether the tariff floor binds student drivers.
+- **Main risk: price.** Anjem costs about Rp 5,000 up to 3 km; the legal minimum we follow is Rp 8,000. From 4 km the gap is about Rp 1,000, so lead with trips to the station and the terminal. The minimum binds every order made through the app, whoever drives.
 - **Few drivers, enough orders each.** NUjek approved about 30,000 drivers, and one described idling without orders ([Mojok, 2025](https://mojok.co/liputan/ragam/nasib-ojol-nu-nujek-yang-tak-jelas/)). Zendo claims 700 drivers across 70+ cities ([Katadata, 2025](https://katadata.co.id/amp/berita/nasional/677e1ee90b7d4/apa-itu-zendo-ojek-online-muhammadiyah-gratiskan-biaya-admin/)). Start with 20, and add more only when they are busy.
 
 ## Wrong if
@@ -40,7 +40,7 @@ After a month with 20 drivers, any of these means we stop and rethink the place 
 ## In what order
 
 1. **The Android app**, downloaded from freejek.org. Google's check of unverified apps in Indonesia covers seven app stores since 30 September 2026, not direct downloads, which follow in 2027 ([guide](https://developer.android.com/developer-verification/guides), [FAQ](https://developer.android.com/developer-verification/guides/faq)). [Another Google page](https://developer.android.com/developer-verification/guides/limited-distribution) says otherwise, so try it on real phones first.
-2. **The "Before launch" list** in [roadmap.md](roadmap.md), above all the legal check. The named person and the support number are done (24 Dec 2026).
+2. **The "Before launch" list** in [roadmap.md](roadmap.md), above all its lawful order: no ride before the legal entity and passenger insurance. The named person and the support number are done (24 Dec 2026).
 3. **Social media**: accounts named freejek.org, with the profile and first posts in [social](social/README.md). The founder approves each post.
 4. **Talk to one anjem group** in person. This is outreach: it needs the founder's OK.
 5. Twenty drivers, one month, then the list above.
