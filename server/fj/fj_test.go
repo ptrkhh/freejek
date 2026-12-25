@@ -495,6 +495,22 @@ func TestPush(t *testing.T) {
 		t.Fatalf("push headers: %v", got)
 	}
 	mu.Unlock()
+
+	// Staff get theirs also when the phone was off for hours, say overnight.
+	if _, err := s.app.Exec("update users set staff = true where id = $1", u.Id); err != nil {
+		t.Fatal(err)
+	}
+	f.notifyStaff("staff_sos", "Rina")
+	for end := time.Now().Add(3 * time.Second); hits.Load() == 1; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("no push to staff")
+		}
+	}
+	mu.Lock()
+	if got.Get("TTL") != "86400" {
+		t.Errorf("a staff notice is kept %s seconds, want a day", got.Get("TTL"))
+	}
+	mu.Unlock()
 	gone.Store(true)
 	f.notify(u.Id, "arrived", "/", time.Minute, "Budi", "B 1234 XYZ")
 	for end := time.Now().Add(3 * time.Second); ; time.Sleep(10 * time.Millisecond) {
