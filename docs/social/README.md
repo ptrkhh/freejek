@@ -20,7 +20,7 @@ Every account is registered to a freejek.org mailbox, never a private one. A per
 
 ## First posts
 
-On Facebook: 1 went out on 25 Dec 2026; 2 is scheduled for 28 Dec and 3 for 30 Dec, both 19:00 WIB.
+On Facebook: 1 went out on 25 Dec 2026; 2 is scheduled for 28 Dec with the new text and image below, and 3 for 30 Dec, both 19:00 WIB.
 
 Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "sudah tersedia di kotamu".
 
@@ -30,10 +30,16 @@ Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "
    > Freejek nirlaba. Kamu bayar langsung ke driver, tunai atau QRIS miliknya. Aplikasinya tidak mengambil apa-apa.
    >
    > Kami baru mulai, dan belum ada driver di sebagian besar tempat. Kenal driver ojek? Kirim ini ke mereka. freejek.org
-2. **[post-2.png](post-2.png)**
-   > Untuk driver: Anda tidak perlu menunggu Freejek ramai. Daftar, dan setelah dokumen Anda diperiksa, Anda mendapat tautan pribadi. Kirim ke pelanggan langganan, dan mereka memesan langsung ke Anda. Ongkosnya dihitung otomatis dari tarif resmi, dan seluruhnya milik Anda.
+2. **[2026-12-28.jpg](2026-12-28.jpg)** (replaces [post-2.png](post-2.png), which promised that customers order "langsung ke Anda"; in the app that driver is only asked first)
+   > Untuk driver: punya pelanggan langganan? Dengan link pribadi dari Freejek, order mereka ditawarkan ke Anda lebih dulu.
    >
-   > Gratis. Tidak ada iuran, tidak ada saldo yang ditahan. freejek.org/driver
+   > Daftar, dan setelah dokumen Anda diperiksa, Anda mendapat link itu. Kirim ke pelanggan, supaya mereka bisa menyimpan Anda sebagai driver langganan dan memesan dari sana. Kalau Anda sedang offline, terlalu jauh, atau tidak mengambil ordernya, order itu ditawarkan ke driver lain.
+   >
+   > Ongkosnya dihitung otomatis dari tarif resmi, dan seluruhnya milik Anda. Gratis: tidak ada iuran, tidak ada saldo yang ditahan.
+   >
+   > Freejek baru mulai dan order masih sedikit, jadi tetap pakai aplikasi Anda yang sekarang.
+   >
+   > https://freejek.org/driver
 3. **[post-3.png](post-3.png)**
    > Wikipedia membuat pengetahuan gratis. Freejek ingin membuat hal yang sama untuk perjalanan: aplikasi yang tidak hidup dari potongan ongkos driver.
    >
@@ -41,7 +47,7 @@ Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "
 
 ## Facebook queue, January 2027
 
-Ten posts, one each at 19:00 WIB on 1, 4, 6, 8, 11, 13, 15, 18, 20 and 22 January 2027. Texts, image words and sources are in [posts.json](posts.json); the image is `<date>.jpg`. **Refill the queue before 22 January 2027**: Facebook schedules at most 30 days ahead, so it can't be filled further.
+The post of 28 December 2026 and ten more, one each at 19:00 WIB on 1, 4, 6, 8, 11, 13, 15, 18, 20 and 22 January 2027. Texts, image words and sources are in [posts.json](posts.json); the image is `<date>.jpg`. Say *link pribadi*, as the app does, and never that an order goes straight to one driver. **Refill the queue before 22 January 2027**: Facebook schedules at most 30 days ahead, so it can't be filled further.
 
 To add posts, replace the entries in `posts.json` with the new ones (old images stay) and run, from the repo root:
 

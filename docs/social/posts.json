@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-28",
+    "small": "Untuk driver ojek",
+    "big": "Satu link. Order pelanggan Anda ditawarkan ke Anda lebih dulu.",
+    "foot": "Seluruh ongkos milik Anda",
+    "caption": "Untuk driver: punya pelanggan langganan? Dengan link pribadi dari Freejek, order mereka ditawarkan ke Anda lebih dulu.\n\nDaftar, dan setelah dokumen Anda diperiksa, Anda mendapat link itu. Kirim ke pelanggan, supaya mereka bisa menyimpan Anda sebagai driver langganan dan memesan dari sana. Kalau Anda sedang offline, terlalu jauh, atau tidak mengambil ordernya, order itu ditawarkan ke driver lain.\n\nOngkosnya dihitung otomatis dari tarif resmi, dan seluruhnya milik Anda. Gratis: tidak ada iuran, tidak ada saldo yang ditahan.\n\nFreejek baru mulai dan order masih sedikit, jadi tetap pakai aplikasi Anda yang sekarang.\n\nhttps://freejek.org/driver",
+    "sources": []
+  },
+  {
     "date": "2027-01-01",
     "blue": true,
     "small": "Selamat tahun baru 2027",
@@ -117,7 +125,7 @@
     "small": "Untuk driver yang sudah lama narik",
     "big": "Satu nasihat untuk driver baru?",
     "foot": "Tulis di komentar",
-    "caption": "Kalau besok pagi ada teman yang mulai narik untuk pertama kali, apa satu nasihat Anda?\n\nBoleh soal apa saja: jam ramai, tempat menunggu order, servis motor, jas hujan, atau cara menghadapi penumpang yang sulit.\n\nTulis di komentar, supaya driver baru bisa ikut membaca.\n\nFreejek juga masih mencari driver pertamanya: freejek.org/driver",
+    "caption": "Kalau besok pagi ada teman yang mulai narik untuk pertama kali, apa satu nasihat Anda?\n\nBoleh soal apa saja: jam ramai, tempat menunggu order, servis motor, jas hujan, atau cara menghadapi penumpang yang sulit.\n\nTulis di komentar, supaya driver baru bisa ikut membaca.\n\nFreejek juga sedang mencari driver: https://freejek.org/driver",
     "sources": []
   }
 ]
