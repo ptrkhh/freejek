@@ -8,7 +8,7 @@ One name everywhere: **freejek.org**, which is also the address of the app. On X
 | Facebook page | Drivers, who meet in groups there | Post |
 | YouTube, X, Threads | Nobody yet | Reserve the name |
 
-Every account is registered to a freejek.org mailbox, never a private one. Two-step sign-in on. Posts don't need the founder's OK (25 Dec 2026); messages to people do.
+Every account is registered to a freejek.org mailbox, never a private one. A person creates it: Instagram and X forbid automated sign-ups and browser automation. Posts then go out through the official APIs (Composio), which need an Instagram professional account and a Facebook page; Instagram takes only JPEG. Two-step sign-in on. Posts don't need the founder's OK (25 Dec 2026); messages to people do.
 
 ## Profile
 
