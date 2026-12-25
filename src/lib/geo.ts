@@ -13,14 +13,14 @@ export const STALE_MS = 120000;
 
 export const etaMinutes = (a: Point, b: Point) => Math.max(1, Math.round((haversine(a, b) * 1.3) / (20000 / 60)));
 
-/** The device's position, or null if denied, unavailable or too slow. */
-export function position(timeout = 10000): Promise<Point | null> {
+/** The device's position, at most maximumAge ms old, or null if denied, unavailable or too slow. */
+export function position(timeout = 10000, maximumAge = 30000): Promise<Point | null> {
   return new Promise((resolve) => {
     if (!navigator.geolocation) return resolve(null);
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
       () => resolve(null),
-      { enableHighAccuracy: true, timeout, maximumAge: 30000 },
+      { enableHighAccuracy: true, timeout, maximumAge },
     );
   });
 }
