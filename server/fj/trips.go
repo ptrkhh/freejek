@@ -36,6 +36,9 @@ func (f *fj) createTrip(e *Event) error {
 	if err := e.BindBody(&r); err != nil {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
+	if f.cfg.closed(r.Service) {
+		return reply(e, fail(http.StatusForbidden, "not_open"))
+	}
 	me := e.Auth
 	if me.GetString("phone") == "" {
 		return reply(e, fail(http.StatusBadRequest, "phone_required"))

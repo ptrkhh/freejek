@@ -25,6 +25,7 @@ services:
       FJ_SUPPORT_WHATSAPP: ${FJ_SUPPORT_WHATSAPP:-}
       FJ_SUPPORT_HOURS: ${FJ_SUPPORT_HOURS:-}
       FJ_APK: ${FJ_APK:-}
+      FJ_CLOSED: ${FJ_CLOSED:-} # all: a preview without rides or driver sign-up; car: only cars are closed
       FJ_MAIL: ${FJ_MAIL:-} # 1 once Supabase can send email: shows "Lupa kata sandi?"
     logging: *logs
     restart: unless-stopped
@@ -38,6 +39,7 @@ services:
     environment:
       <<: *app-env
       FJ_SCHEMA: staging
+      FJ_CLOSED: ${FJ_STAGING_CLOSED:-}
     logging: *logs
     restart: unless-stopped
 

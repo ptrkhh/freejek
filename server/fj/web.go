@@ -59,10 +59,11 @@ var (
 // what the server writes. Private pages, about one driver or one trip, stay out of search engines.
 func (f *fj) preview(index []byte, page string) (body []byte, private bool) {
 	var title, about string
+	closed := f.cfg.closed("bike")
 	switch dir, rest, _ := strings.Cut(page, "/"); dir {
 	case "d":
 		private = true
-		if d, u, err := f.linked(rest); err == nil {
+		if d, u, err := f.linked(rest); err == nil && !closed {
 			name := firstName(u)
 			ride := "ojek"
 			if d.GetString("vehicle_type") == "car" {
@@ -75,6 +76,12 @@ func (f *fj) preview(index []byte, page string) (body []byte, private bool) {
 		title, about = "Ikuti perjalanan ini di Freejek", "Lihat posisi driver di peta, tanpa perlu akun."
 	case "driver":
 		title, about = "Narik tanpa potongan di Freejek", "Seluruh ongkos untuk Anda. Tanpa iuran, tanpa saldo yang ditahan."
+		if closed {
+			about = "Perjalanan belum dibuka. Nanti seluruh ongkos untuk Anda, tanpa iuran dan tanpa saldo yang ditahan."
+		}
+	}
+	if title == "" && closed {
+		title, about = "Freejek: ojek online tanpa potongan", "Perjalanan belum dibuka. Nanti ongkos yang kamu bayar 100% untuk driver."
 	}
 	if title == "" {
 		return index, private
@@ -121,9 +128,9 @@ func (f *fj) serveWeb(mux *http.ServeMux) error {
 		if f.cfg.testSite() {
 			h.Set("X-Robots-Tag", "noindex") // so nobody finds the test site by search and signs up there
 		}
-		if name := strings.TrimPrefix(path.Clean("/"+r.PathValue("path")), "/"); name != "" {
+		if name := strings.TrimPrefix(path.Clean("/"+r.PathValue("path")), "/"); name != "" || f.cfg.closed("bike") { // closed: the home page's preview says so too
 			if st, err := fs.Stat(site, name); err != nil || st.IsDir() { // no folder listings
-				if _, err := fs.Stat(site, path.Join(name, "index.html")); err != nil {
+				if _, err := fs.Stat(site, path.Join(name, "index.html")); err != nil || name == "" {
 					body, private := f.preview(index, name)
 					if private {
 						h.Set("X-Robots-Tag", "noindex")
