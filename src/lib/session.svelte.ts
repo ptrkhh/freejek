@@ -38,8 +38,10 @@ function show(user: Row | null) {
 
 // Signing out drops this browser's push registration, and browsers drop them too. The permission stays, so nothing
 // would ask again and pushes would stop unnoticed.
+let leaving = false;
+let renewing: Promise<unknown> | undefined;
 function renewPush() {
-  if (session.user && pushState() === "granted") enablePush().catch(() => {});
+  if (!leaving && session.user && pushState() === "granted") renewing = enablePush().catch(() => {});
 }
 
 /** Reads the person's profile again, e.g. after signing in. Keeps what it had when offline. */
@@ -80,9 +82,13 @@ export async function saveProfile(fields: Record<string, unknown>) {
 }
 
 export async function signOut() {
+  leaving = true;
+  // A registration still on its way would arrive after the removal and outlive it. Not for long: it may never finish.
+  await Promise.race([renewing, new Promise((r) => setTimeout(r, 3000))]);
   await unsubscribePush().catch(() => {});
   await sb.auth.signOut({ scope: "local" }); // this device only, as before
   show(null);
+  leaving = false;
 }
 
 async function unsubscribePush() {

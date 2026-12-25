@@ -186,6 +186,8 @@ try {
     Notification.requestPermission = async () => "granted";
     PushManager.prototype.getSubscription = PushManager.prototype.subscribe = async () => sub;
   }, `https://fcm.googleapis.com/fcm/send/walk-${tag}`);
+  // A slow registration, so that a quick sign-out overtakes it unless the app waits for it.
+  await n.route("**/api/fj/push", async (r) => (r.request().method() === "POST" && (await new Promise((f) => setTimeout(f, 700))), r.continue()));
   const registered = () => sql(`select 1 from ${SCHEMA}.devices where user_id = '${rider.id}'`).length;
   for (const time of ["first", "second"]) {
     await signIn(n, rider);
@@ -198,6 +200,7 @@ try {
   }
   console.log("pushes registered at each sign-in");
 } catch (e) {
+  process.exitCode = 1;
   console.log("FAILED:", e.message.split("\n")[0]);
   for (const pg of browser.contexts().flatMap((c) => c.pages())) await pg.screenshot({ path: `${DIR}fail-${pg.url().split("/")[3] || "home"}.png` }).catch(() => {});
 } finally {
