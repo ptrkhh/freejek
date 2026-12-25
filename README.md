@@ -99,7 +99,7 @@ npm run check                       # type check
 | `FJ_DONATION_QRIS`, `FJ_DONATION_BANK` | The yayasan's QRIS image URL and bank line. Both empty: no donation asks anywhere |
 | `FJ_SUPPORT_WHATSAPP`, `FJ_SUPPORT_HOURS` | The support number (E.164) and hours shown in `/bantuan` |
 | `FJ_APK` | Where drivers on Android phones download the app, e.g. `https://github.com/ptrkhh/freejek/releases/latest/download/freejek.apk`. Unset: they are offered the home screen shortcut |
-| `FJ_MAIL` | `1` once Supabase can send email (its SMTP is set, and the redirect list has `/sandi` on both sites): shows "Lupa kata sandi?" |
+| `FJ_MAIL` | `1` once Supabase can send email (its SMTP is set, and the redirect list has `/sandi` on both sites): shows "Lupa kata sandi?". Freejek sends from no-reply@freejek.org, a Lark public mailbox (450 a day); the text is in [docs/emails](docs/emails/reset-password.html) and pasted into Supabase |
 | `FJ_SCHEMA` | Unset on the live site. The test site sets `staging`: its tables live in that schema of the same Supabase project, its files in a `staging/` folder |
 
 ## Put it online
