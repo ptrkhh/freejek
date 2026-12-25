@@ -17,6 +17,8 @@ export type Config = {
   mail: boolean;
   /** Where drivers download the Android app, once there is one to offer. */
   apk: string;
+  /** What isn't open yet (FJ_CLOSED): "" nothing, "car" rides by car, anything else every ride and driver sign-up. */
+  closed: string;
 };
 
 // The profile as last seen, so the app opens signed in even offline.
@@ -24,6 +26,9 @@ const cached = () => JSON.parse(localStorage.getItem("fj.user") ?? "null") as Ro
 
 /** user: the signed-in person's users row, plus their email. */
 export const session = $state({ user: cached(), config: null as Config | null });
+
+/** No rides and no driver sign-up yet: the site is a preview. */
+export const closed = () => !!session.config?.closed && session.config.closed !== "car";
 
 function show(user: Row | null) {
   const arrived = user && user.id !== session.user?.id;
@@ -70,6 +75,7 @@ export function boot() {
     const l = session.user?.locale;
     if (l === "id" || l === "en") setLocale(l);
     session.config = await fj<Config>("config").catch(() => null);
+    if (!session.config) booted = undefined; // the next screen asks again: without it, closed() can't know
     renewPush();
   })();
   return booted;

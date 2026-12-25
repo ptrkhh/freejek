@@ -62,7 +62,7 @@
         <li><button onclick={() => { signOut(); open = false; }}><Icon name="logout" />{t("Keluar")}</button></li>
       {/if}
     </ul>
-    <p class="muted small">{t("Freejek: ojek dan taksi online tanpa potongan. Seluruh ongkos untuk driver.")}</p>
+    <p class="muted small">{t("Freejek: ojek online tanpa potongan. Seluruh ongkos untuk driver.")}</p>
   </nav>
 </dialog>
 
