@@ -521,12 +521,13 @@ func (f *fj) deleteAccount(e *Event) error {
 					fields = append(fields, "pickup_address", "pickup_note", "dropoff_address", "route")
 					t.Set("pickup", coarse(t.GetGeoPoint("pickup")))
 					t.Set("dropoff", coarse(t.GetGeoPoint("dropoff")))
+					t.Set("driver_location", nil) // where the driver finished: the exact destination
 					if _, err := tx.Exec("delete from messages where trip = $1", t.Id); err != nil {
 						return err
 					}
-				}
-				if _, err := tx.Exec("delete from offers where trip = $1", t.Id); err != nil {
-					return err
+					if _, err := tx.Exec("delete from offers where trip = $1", t.Id); err != nil {
+						return err
+					}
 				}
 			}
 			for _, k := range fields {

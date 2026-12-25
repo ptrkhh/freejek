@@ -98,4 +98,7 @@ func TestHeldAccounts(t *testing.T) {
 	}
 	report(rider, trip, "safety")
 	held(driver, "open_report", "a reported driver who handed the trip back")
+	s.want(s.post("/api/fj/trips/"+trip+"/cancel", rider, map[string]any{"reason": "x"}), 200, "cancelling")
+	s.want(remove(rider), 204, "the rider who reported that driver")
+	held(driver, "open_report", "a reported driver who handed the trip back, the rider gone")
 }
