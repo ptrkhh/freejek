@@ -70,7 +70,7 @@ func TestPreviews(t *testing.T) {
 	}{
 		"/":                             {"tanpa potongan", true},
 		"/driver":                       {"Narik tanpa potongan", true},
-		"/d/" + d.GetString("code"):     {`langsung ke Budi&#34;&gt;&lt;script&gt;x&lt;/script&gt;"`, false},
+		"/d/" + d.GetString("code"):     {`Pesan ojek ke Budi&#34;&gt;&lt;script&gt;x&lt;/script&gt;"`, false},
 		"/d/abcdefgh":                   {"tanpa potongan", false},
 		"/s/abcdefghijklmnopqrstuvwxyz": {"Ikuti perjalanan", false},
 	} {

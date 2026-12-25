@@ -68,7 +68,7 @@ func (f *fj) preview(index []byte, page string) (body []byte, private bool) {
 			if d.GetString("vehicle_type") == "car" {
 				ride = "taksi"
 			}
-			title, about = "Pesan "+ride+" langsung ke "+name, "Lewat Freejek, tanpa potongan: seluruh ongkos untuk "+name+"."
+			title, about = "Pesan "+ride+" ke "+name, "Lewat Freejek, tanpa potongan: seluruh ongkos untuk "+name+"."
 		}
 	case "s":
 		private = true

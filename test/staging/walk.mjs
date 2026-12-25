@@ -105,7 +105,7 @@ try {
   // The rider orders the way a driver's regulars do: from the link the driver sent them.
   const [link] = sql(`select code from ${SCHEMA}.drivers where user_id = '${driver.id}'`).map((l) => SITE + "/d/" + l.replace(/[^a-z0-9]/gi, ""));
   const preview = await (await fetch(link)).text();
-  if (!preview.includes('content="Pesan ojek langsung ke Dodi"')) throw new Error("the driver's link has no preview");
+  if (!preview.includes('content="Pesan ojek ke Dodi"')) throw new Error("the driver's link has no preview");
   const r = await context(monas, "rider");
   await signIn(r, rider);
   await r.goto(link);
