@@ -25,9 +25,11 @@ const image = (file) => `data:image/${file.endsWith('png') ? 'png' : 'jpeg'};bas
 // The app's own icons, read from its source.
 const icons = fs.readFileSync(`${__dirname}/../../src/lib/Icon.svelte`, 'utf8');
 const icon = (name, size, color = '#2F3BD9') => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" style="flex:none" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icons.match(new RegExp(`\\b${name}: "([^"]+)"`))[1]}"/></svg>`;
-const bar = (label, cut) => `<div><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:46px;font-weight:600"><span>${label}</span><b style="font-size:76px">Rp ${cut ? '9.200' : '10.000'}</b></div>
-<div style="display:flex;gap:8px;height:92px;margin-top:12px"><div style="flex:${100 - cut};background:#fff;border-radius:14px"></div>${cut ? `<div style="flex:${cut};box-sizing:border-box;border:5px solid #fff;border-radius:14px"></div>` : ''}</div>
-${cut ? '<div style="text-align:right;font-size:38px;margin-top:12px">Aplikasi Rp 800</div>' : ''}</div>`;
+const thousands = (n) => n.toLocaleString('id-ID');
+// How much of what the passenger pays reaches the driver; the gap is drawn hollow.
+const bar = ([label, paid, kept, note]) => `<div><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:46px;font-weight:600"><span>${label}</span><b style="font-size:76px">Rp ${thousands(kept)}</b></div>
+<div style="display:flex;gap:8px;height:92px;margin-top:12px"><div style="flex:${kept};background:#2F3BD9;border-radius:14px"></div>${kept < paid ? `<div style="flex:${paid - kept};box-sizing:border-box;border:5px solid #2F3BD9;border-radius:14px"></div>` : ''}</div>
+${note ? `<div style="text-align:right;font-size:38px;margin-top:12px">${note}</div>` : ''}</div>`;
 
 const burst = (x, y, r, n) => Array.from({ length: n }, (_, i) => (i * 2 * Math.PI) / n).map((a) => `M${x + r * 0.42 * Math.cos(a)} ${y + r * 0.42 * Math.sin(a)}L${x + r * Math.cos(a)} ${y + r * Math.sin(a)}`).join('');
 // What stands on a carousel's route: the app's own pickup and destination marks, and what is or isn't there yet.
@@ -49,7 +51,7 @@ const arts = {
 <circle cx="180" cy="330" r="150"/><circle cx="700" cy="330" r="150"/><path d="M180 330 320 130H610L420 330H180M420 330 300 80M700 330 590 60h-90M240 80h120M150 160H30M180 330 150 160h170"/><circle cx="420" cy="330" r="34" fill="#fff"/><path d="M420 330l46 62h-34 68"/></svg>`,
   list: ({ items }) => `<div style="display:grid;gap:24px">${items.map(([i, text]) => `<div style="display:flex;align-items:center;gap:32px;padding:34px 36px;border-radius:32px;background:#fff;font-size:46px;font-weight:600">${icon(i, 64)}${text}</div>`).join('')}</div>`,
   tiles: ({ items }) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">${items.map(([i, text]) => `<div style="display:flex;align-items:center;gap:28px;padding:44px 36px;border-radius:32px;background:#EEF0FF;font-size:52px;font-weight:700">${icon(i, 88)}${text}</div>`).join('')}</div>`,
-  bars: () => `<div style="display:grid;gap:48px">${bar('Dipotong 8%', 8)}${bar('Freejek, 0%', 0)}</div>`,
+  bars: ({ items }) => `<div style="display:grid;gap:44px">${items.map(bar).join('')}</div>`,
   founder: () => `<img src="${image('../../static/patrick.jpg')}" style="width:460px;height:460px;border-radius:50%">`,
   // Down to the fare.
   phone: () => `<div style="position:absolute;left:248px;top:436px;width:584px;height:914px;overflow:hidden;box-sizing:border-box;border:14px solid #16181D;border-bottom:0;border-radius:64px 64px 0 0;background:#fff"><img src="${image('screens/quote.png')}" style="width:100%;height:882px;object-fit:cover;object-position:top;display:block"></div>`,
