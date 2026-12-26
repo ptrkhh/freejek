@@ -145,6 +145,18 @@ var notices = map[string]map[string]notice{
 		"id": {"Ada penumpang di dekat Anda", "Order {1}, jemput sekitar {2} dari Anda. Buka Freejek dan mulai menerima order."},
 		"en": {"A rider near you needs a ride", "A {1} ride, pickup about {2} from you. Open Freejek and start taking rides."},
 	},
+	"wanted": {
+		"id": {"Langganan Anda memesan · {1}", "Jemput di {2}. Buka Freejek dan mulai menerima order kalau Anda bisa."},
+		"en": {"Your regular is ordering · {1}", "Pickup at {2}. Open Freejek and start taking rides if you can."},
+	},
+	"start_ride": {
+		"id": {"Penumpang sudah naik?", "Buka Freejek dan ketuk \"Penumpang sudah naik, mulai\". Kalau tidak, perjalanannya dibatalkan otomatis."},
+		"en": {"Has your rider got in?", "Open Freejek and start the ride there, or it will be cancelled automatically."},
+	},
+	"report_reply": {
+		"id": {"Laporanmu dijawab", "{1}"},
+		"en": {"Your report was answered", "{1}"},
+	},
 	// How staff's review of a driver ended, by the driver's new status.
 	"approved": {
 		"id": {"Anda sudah bisa narik", "Pendaftaran disetujui. Buka Freejek dan mulai menerima order."},

@@ -15,7 +15,8 @@ try {
   cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => (worker = e.registrations.find((r) => r.scopeURL === SITE + "/")?.registrationId ?? worker));
   await cdp.send("ServiceWorker.enable");
   for (const [at, url, tag, want] of [
-    ["/bantuan", "/admin", "staff_sos", 1],
+    ["/bantuan", "/tim", "staff_sos", 1],
+    ["/tim", "/tim", "staff_sos", 1],
     ["/bantuan", "/driver", "offer", 1],
     ["/driver", "/driver", "cancelled", 0],
     ["/driver", "/", "arrived", 1],

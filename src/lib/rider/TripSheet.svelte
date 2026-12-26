@@ -10,6 +10,7 @@
   import { t } from "../i18n.svelte";
   import { firstName, rupiah, time, when } from "../fmt";
   import { STALE_MS, etaMinutes } from "../geo";
+  import { pushState } from "../session.svelte";
   import { share } from "../share";
   import { toast } from "../toast.svelte";
   import { located, type Trip } from "../types";
@@ -30,6 +31,8 @@
     return () => clearInterval(id);
   });
 
+  // No push will tell them (denied, or an iPhone browser): they must keep looking. now: asked again as time passes.
+  const watching = $derived(now > 0 && pushState() !== "granted");
   const name = $derived(firstName(trip.driver_name));
   const driverAt = $derived(located(trip.driver_location));
   const at = (s: string | null) => (s ? when(s).getTime() : 0);
@@ -74,6 +77,10 @@
     <p class="muted">
       {trip.offered ? t("Sudah ditawarkan ke {1} driver. Driver yang terdekat ditawari lebih dulu.", trip.offered) : t("Kami sedang mencari driver yang online di sekitarmu.")}
     </p>
+    {#if trip.preferred_driver && !trip.offered}
+      <p class="small">{t("Kalau driver langgananmu sedang offline, Freejek mengabarinya sekarang. Boleh juga kamu hubungi sendiri supaya dia online.")}</p>
+    {/if}
+    {#if watching}<p class="small">{t("Biarkan halaman ini terbuka supaya kamu tahu saat ada driver.")}</p>{/if}
     <div class="card">
       <p class="ellipsis">{t("Ke {1}", trip.dropoff_address)}</p>
       <p class="small muted"><strong>{rupiah(trip.fare)}</strong> · {trip.payment === "cash" ? t("Tunai") : t("QRIS driver")}</p>
@@ -92,6 +99,8 @@
         {#if trip.status === "accepted"}{t("Mungkin dia sedang membuka aplikasi peta. Kalau terlalu lama tanpa kabar, kami carikan driver lain.")}{/if}
       </p>
     {/if}
+
+    {#if watching && trip.status === "accepted"}<p class="small">{t("Biarkan halaman ini terbuka supaya kamu tahu saat driver sampai.")}</p>{/if}
 
     <div class="driver row">
       <Avatar name={trip.driver_name} src={trip.driver_photo} size={60} />

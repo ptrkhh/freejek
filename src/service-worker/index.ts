@@ -10,8 +10,8 @@ sw.addEventListener("push", (e) => {
   e.waitUntil(
     (async () => {
       const windows = await sw.clients.matchAll({ type: "window", includeUncontrolled: true });
-      // The page a notice opens already shows the news; any other page doesn't.
-      if (windows.some((w) => w.visibilityState === "visible" && new URL(w.url).pathname === data.url)) return;
+      // The page a notice opens already shows the news; any other page doesn't. Staff's list is no live screen.
+      if (data.url !== "/tim" && windows.some((w) => w.visibilityState === "visible" && new URL(w.url).pathname === data.url)) return;
       await sw.registration.showNotification(data.title || "Freejek", {
         body: data.body,
         tag: data.tag,

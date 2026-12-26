@@ -135,10 +135,10 @@
 
 <AppBar title={driver ? t("Data driver") : t("Daftar jadi driver")} back="/driver" />
 
-{#snippet upload(key: Doc, hint: string, accept: string, capture?: "user" | "environment")}
+{#snippet upload(key: Doc, hint: string, accept: string)}
   {@const has = !!files[key] || !!driver?.[key]}
   <label class="file" class:has>
-    <input type="file" class="sr-only" {accept} {capture} onchange={(e) => choose(key, e.currentTarget.files?.[0])} />
+    <input type="file" class="sr-only" {accept} onchange={(e) => choose(key, e.currentTarget.files?.[0])} />
     {#if previews[key]}
       <img src={previews[key]} alt="" />
     {:else}
@@ -199,12 +199,12 @@
         {#if !approved}
           <p class="small">{t("Dokumen Anda hanya dipakai untuk memastikan siapa yang menjemput penumpang. Freejek tidak pernah meminta uang, PIN, atau kode OTP.")}</p>
         {/if}
-        {@render upload("photo", t("Wajah terlihat jelas, tanpa helm atau masker. Ditampilkan ke penumpang."), "image/*", "user")}
+        {@render upload("photo", t("Wajah terlihat jelas, tanpa helm atau masker. Ditampilkan ke penumpang."), "image/*")}
         {@render upload("sim", vehicle === "car" ? t("SIM A Umum yang masih berlaku: taksi online wajib memakainya.") : t("SIM C yang masih berlaku."), "image/*,application/pdf")}
         {@render upload("stnk", t("STNK kendaraan yang dipakai, masih berlaku. Boleh atas nama orang lain."), "image/*,application/pdf")}
         {#if !approved}
           {@render upload("ktp", t("Untuk memastikan identitas Anda."), "image/*,application/pdf")}
-          {@render upload("selfie", t("Foto diri sambil memegang KTP."), "image/*", "user")}
+          {@render upload("selfie", t("Foto diri sambil memegang KTP."), "image/*")}
           <p class="small muted"><Icon name="shield" size={16} /> {t("KTP dan swafoto hanya dilihat tim peninjau. Dihapus setelah Anda disetujui, atau paling lambat 30 hari kalau belum.")}</p>
         {/if}
       </section>

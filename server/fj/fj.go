@@ -83,7 +83,7 @@ type fj struct {
 	kicks  map[string]chan struct{} // trip id -> its running search
 
 	sweeping sync.Mutex
-	warned   map[string]string // trip id -> the silence its driver was warned about
+	warned   map[string]string // trip id -> what its driver was already warned about
 	reminded string            // the day staff were last reminded of what waits
 
 	inboxMu sync.Mutex
@@ -170,6 +170,7 @@ func (f *fj) routes(mux *http.ServeMux) {
 	auth("GET /api/fj/staff/drivers/{id}", forStaff(f.driverDocs))
 	auth("POST /api/fj/staff/drivers/{id}", forStaff(f.reviewDriver))
 	auth("POST /api/fj/staff/reports/{id}", forStaff(f.answerReport))
+	auth("POST /api/fj/staff/suspend/{user}", forStaff(f.suspendDriver))
 }
 
 func (f *fj) config(e *Event) error {

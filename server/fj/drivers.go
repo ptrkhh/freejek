@@ -158,11 +158,10 @@ func (f *fj) saveDriver(e *Event) error {
 		for _, k := range verified {
 			changed = changed || d.GetString(k) != before[k]
 		}
-		if !isNew && changed && (status == "approved" || status == "rejected") {
-			d.Set("status", "pending")
-			d.Set("online", false)
+		if status == "rejected" || !isNew && changed && status == "approved" {
+			d.Load(map[string]any{"status": "pending", "online": false, "note": ""})
 		}
-		review = isNew || changed && status != "pending"
+		review = isNew || status == "rejected" || changed && status != "pending"
 		// A suspended driver back with a new account. Staff decide: a motorbike can be sold, and a number reused.
 		banned := false
 		if err := tx.QueryRow("select exists (select 1 from banned where driver::text <> $1 and (plate = $2 or phone <> '' and phone = $3))",
@@ -407,7 +406,10 @@ func (f *fj) favoriteLink(e *Event) error {
 }
 
 func (f *fj) linked(code string) (d, u *store.Record, err error) {
-	d, err = f.app.FindFirstRecordByFilter("drivers", "code = {:c} and status = 'approved'", store.Params{"c": code})
+	d, err = f.app.FindFirstRecordByFilter("drivers", "code = {:c} and status in ('approved', 'pending')", store.Params{"c": code})
+	if err == nil && code != "" && d.GetString("status") == "pending" {
+		return nil, nil, fail(http.StatusNotFound, "driver_updating") // e.g. a new car being checked
+	}
 	if err == nil {
 		u, err = f.app.FindRecordById("users", d.GetString("user_id"))
 	}

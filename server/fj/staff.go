@@ -9,8 +9,8 @@ import (
 	"github.com/ptrkhh/freejek/server/store"
 )
 
-// Staff check new and changed drivers and answer reports in the app, at /tim. The rest of their work (suspending a
-// driver, correcting a name) is in Supabase's dashboard.
+// Staff check new and changed drivers and answer reports in the app, at /tim. The rest of their work (lifting a
+// suspension, correcting a name) is in Supabase's dashboard.
 
 // forStaff lets only staff through; to anyone else the route doesn't exist.
 func forStaff(h handler) handler {
@@ -32,7 +32,7 @@ const (
 func (f *fj) staffList(e *Event) error {
 	person := func(id string) map[string]string {
 		if u, err := f.app.FindRecordById("users", id); id != "" && err == nil {
-			return map[string]string{"name": u.GetString("name"), "phone": u.GetString("phone")}
+			return map[string]string{"id": id, "name": u.GetString("name"), "phone": u.GetString("phone")}
 		}
 		return nil // they deleted their account; a report outlives it
 	}
@@ -143,7 +143,30 @@ func (f *fj) reviewDriver(e *Event) error {
 	return e.NoContent(http.StatusNoContent)
 }
 
-// answerReport closes a report; the reply shows on its sender's /bantuan.
+// suspendDriver takes an approved driver off Freejek at once; the note tells them why. A ride under way goes on.
+func (f *fj) suspendDriver(e *Event) error {
+	var b struct {
+		Note string `json:"note"`
+	}
+	if err := e.BindBody(&b); err != nil {
+		return reply(e, fail(http.StatusBadRequest, "bad_request"))
+	}
+	if b.Note = strings.TrimSpace(b.Note); b.Note == "" {
+		return reply(e, invalid("note"))
+	}
+	user := e.Request.PathValue("user")
+	n, err := f.app.Exec("update drivers set status = 'suspended', online = false, note = $1 where user_id = $2 and status = 'approved'", b.Note, user)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return reply(e, fail(http.StatusConflict, "review_changed"))
+	}
+	f.app.Logger().Warn("driver suspended", "driver", user, "by", e.Auth.Id)
+	return e.NoContent(http.StatusNoContent)
+}
+
+// answerReport closes a report; the reply shows on its sender's /bantuan, and a push says so.
 func (f *fj) answerReport(e *Event) error {
 	var b struct {
 		Reply string `json:"reply"`
@@ -152,7 +175,8 @@ func (f *fj) answerReport(e *Event) error {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
 	id := e.Request.PathValue("id")
-	n, err := f.app.Exec("update reports set status = 'closed', reply = $1 where id = $2 and "+toAnswer, strings.TrimSpace(b.Reply), id)
+	b.Reply = strings.TrimSpace(b.Reply)
+	n, err := f.app.Exec("update reports set status = 'closed', reply = $1 where id = $2 and "+toAnswer, b.Reply, id)
 	if err != nil {
 		return err
 	}
@@ -160,6 +184,9 @@ func (f *fj) answerReport(e *Event) error {
 		return reply(e, fail(http.StatusConflict, "review_changed"))
 	}
 	f.app.Logger().Info("report closed", "report", id, "by", e.Auth.Id)
+	if rep, err := f.app.FindRecordById("reports", id); err == nil && b.Reply != "" && rep.GetString("user_id") != "" {
+		f.notify(rep.GetString("user_id"), "report_reply", "/bantuan", 24*time.Hour, cut(b.Reply, 100))
+	}
 	return e.NoContent(http.StatusNoContent)
 }
 

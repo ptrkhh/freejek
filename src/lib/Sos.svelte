@@ -6,18 +6,25 @@
   import { t } from "./i18n.svelte";
   import { showPhone, whatsapp } from "./fmt";
   import { position } from "./geo";
-  import type { Trip } from "./types";
+  import type { Point } from "./Map.svelte";
+  import { located, type Trip } from "./types";
 
   let { open = $bindable(false), trip, mode }: { open?: boolean; trip: Trip; mode: "rider" | "driver" } = $props();
   let reported = false;
   const contact = $derived((session.user?.emergency_phone as string) || "");
 
+  // Found while the person reads the choices: the report must not wait for GPS, as the dialer then hides this page.
+  let at: Point | null = null;
+  $effect(() => {
+    if (open) position(10000, 60000).then((p) => (at = p ?? at));
+  });
+
   // Leaves a record with the location for follow-up. Nobody watches these around the clock yet, so the copy says so.
   async function report() {
     if (reported || !session.user) return;
     reported = true;
-    const at = await position(5000);
-    await fj("reports", { trip: trip.id, kind: "sos", text: "SOS", ...(at ? { location: at } : {}) }).catch(() => (reported = false));
+    const where = at ?? located(trip.driver_location);
+    await fj("reports", { trip: trip.id, kind: "sos", text: "SOS", ...(where ? { location: where } : {}) }).catch(() => (reported = false));
   }
 
   function call() {

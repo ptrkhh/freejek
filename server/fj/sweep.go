@@ -15,6 +15,8 @@ const (
 	riderMayEnd = 2 * time.Minute
 	// stuckAtPickup is how long a trip may wait at the pickup with nobody pressing start or no-show.
 	stuckAtPickup = time.Hour
+	// A driver this long at the pickup is asked whether the rider got in.
+	startWithin = 10 * time.Minute
 )
 
 // heard is when the trip's driver last had the app open: their last position, or their last step on the trip.
@@ -62,6 +64,14 @@ func (f *fj) sweep() {
 			}
 		}
 	}
+	// At the pickup for long: either the rider hasn't come, or the driver drove off without starting the ride.
+	arrived, _ := f.app.FindRecordsByFilter("trips", "status = 'arrived' and arrived_at < {:t}", "", 0, 0, store.Params{"t": ago(startWithin)})
+	for _, t := range arrived {
+		warned[t.Id] = "arrived"
+		if f.warned[t.Id] != "arrived" {
+			f.notify(t.GetString("driver"), "start_ride", "/driver", time.Hour)
+		}
+	}
 	f.warned = warned
 
 	// A ride long past its time: the driver forgot to finish it, or something went wrong. Close it and tell staff.
@@ -71,9 +81,10 @@ func (f *fj) sweep() {
 			f.closeStuck(t.Id, "ongoing")
 		}
 	}
-	arrived, _ := f.app.FindRecordsByFilter("trips", "status = 'arrived' and arrived_at < {:t}", "", 0, 0, store.Params{"t": ago(stuckAtPickup)})
 	for _, t := range arrived {
-		f.closeStuck(t.Id, "arrived")
+		if time.Since(t.GetDateTime("arrived_at").Time()) > stuckAtPickup {
+			f.closeStuck(t.Id, "arrived")
+		}
 	}
 	f.resume()
 	f.dropDocs()
@@ -131,7 +142,7 @@ func (f *fj) closeStuck(id, status string) {
 			}
 		} else {
 			t.Load(map[string]any{"status": "cancelled", "cancelled_at": store.NowDateTime(), "cancelled_by": "system",
-				"cancel_reason": "Nobody started the ride or cancelled it within an hour of the driver arriving."})
+				"cancel_reason": "Perjalanan tidak dimulai dalam satu jam setelah driver sampai."})
 		}
 		t.Set("rider_phone", "")
 		t.Set("driver_phone", "")

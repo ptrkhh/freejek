@@ -37,6 +37,8 @@ export type TripStatus = "requested" | "accepted" | "arrived" | "ongoing" | "com
 export interface Trip extends Row {
   rider: string;
   driver: string | null;
+  /** The regular driver the rider asked for. */
+  preferred_driver: string | null;
   service: Service;
   status: TripStatus;
   pickup: Point;

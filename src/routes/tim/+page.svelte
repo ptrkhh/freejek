@@ -6,7 +6,7 @@
   import Avatar from "#lib/Avatar.svelte";
   import Icon from "#lib/Icon.svelte";
   import { fj, openExternal, origin } from "#lib/api.ts";
-  import { boot, session } from "#lib/session.svelte.ts";
+  import { boot, enablePush, pushState, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { dateTime, whatsapp } from "#lib/fmt.ts";
@@ -14,7 +14,7 @@
   import { toast } from "#lib/toast.svelte.ts";
   import { active, type Row } from "#lib/types.ts";
 
-  type Person = { name: string; phone: string } | null;
+  type Person = { id: string; name: string; phone: string } | null;
   type Ride = Row & { rider: Person; driver: Person };
   type List = { drivers: (Row & { person: Person })[]; reports: (Row & { person: Person; trip?: Ride })[]; trips: { lost?: boolean; trip: Ride }[] };
 
@@ -23,6 +23,7 @@
   let busy = $state(false);
   let docs = $state<Record<string, Record<string, string>>>({}); // per driver, links that work for an hour
   let texts = $state<Record<string, string>>({}); // the note or reply being written, per row
+  let push = $state(pushState());
 
   const DOCS: [string, string][] = [["ktp", "KTP"], ["selfie", "Swafoto dengan KTP"], ["sim", "SIM"], ["stnk", "STNK"]];
 
@@ -38,10 +39,10 @@
     }
   }
 
-  onMount(async () => {
-    await boot();
-    if (!session.user) return goto("/masuk?next=/tim", { replaceState: true });
-    load();
+  onMount(() => {
+    boot().then(() => (session.user ? load() : goto("/masuk?next=/tim", { replaceState: true })));
+    const id = setInterval(() => document.visibilityState === "visible" && session.user && !busy && load(), 30000);
+    return () => clearInterval(id);
   });
 
   async function openDocs(id: string) {
@@ -82,10 +83,34 @@
   <p class="small muted">{x.pickup_address} → {x.dropoff_address}</p>
   {@render contact(t("Penumpang"), x.rider)}
   {@render contact("Driver", x.driver)}
+  {#if x.driver}
+    {@const key = "stop" + x.driver.id}
+    <details class="small">
+      <summary><u>{t("Bekukan {1}", x.driver.name)}</u></summary>
+      <div class="stack">
+        <label class="field">
+          <span>{t("Alasannya, dibaca driver")}</span>
+          <textarea rows="2" maxlength="500" bind:value={texts[key]}></textarea>
+          <small>{t("Dia langsung berhenti menerima order. Perjalanan yang sedang berjalan tidak dihentikan.")}</small>
+        </label>
+        <button class="btn danger block" disabled={busy || !texts[key]?.trim()} onclick={() => send(`staff/suspend/${x.driver!.id}`, { note: texts[key] }, t("Driver dibekukan."))}>{t("Bekukan sekarang")}</button>
+      </div>
+    </details>
+  {/if}
   {#if active(x.status)}<button class="btn small" onclick={() => openExternal(`${origin}/s/${x.share_token}`)}>{t("Lihat perjalanannya")}</button>{/if}
 {/snippet}
 
 <main class="page stack">
+  {#if push !== "granted" && list}
+    <section class="card stack">
+      <p><strong>{t("Notifikasi mati di perangkat ini.")}</strong> {t("Laporan darurat dan driver baru tidak akan memberi tahu Anda di sini.")}</p>
+      {#if push === "default"}
+        <button class="btn primary block" onclick={() => enablePush().finally(() => (push = pushState()))}><Icon name="bell" size={18} />{t("Nyalakan")}</button>
+      {:else}
+        <p class="small">{t("Izinkan notifikasi untuk Freejek di pengaturan browser, atau buka halaman ini di Chrome.")}</p>
+      {/if}
+    </section>
+  {/if}
   {#if error}
     <p class="card">{error}</p>
   {:else if !list}
@@ -165,7 +190,7 @@
       {/each}
     {/if}
 
-    <p class="small muted">{t("Membekukan driver atau membetulkan nama dilakukan di dasbor.")} <button class="link" onclick={() => openExternal(origin + "/admin")}>{t("Buka dasbor")}</button></p>
+    <p class="small muted">{t("Mencabut pembekuan atau membetulkan nama dilakukan di dasbor.")} <button class="link" onclick={() => openExternal(origin + "/admin")}>{t("Buka dasbor")}</button></p>
   {/if}
 </main>
 

@@ -5,7 +5,7 @@
   import AppBar from "#lib/AppBar.svelte";
   import Avatar from "#lib/Avatar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { fj } from "#lib/api.ts";
+  import { errorCode, fj } from "#lib/api.ts";
   import { message } from "#lib/errors.ts";
   import { boot, closed, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
@@ -30,14 +30,13 @@
 
   const code = page.params.code ?? "";
   let d = $state<Driver | null>(null);
-  let gone = $state(false);
+  let gone = $state<unknown>(null); // why there is no driver to show
   let busy = $state(false);
   const name = $derived(firstName(d?.driver_name ?? ""));
 
   onMount(async () => {
     await boot();
-    d = await fj<Driver>(`d/${encodeURIComponent(code)}`).catch(() => null);
-    gone = !d;
+    d = await fj<Driver>(`d/${encodeURIComponent(code)}`).catch((e) => ((gone = e), null));
     // Back from signing up to save this driver: finish what they started.
     if (d && session.user && !d.favorite && !d.mine && page.url.searchParams.has("simpan")) save();
   });
@@ -61,8 +60,16 @@
 <AppBar title={t("Driver Freejek")} />
 <main class="page stack">
   {#if gone}
-    <h1>{t("Link ini tidak berlaku")}</h1>
-    <p>{t("Driver ini sudah tidak aktif di Freejek, atau linknya salah ketik.")}</p>
+    {#if errorCode(gone) === "driver_updating"}
+      <h1>{t("Sebentar lagi kembali")}</h1>
+      <p>{t("Data driver ini sedang diperbarui dan diperiksa. Coba buka link ini lagi nanti.")}</p>
+    {:else if errorCode(gone) === "not_found"}
+      <h1>{t("Link ini tidak berlaku")}</h1>
+      <p>{t("Driver ini sudah tidak aktif di Freejek, atau linknya salah ketik.")}</p>
+    {:else}
+      <h1>{t("Belum bisa dibuka")}</h1>
+      <p>{message(gone)}</p>
+    {/if}
     <a class="btn primary block" href="/">{closed() ? t("Cek ongkos Freejek") : t("Pesan perjalanan")}</a>
   {:else if !d}
     <p class="muted" aria-busy="true">{t("Memuat…")}</p>

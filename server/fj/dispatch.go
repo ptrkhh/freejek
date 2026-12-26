@@ -127,6 +127,9 @@ func (f *fj) search(id string, kick <-chan struct{}) {
 				}
 			}
 			if len(offers) == 0 {
+				if f.call(trip) {
+					deadline = start.Add(f.cfg.SearchTimeout * 5 / 2)
+				}
 				continue
 			}
 		} else {
@@ -280,6 +283,24 @@ func (f *fj) offer(trip *store.Record, km float64, only string, standby, again b
 func reachable(app *store.DB, user string) bool {
 	n, _ := app.CountRecords("devices", "user_id = {:u}", store.Params{"u": user})
 	return n > 0
+}
+
+// call tells the driver a rider asked for by name that their regular is ordering, when they couldn't be offered the trip:
+// offline, or not heard from for long. Unlike wake it doesn't need their consent or whereabouts: they shared their
+// link to be asked. It reports whether they can hear it.
+func (f *fj) call(trip *store.Record) bool {
+	driver := trip.GetString("preferred_driver")
+	filter := "user_id = {:u} and status = 'approved' and vehicle_type = {:service}"
+	if trip.GetString("payment") == "qris" {
+		filter += hasQRIS
+	}
+	d, err := f.app.FindFirstRecordByFilter("drivers", filter, store.Params{"u": driver, "service": trip.GetString("service")})
+	if driver == "" || err != nil || f.unavailable(trip, false)[driver] || !reachable(f.app, driver) {
+		return false
+	}
+	_, _ = f.app.Exec("update drivers set woken_at = now() where id = $1", d.Id) // so that wake doesn't push them as well
+	f.notify(driver, "wanted", "/driver", f.cfg.SearchTimeout*5/2, rupiah(trip.GetInt("fare")), cut(trip.GetString("pickup_address"), 60))
+	return true
 }
 
 // wake pushes up to five drivers within 3 km of the pickup (as of when we last heard from them) that riders there find

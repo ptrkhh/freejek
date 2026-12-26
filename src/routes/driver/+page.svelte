@@ -64,10 +64,13 @@
         position(8000).then((p) => ((me = p ?? me), ping()));
       }
       if (view === "work") refresh();
+      recheck();
     };
     document.addEventListener("visibilitychange", onVisible);
+    const review = setInterval(recheck, 30000);
     return () => {
       left = true;
+      clearInterval(review);
       document.removeEventListener("visibilitychange", onVisible);
       android?.watching(false); // its service goes on without this screen
       stopTracking();
@@ -92,6 +95,15 @@
     listen();
     me = await position(8000);
     if (driver.online && !left) startTracking();
+  }
+
+  // Shows how the review ended while its page is open: the push stays silent then.
+  async function recheck() {
+    if (view !== "review") return;
+    const row = await q<Row | null>(sb.from("drivers").select("status").eq("user_id", session.user!.id).maybeSingle()).catch(() => null);
+    if (left || view !== "review" || !row || row.status === driver?.status) return;
+    view = "loading";
+    start();
   }
 
   // A failed read says nothing: not that this person is no driver, nor that they have no trip.
@@ -307,8 +319,12 @@
   }
 
   // Browsers only allow sound after the person has touched the page once.
+  let sound = $state(false);
   function unlockAudio() {
-    audio ??= new AudioContext();
+    if (!audio) {
+      audio = new AudioContext();
+      audio.onstatechange = () => (sound = audio?.state === "running");
+    }
     if (audio.state === "suspended") audio.resume().catch(() => {});
   }
 
@@ -369,6 +385,7 @@
               </p>
             </div>
           </div>
+          {#if !sound}<p class="card small">{t("Ketuk layar sekali supaya order baru bisa berbunyi.")}</p>{/if}
           {#if push === "default" || push === "denied"}
             <div class="card hint small">
               <p>{push === "denied" ? t("Notifikasi diblokir. Izinkan notifikasi untuk Freejek di pengaturan browser supaya order tetap masuk saat layar mati.") : t("Nyalakan notifikasi supaya order tetap masuk saat layar mati.")}</p>

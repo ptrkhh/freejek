@@ -36,7 +36,9 @@
   onMount(() => {
     const id = setInterval(() => {
       now = Date.now();
-      if (now >= end && !busy) ongone(offer.id);
+      if (now < end || busy) return;
+      toast(t("Order tadi sudah lewat. Tidak ada penalti."));
+      ongone(offer.id);
     }, 200);
     return () => clearInterval(id);
   });
