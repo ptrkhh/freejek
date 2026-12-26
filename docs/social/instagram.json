@@ -33,18 +33,6 @@
     "sources": ["https://freejek.org/tentang"]
   },
   {
-    "file": "ig-6",
-    "bg": "blue",
-    "art": "bars",
-    "small": "Contoh hitungan",
-    "big": "Bayar Rp 10.000.<br>Driver dapat berapa?",
-    "size": 86,
-    "foot": "Batas 8%: Perpres 27/2026, Pasal 12",
-    "caption": "Kamu bayar Rp 10.000. Berapa yang sampai ke driver?\n\nIni contoh hitungan. Kalau aplikasi memotong 8%, driver menerima Rp 9.200 dan aplikasi Rp 800. Kalau potongannya 0%, driver menerima Rp 10.000.\n\nDelapan persen adalah batas tertinggi menurut Perpres 27/2026, Pasal 12. Freejek memilih 0%, karena aplikasinya nirlaba dan tidak hidup dari ongkos driver.\n\nPerjalanan di Freejek belum dibuka. Hitungannya sudah bisa kamu lihat di freejek.org.\n\nSumber batas 8%: CNBC Indonesia, Oktober 2026",
-    "alt": "Contoh hitungan di latar biru: Bayar Rp 10.000, driver dapat berapa? Batang pertama, potongan 8%: driver menerima Rp 9.200, aplikasi Rp 800. Batang kedua, Freejek 0%: driver menerima Rp 10.000. Sumber batas 8%: Perpres 27/2026, Pasal 12.",
-    "sources": ["https://www.cnbcindonesia.com/tech/20261021152757-37-778256/aplikasi-harus-langsung-transfer-penghasilan-ojol-usai-order-selesai"]
-  },
-  {
     "file": "ig-7",
     "art": "founder",
     "small": "Siapa di balik Freejek?",
@@ -64,6 +52,18 @@
     "caption": "Rp 9.500, dan semuanya untuk driver.\n\nIni contoh ongkos dari aplikasi Freejek: naik motor 4,7 km, dari kampus UNS ke Stasiun Solo Balapan. Hitungannya memakai tarif batas bawah Kementerian Perhubungan (KP 667/2022). Saat ramai ongkosnya bisa naik, dan kenaikan itu juga untuk driver.\n\nFreejek masih baru. Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada. Driver juga belum ada.\n\nOngkos rutemu sudah bisa kamu cek di freejek.org.\n\n#ojekonline #solo",
     "alt": "Layar aplikasi Freejek di latar biru: peta Solo dengan rute dari Gedung B FKIP UNS ke Stasiun Solo Balapan, motor, 4,7 km, sekitar 13 menit, Rp 9.500. Tulisan di atasnya: Contoh ongkos nanti. Rp 9.500, semua untuk driver. Data peta dari OpenStreetMap.",
     "sources": ["https://freejek.org", "https://freejek.org/tentang"]
+  },
+  {
+    "file": "ig-6",
+    "art": "bars",
+    "small": "Contoh dari serikat driver SPAI",
+    "big": "Potongan 8%?<br>Di contoh ini 29%.",
+    "text": "Penumpang bayar Rp 15.500.",
+    "items": [["Driver terima", 15500, 11040, "Rp 4.460 tidak sampai ke driver"], ["Di Freejek nanti", 15500, 15500]],
+    "foot": "Contoh: SPAI di detikFinance, Juli 2026",
+    "caption": "Penumpang bayar Rp 15.500, driver terima Rp 11.040.\n\nIni contoh dari serikat driver SPAI, sepekan setelah aturan potongan 8% berlaku. Biaya aplikasi Rp 2.500 dan asuransi Rp 1.000 diambil dulu, baru 8% dari sisanya. Total: 29%. SPAI tidak menyebut nama aplikasinya. Gojek dan Grab menyatakan potongannya 8%.\n\nDi Freejek nanti 0%, tetapi perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.\n\nDriver, di order terakhir Anda, penumpang bayar berapa dan Anda terima berapa?\n\nSumber: detikFinance, 9 Juli 2026",
+    "alt": "Tulisan di latar putih: Potongan 8%? Di contoh ini 29%. Penumpang bayar Rp 15.500. Batang pertama: driver terima Rp 11.040, Rp 4.460 tidak sampai ke driver. Batang kedua: di Freejek nanti driver terima Rp 15.500. Contoh: SPAI di detikFinance, Juli 2026.",
+    "sources": ["https://finance.detik.com/berita-ekonomi-bisnis/d-8565704/driver-ojol-teriak-pendapatan-tak-naik-karena-potongan-aplikator-masih-20", "https://finance.detik.com/berita-ekonomi-bisnis/d-8565167/driver-ojol-sebut-potongan-aplikator-masih-20"]
   },
   {
     "file": "ig-9",
