@@ -62,7 +62,7 @@ Made on 25 Dec 2026 as one set, to be sent in this order; the times are planned,
 | --- | --- | --- |
 | `post-1`, `post-3`, `ig-3`, `ig-4`, `ig-5`, `ig-6` | Published 25 Dec | What Freejek is; the first ojek; your data; how drivers will be checked; where Rp 10.000 goes |
 | `ig-7` | Published 26 Dec | The founder |
-| `ig-8` | 26 Dec, 14:00 | An example fare |
+| `ig-8` | Published 26 Dec | An example fare |
 | `ig-9` | 26 Dec, 18:00 | How ordering will work |
 | `ig-10-1` to `ig-10-5` | 29 Dec, 19:00 | Carousel: why Freejek isn't open yet. Pin it, and unpin it once either reason is gone |
 | `ig-11` | 31 Dec, 12:00 | How do you get home on New Year's Eve? |
