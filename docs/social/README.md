@@ -61,10 +61,10 @@ Made on 25 Dec 2026 as one set, to be sent in this order; the times are planned,
 | Post | When (WIB) | About |
 | --- | --- | --- |
 | `post-1`, `post-3`, `ig-3`, `ig-4`, `ig-5` | Published 25 Dec | What Freejek is; the first ojek; your data; how drivers will be checked |
-| `ig-7` | Published 26 Dec | The founder |
+| `ig-7` | Published 26 Dec, gone from the profile the same day | The founder. Don't publish it again before the founder says so |
 | `ig-8` | Published 26 Dec | An example fare |
 | `ig-6` | Published 26 Dec | What reaches the driver: the union SPAI's example, 29% gone. Replaces a post of 25 Dec that only compared with the legal limit of 8%, which is less than drivers really lose |
-| `ig-9` | 26 Dec, 18:00 | How ordering will work |
+| `ig-9` | Published 26 Dec | How ordering will work |
 | `ig-10-1` to `ig-10-5` | 29 Dec, 19:00 | Carousel: why Freejek isn't open yet. Pin it, and unpin it once either reason is gone |
 | `ig-11` | 31 Dec, 12:00 | How do you get home on New Year's Eve? |
 
