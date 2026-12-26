@@ -8,18 +8,8 @@
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { dateTime, whatsapp } from "#lib/fmt.ts";
+  import { KINDS } from "#lib/reports.ts";
   import { toast } from "#lib/toast.svelte.ts";
-
-  const KINDS: Record<string, string> = {
-    app: "Aplikasi bermasalah",
-    payment: "Pembayaran",
-    safety: "Keselamatan",
-    lost_item: "Barang tertinggal",
-    driver: "Perilaku driver",
-    rider: "Perilaku penumpang",
-    sos: "Darurat",
-    other: "Lainnya",
-  };
 
   let reports = $state<Row[]>([]);
   let kind = $state("");

@@ -10,7 +10,7 @@ sw.addEventListener("push", (e) => {
   e.waitUntil(
     (async () => {
       const windows = await sw.clients.matchAll({ type: "window", includeUncontrolled: true });
-      // The page a notice opens already shows the news; any other page, the staff's dashboard included, doesn't.
+      // The page a notice opens already shows the news; any other page doesn't.
       if (windows.some((w) => w.visibilityState === "visible" && new URL(w.url).pathname === data.url)) return;
       await sw.registration.showNotification(data.title || "Freejek", {
         body: data.body,
@@ -31,8 +31,8 @@ sw.addEventListener("notificationclick", (e) => {
     (async () => {
       const windows = await sw.clients.matchAll({ type: "window", includeUncontrolled: true });
       const open = windows.find((w) => new URL(w.url).origin === sw.location.origin);
-      // Staff alerts open the dashboard beside the app, not in place of it.
-      if (!open || url.includes("/admin")) return void (await sw.clients.openWindow(url));
+      // Staff alerts open beside the app, not in place of it: staff may be driving, or riding, themselves.
+      if (!open || url.endsWith("/tim")) return void (await sw.clients.openWindow(url));
       await open.focus();
       if (open.url !== url) await open.navigate(url).catch(() => {});
     })(),

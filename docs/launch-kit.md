@@ -85,7 +85,7 @@ Never answer 4 or 6 more brightly than this. Update them when something changes.
 ## A driver's first hour
 
 1. **Sign up** at freejek.org/driver on the driver's own phone. Never photograph or keep their documents yourself.
-2. **Check** the documents in Supabase, and the motorbike and helmets in person if you are there. The founder approves in Supabase while they wait.
+2. **Check** the documents at freejek.org/tim, and the motorbike and helmets in person if you are there. The founder approves there while they wait.
 3. **Install** from the browser menu; allow location and notifications; turn on *Kabari saya saat offline*.
 4. **Ride once:** save their link, order, ride, pay the fare.
 5. **Share** *Link pribadi Anda* with five regulars. Stay until one has signed up and tapped *Jadikan langganan*.

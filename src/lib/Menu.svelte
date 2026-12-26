@@ -5,6 +5,7 @@
   import { lang, setLocale, t } from "./i18n.svelte";
   import { setTheme, theme, type Theme } from "./theme.svelte";
   import { count } from "./donate";
+  import { fj } from "./api";
 
   let { open = $bindable(false), mode = "rider" }: { open?: boolean; mode?: "rider" | "driver" } = $props();
   let el: HTMLDialogElement;
@@ -13,7 +14,13 @@
     else if (!open && el.open) el.close();
   });
 
+  let waiting = $state(0); // for staff: drivers to check and reports to answer
+  $effect(() => {
+    if (open && session.user?.staff) fj("staff").then((r) => (waiting = r.drivers.length + r.reports.length)).catch(() => {});
+  });
+
   const links = $derived<[string, IconName, string][]>([
+    ...(session.user?.staff ? [["/tim", "check", t("Tim Freejek")] as [string, IconName, string]] : []),
     ["/riwayat", "clock", t("Riwayat perjalanan")],
     ["/akun", "user", t("Akun & tempat tersimpan")],
     mode === "rider" ? ["/driver", "bike", t("Mode driver")] : ["/?rider=1", "pin", t("Mode penumpang")],
@@ -44,7 +51,7 @@
     {/if}
     <ul>
       {#each links as [href, icon, label] (href)}
-        <li><a {href} onclick={() => (open = false)}><Icon name={icon} />{label}</a></li>
+        <li><a {href} onclick={() => (open = false)}><Icon name={icon} />{label}{#if href === "/tim" && waiting}<span class="badge">{waiting}</span>{/if}</a></li>
       {/each}
       {#if mode === "rider"}
         <li><a href="/donasi" onclick={() => { count("tapped"); open = false; }}><Icon name="heart" />{t("Dukung Freejek")}</a></li>

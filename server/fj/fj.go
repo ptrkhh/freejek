@@ -84,6 +84,7 @@ type fj struct {
 
 	sweeping sync.Mutex
 	warned   map[string]string // trip id -> the silence its driver was warned about
+	reminded string            // the day staff were last reminded of what waits
 
 	inboxMu sync.Mutex
 	inbox   map[string]*inbox // user id -> notices for their Android app's next ping
@@ -134,7 +135,7 @@ func (f *fj) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) { // not the web app's page
 		_ = reply(&Event{Request: r, Response: w}, fail(http.StatusNotFound, "not_found"))
 	})
-	// Staff work in Supabase's dashboard; this is the address people remember.
+	// Where staff do what /tim doesn't offer; this is the address people remember.
 	mux.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "https://supabase.com/dashboard/project/esnqhohwnphcyibqwotr", http.StatusFound)
 	})
@@ -164,6 +165,11 @@ func (f *fj) routes(mux *http.ServeMux) {
 	auth("POST /api/fj/push", f.subscribe)
 	auth("DELETE /api/fj/push", f.unsubscribe)
 	auth("DELETE /api/fj/account", f.deleteAccount)
+
+	auth("GET /api/fj/staff", forStaff(f.staffList))
+	auth("GET /api/fj/staff/drivers/{id}", forStaff(f.driverDocs))
+	auth("POST /api/fj/staff/drivers/{id}", forStaff(f.reviewDriver))
+	auth("POST /api/fj/staff/reports/{id}", forStaff(f.answerReport))
 }
 
 func (f *fj) config(e *Event) error {

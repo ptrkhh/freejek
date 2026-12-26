@@ -176,8 +176,8 @@ var notices = map[string]map[string]notice{
 	},
 	// For staff.
 	"staff_driver": {
-		"id": {"Driver perlu diperiksa", "{1} · {2}. Periksa dokumennya di dasbor."},
-		"en": {"Driver to check", "{1} · {2}. Check their documents in the dashboard."},
+		"id": {"Driver perlu diperiksa", "{1} · {2}. Ketuk untuk memeriksa dokumennya."},
+		"en": {"Driver to check", "{1} · {2}. Tap to check their documents."},
 	},
 	"staff_banned": {
 		"id": {"Pernah dibekukan", "{1} · {2} mendaftar, dan plat atau nomornya pernah dibekukan. Periksa sebelum menyetujui."},
@@ -188,8 +188,12 @@ var notices = map[string]map[string]notice{
 		"en": {"New report", "{1} · {2}: {3}"},
 	},
 	"staff_sos": {
-		"id": {"SOS!", "{1} menekan tombol darurat. Lokasinya ada di laporan, di dasbor."},
-		"en": {"SOS!", "{1} pressed the emergency button. Their location is in the report, in the dashboard."},
+		"id": {"SOS!", "{1} menekan tombol darurat. Ketuk untuk melihat lokasinya."},
+		"en": {"SOS!", "{1} pressed the emergency button. Tap to see their location."},
+	},
+	"staff_waiting": {
+		"id": {"Masih menunggu Anda", "{1} driver perlu diperiksa, {2} laporan belum dijawab."},
+		"en": {"Still waiting for you", "{1} drivers to check, {2} reports to answer."},
 	},
 	"staff_handed": {
 		"id": {"Driver hilang kontak", "{1} ({2}) terlalu lama tidak mengirim posisi dalam perjalanan menjemput. Order dialihkan."},
@@ -201,12 +205,12 @@ var notices = map[string]map[string]notice{
 	},
 }
 
-// notifyStaff alerts everyone marked staff; the dashboard is where they act on it. Push services keep it for a day, for
-// a phone that was off overnight.
+// notifyStaff alerts everyone marked staff; /tim is where they act on it. Push services keep it for a day, for a phone
+// that was off overnight.
 func (f *fj) notifyStaff(key string, args ...string) {
 	staff, _ := f.app.FindRecordsByFilter("users", "staff = true", "", 50, 0)
 	for _, u := range staff {
-		f.notify(u.Id, key, "/admin", 24*time.Hour, args...)
+		f.notify(u.Id, key, "/tim", 24*time.Hour, args...)
 	}
 }
 

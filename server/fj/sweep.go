@@ -78,6 +78,7 @@ func (f *fj) sweep() {
 	f.resume()
 	f.dropDocs()
 	f.tellDrivers()
+	f.remindStaff(time.Now())
 }
 
 // handBack gives an accepted trip whose driver went silent to the search again, and takes the driver offline.

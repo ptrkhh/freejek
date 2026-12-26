@@ -77,6 +77,8 @@ func (s *server) supabase(w http.ResponseWriter, r *http.Request) {
 			{"kid": "test", "kty": "EC", "crv": "P-256", "alg": "ES256", "x": b64(b[1:33]), "y": b64(b[33:])}}})
 	case r.Header.Get("apikey") != "secret":
 		w.WriteHeader(http.StatusUnauthorized)
+	case strings.HasPrefix(object, "sign/") && r.Method == http.MethodPost:
+		_ = json.NewEncoder(w).Encode(map[string]string{"signedURL": "/object/" + object + "?token=t"})
 	case isObject && r.Method == http.MethodPost:
 		s.mu.Lock()
 		s.files[object] = r.Header.Get("Content-Type")
@@ -254,7 +256,7 @@ func vehicle(plate string) map[string]string {
 	return map[string]string{"vehicle_type": "bike", "vehicle_brand": "Honda", "vehicle_model": "Vario", "vehicle_color": "Putih", "plate": plate}
 }
 
-// approve is what staff do in Supabase's dashboard.
+// approve is what staff do at /tim, without looking.
 func (s *server) approve(driver string) {
 	if _, err := s.app.Exec("update drivers set status = 'approved' where id = $1", driver); err != nil {
 		s.t.Fatal(err)

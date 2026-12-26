@@ -21,7 +21,7 @@ Motorbike and car rides and driver sign-up are open since 26 December 2026. Stil
 | Backups of driver photos and documents | The nightly backup copies the database to MEGA, not the files in Supabase Storage; drivers would re-upload them | More than a few dozen drivers |
 | Email verification | Anyone can sign up with an address that isn't theirs. The mail to check it could go out since 25 Dec 2026 (password resets do), but an extra step costs sign-ups | Fake accounts becoming a problem |
 | Phone verification (WhatsApp or SMS OTP) | Each OTP costs money, and needs a provider account in the yayasan's name. For now numbers are typed in, not verified | The yayasan, a provider, and a budget line |
-| SOS that reaches a person | SOS calls 112 and sends the live location to the user's emergency contact. Reports reach staff only in the admin UI, and nobody is on call | A 24/7 safety contact and an alert channel (a WhatsApp group, or a bot that posts every SOS and report) |
+| SOS that reaches a person | SOS calls 112 and sends the live location to the user's emergency contact. Reports reach staff as a push and at `/tim`, and nobody is on call | A 24/7 safety contact and an alert channel (a WhatsApp group, or a bot that posts every SOS and report) |
 | Support hours | The number is live since 24 Dec 2026 on `/bantuan` and `/tentang`. `/bantuan` also shows hours once `FJ_SUPPORT_HOURS` is set | The hours the founder wants to answer |
 | Lawyer review of `/syarat`, `/privasi` and the legal drafts | They are written to be plain and honest, not checked by a lawyer | Step 1 above |
 | What the partnership agreement needs in the app | Not built: accepting it, reading it again, a warning before a suspension, proof of BPJS, the 110 cc minimum, an age statement | The lawyer's answers, and the ministries' rules due by 31 Dec 2026 |
@@ -38,7 +38,6 @@ Motorbike and car rides and driver sign-up are open since 26 December 2026. Stil
 | Pages that answer what people search for ("tarif ojol per km 2026", "potongan ojol berapa persen"), readable without JavaScript | Visitors would find no drivers yet | Drivers online in the launch city |
 | iOS app | The PWA already works on iPhones through Safari | An Apple developer account, and riders asking for it |
 | Women-only matching (a woman rider can ask for a woman driver) | Needs gender recorded and checked for drivers, and enough women drivers online that the rider isn't left waiting | Enough women drivers in the launch city to answer in a few minutes |
-| A staff screen for approvals and reports | Supabase's dashboard does the job for a handful of staff | More than a few approvals a day |
 | Food delivery | Merchants, menus and three-party payouts | Rides being stable |
 | Cars outside Jabodetabek | Each province sets its own car tariff (Jawa Tengah, Jawa Timur and Sulawesi Tengah differ from the national band) | Each province's current Pergub or Kepgub, checked by a lawyer |
 | More cities | Rider and driver liquidity is what kills projects like this (see [landscape.md](landscape.md)) | One city working, and a driver community or union in the next one |

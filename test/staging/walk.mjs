@@ -91,8 +91,25 @@ try {
   for (const [k, v] of Object.entries({ vehicle_type: CAR ? "car" : "bike", vehicle_brand: "Honda", vehicle_model: "Beat", vehicle_color: "Hitam", plate: "B 1234 UJI" })) form.set(k, v);
   for (const k of ["photo", "qris", "ktp", "sim", "stnk", "selfie"]) form.set(k, new Blob([png], { type: "image/png" }), `${k}.png`);
   await api(driver, "driver", form);
-  sql(`update ${SCHEMA}.drivers set status = 'approved' where user_id = '${driver.id}'`);
-  console.log("accounts ready, driver approved");
+  // Staff find the application in the menu, without the alert, and approve it there.
+  const boss = await account("staff", "Sari Tim", "+6281200000203");
+  sql(`update ${SCHEMA}.users set staff = true where id = '${boss.id}'`);
+  const b = await context(null, "staff");
+  await signIn(b, boss);
+  await b.goto(SITE);
+  await b.getByRole("button", { name: "Menu" }).click();
+  await b.getByRole("link", { name: /Tim Freejek/ }).click();
+  const application = b.locator("details", { hasText: "Dodi Uji" }).first();
+  await application.locator("summary").click();
+  await application.locator("img").nth(2).waitFor({ timeout: 15000 });
+  if (await application.locator(".docs button").count() !== 5) throw new Error("staff don't see all five documents");
+  if (!(await fetch(await application.locator(".docs img").nth(1).getAttribute("src"))).ok) throw new Error("a document's link doesn't open");
+  await each([b], "0-staff-review", { map: false });
+  await application.getByRole("button", { name: "Setujui" }).click();
+  await b.getByText("Disetujui.").waitFor({ timeout: 10000 });
+  if (!sql(`select 1 from ${SCHEMA}.drivers where user_id = '${driver.id}' and status = 'approved'`).length) throw new Error("approving at /tim didn't approve");
+  await b.context().close();
+  console.log("accounts ready, driver approved at /tim");
 
   const d = await context({ lat: monas.lat + 0.001, lon: monas.lon }, "driver");
   await signIn(d, driver);

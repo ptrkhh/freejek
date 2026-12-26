@@ -24,6 +24,7 @@ const messages: Record<string, string> = {
   recent_trip: "Sebagai driver, akunmu baru bisa dihapus 7 hari setelah perjalanan terakhir, supaya penumpang masih bisa melapor. Kamu bisa menghapusnya mulai {2} pukul {1}.",
   open_report: "Akunmu belum bisa dihapus karena ada laporan yang belum selesai tentang salah satu perjalananmu. Tanyakan ke kami di halaman Bantuan kalau ada yang tidak jelas.",
   bad_state: "Status perjalanan sudah berubah.",
+  review_changed: "Datanya baru saja berubah. Periksa lagi yang terbaru.",
   not_allowed: "Kamu tidak bisa melakukan itu.",
   not_found: "Tidak ditemukan.",
   offer_gone: "Order sudah diambil driver lain atau waktunya habis.",

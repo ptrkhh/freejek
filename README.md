@@ -23,7 +23,7 @@ Status: live at [freejek.org](https://freejek.org) since 26 December 2026. Motor
 | Cancel with a reason, until the ride starts. After 5 orders cancelled (or not shown up for) within 6 hours with a driver already on the way, the next order waits, and the app says until when | Earnings today, this week and this month, and what an 8% cut would have taken |
 | Rate the driver (thumbs up or down, with tags), make them your favourite, or never be matched with them again. A receipt, and a way to report a problem | Trip history and reports, as for riders |
 
-Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help and your reports), `/donasi`, `/transparansi` (every cost and donation), `/tentang`, `/privasi`, `/syarat`. Staff use Supabase's dashboard (`/admin` forwards there) to approve drivers and read reports.
+Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help and your reports), `/donasi`, `/transparansi` (every cost and donation), `/tentang`, `/privasi`, `/syarat`. Staff check drivers and answer reports at `/tim`, and use Supabase's dashboard (`/admin` forwards there) for the rest: suspending a driver, correcting a name.
 
 ## Decisions
 
@@ -91,7 +91,7 @@ npm test                            # server tests; they download and start thei
 npm run check                       # type check
 ```
 
-- **Make a driver:** sign up, open *Daftar jadi driver*, fill in the form, then approve it in Supabase's dashboard (Table Editor → `drivers` → status `approved`).
+- **Make a driver:** sign up, open *Daftar jadi driver*, fill in the form, then approve it at `/tim` with a staff account (Supabase's dashboard: Table Editor → `users` → `staff`).
 - **No GPS on a desktop?** Chrome DevTools → Sensors sets a location.
 
 | Setting | What it does |
