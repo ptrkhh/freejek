@@ -1,7 +1,7 @@
 // Browser walk-through on the test site, staging.freejek.org: throwaway rider and driver accounts, one ride, with
 // screenshots of the driver's screens, the rider's and the public shared-trip page (into $OUT). Checks that no
 // button sits under the map's attribution and logs browser errors. Deletes its accounts and trips at the end.
-// Run through run.sh. Args: themes to shoot, e.g. "light dark".
+// Run through run.sh. Args: themes to shoot, e.g. "light dark". With SERVICE=car the driver has a car.
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -18,6 +18,7 @@ const sql = (s) => {
 const tag = randomBytes(4).toString("hex"), password = randomBytes(12).toString("base64url");
 const monas = { lat: -6.1754, lon: 106.8272 };
 const people = [], trips = [], errors = [];
+const CAR = process.env.SERVICE === "car", order1 = new RegExp(`^Pesan ${CAR ? "Mobil" : "Motor"}`);
 
 async function account(role, name, phone) {
   const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, { db: { schema: SCHEMA }, auth: { persistSession: false } });
@@ -87,7 +88,7 @@ try {
   const driver = await account("driver", "Dodi Uji", "+6281200000202");
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
   const form = new FormData();
-  for (const [k, v] of Object.entries({ vehicle_type: "bike", vehicle_brand: "Honda", vehicle_model: "Beat", vehicle_color: "Hitam", plate: "B 1234 UJI" })) form.set(k, v);
+  for (const [k, v] of Object.entries({ vehicle_type: CAR ? "car" : "bike", vehicle_brand: "Honda", vehicle_model: "Beat", vehicle_color: "Hitam", plate: "B 1234 UJI" })) form.set(k, v);
   for (const k of ["photo", "qris", "ktp", "sim", "stnk", "selfie"]) form.set(k, new Blob([png], { type: "image/png" }), `${k}.png`);
   await api(driver, "driver", form);
   sql(`update ${SCHEMA}.drivers set status = 'approved' where user_id = '${driver.id}'`);
@@ -105,7 +106,7 @@ try {
   // The rider orders the way a driver's regulars do: from the link the driver sent them.
   const [link] = sql(`select code from ${SCHEMA}.drivers where user_id = '${driver.id}'`).map((l) => SITE + "/d/" + l.replace(/[^a-z0-9]/gi, ""));
   const preview = await (await fetch(link)).text();
-  if (!preview.includes('content="Pesan ojek ke Dodi"')) throw new Error("the driver's link has no preview");
+  if (!preview.includes(`content="Pesan ${CAR ? "taksi" : "ojek"} ke Dodi"`)) throw new Error("the driver's link has no preview");
   const r = await context(monas, "rider");
   await signIn(r, rider);
   await r.goto(link);
@@ -116,10 +117,26 @@ try {
   await r.getByRole("button", { name: "Mau ke mana?" }).click();
   await r.locator("input:focus").fill("Grand Indonesia");
   await r.getByRole("button", { name: /Grand Indonesia/ }).first().click();
-  await r.getByRole("button", { name: /^Pesan Motor/ }).waitFor({ timeout: 15000 });
+  await r.getByRole("button", { name: order1 }).waitFor({ timeout: 15000 });
+  if (CAR) {
+    // Without the link: the app starts on what the driver nearby drives, and picking your regular picks their vehicle.
+    await r.goto(SITE);
+    await r.getByRole("button", { name: "Mau ke mana?" }).click();
+    await r.locator("input:focus").fill("Grand Indonesia");
+    await r.getByRole("button", { name: /Grand Indonesia/ }).first().click();
+    await r.getByRole("button", { name: order1 }).waitFor({ timeout: 15000 });
+    const regular = r.getByLabel("Driver langganan");
+    await regular.selectOption(driver.id);
+    await r.getByRole("button", { name: /^Motor/ }).click();
+    await r.getByRole("button", { name: /^Pesan Motor/ }).waitFor({ timeout: 5000 });
+    if (await regular.inputValue()) throw new Error("a motorbike order still names the car driver");
+    await regular.selectOption(driver.id);
+    await r.getByRole("button", { name: order1 }).waitFor({ timeout: 5000 });
+    console.log("the car driver's regular gets a car");
+  }
   await each([r], "3b-rider-quote");
   await r.getByRole("button", { name: "QRIS driver" }).click(); // cash is e2e.mjs's
-  await r.getByRole("button", { name: /^Pesan Motor/ }).click();
+  await r.getByRole("button", { name: order1 }).click();
   await d.getByText("Penumpang langganan Anda").waitFor({ timeout: 30000 });
   const { data: trip } = await rider.sb.from("trips").select("id").eq("rider", rider.id).single();
   trips.push(trip.id);
@@ -162,7 +179,7 @@ try {
   // The driver skips the next order, and blocks the rider from the one after.
   await d.getByRole("button", { name: "Cari order lagi" }).first().click();
   const order = async () => {
-    const o = await api(rider, "trips", { pickup: monas, dropoff: { lat: monas.lat - 0.02, lon: monas.lon }, fare: 99999 });
+    const o = await api(rider, "trips", { pickup: monas, dropoff: { lat: monas.lat - 0.02, lon: monas.lon }, fare: 99999, service: CAR ? "car" : "bike" });
     trips.push(o.id);
     return o;
   };
