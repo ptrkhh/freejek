@@ -33,17 +33,6 @@
     "sources": ["https://freejek.org/tentang"]
   },
   {
-    "file": "ig-7",
-    "art": "founder",
-    "small": "Siapa di balik Freejek?",
-    "big": "Patrick Hermawan",
-    "text": "Pendiri Freejek,<br>pengembang perangkat lunak di Jakarta",
-    "foot": "Nirlaba, kode terbuka",
-    "caption": "Siapa di balik Freejek? Patrick Hermawan.\n\nPatrick adalah pendiri Freejek dan pengembang perangkat lunak di Jakarta. Freejek proyek nirlaba dengan kode terbuka: siapa pun boleh memeriksa cara kerjanya dan ikut membangun.\n\nSampai Freejek bisa menerima donasi, biaya servernya ditanggung pendiri. Setiap pemasukan dan pengeluaran dicatat terbuka di freejek.org/transparansi.\n\nMau bertanya? Tombol WhatsApp-nya ada di freejek.org/tentang.",
-    "alt": "Foto Patrick Hermawan, berkacamata, mengenakan jas biru tua dan kemeja biru muda. Tulisan: Siapa di balik Freejek? Patrick Hermawan, pendiri Freejek, pengembang perangkat lunak di Jakarta. Nirlaba, kode terbuka.",
-    "sources": ["https://freejek.org/tentang"]
-  },
-  {
     "file": "ig-8",
     "bg": "blue",
     "art": "phone",

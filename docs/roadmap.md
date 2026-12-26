@@ -22,7 +22,7 @@ Motorbike and car rides and driver sign-up are open since 26 December 2026. Stil
 | Email verification | Anyone can sign up with an address that isn't theirs. The mail to check it could go out since 25 Dec 2026 (password resets do), but an extra step costs sign-ups | Fake accounts becoming a problem |
 | Phone verification (WhatsApp or SMS OTP) | Each OTP costs money, and needs a provider account in the yayasan's name. For now numbers are typed in, not verified | The yayasan, a provider, and a budget line |
 | SOS that reaches a person | SOS calls 112 and sends the live location to the user's emergency contact. Reports reach staff only in the admin UI, and nobody is on call | A 24/7 safety contact and an alert channel (a WhatsApp group, or a bot that posts every SOS and report) |
-| Support hours | The number is live since 24 Dec 2026 on `/bantuan` and the founder card. `/bantuan` also shows hours once `FJ_SUPPORT_HOURS` is set | The hours the founder wants to answer |
+| Support hours | The number is live since 24 Dec 2026 on `/bantuan` and `/tentang`. `/bantuan` also shows hours once `FJ_SUPPORT_HOURS` is set | The hours the founder wants to answer |
 | Lawyer review of `/syarat`, `/privasi` and the legal drafts | They are written to be plain and honest, not checked by a lawyer | Step 1 above |
 | What the partnership agreement needs in the app | Not built: accepting it, reading it again, a warning before a suspension, proof of BPJS, the 110 cc minimum, an age statement | The lawyer's answers, and the ministries' rules due by 31 Dec 2026 |
 | An end date for reports, trips and server logs | They are kept until the account goes, or longer. The law wants a period for each | The founder picks the periods; then a few lines in the server's sweep |

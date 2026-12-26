@@ -4,7 +4,7 @@
   import { session } from "./session.svelte";
   import { t } from "./i18n.svelte";
 
-  // Who is behind Freejek, wherever we ask for trust: before a driver sends their KTP, and on /tentang.
+  // Who is behind Freejek. Only on /tentang: the founder doesn't want their face anywhere else.
   const support = $derived(session.config?.support ?? null);
 </script>
 

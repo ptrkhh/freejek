@@ -2,7 +2,6 @@
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import AppBar from "#lib/AppBar.svelte";
-  import Founder from "#lib/Founder.svelte";
   import Icon from "#lib/Icon.svelte";
   import { fj, q, sb } from "#lib/api.ts";
   import { boot, closed, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
@@ -198,7 +197,6 @@
       <section class="stack">
         <h2>{t("Foto dan dokumen")}</h2>
         {#if !approved}
-          <Founder />
           <p class="small">{t("Dokumen Anda hanya dipakai untuk memastikan siapa yang menjemput penumpang. Freejek tidak pernah meminta uang, PIN, atau kode OTP.")}</p>
         {/if}
         {@render upload("photo", t("Wajah terlihat jelas, tanpa helm atau masker. Ditampilkan ke penumpang."), "image/*", "user")}

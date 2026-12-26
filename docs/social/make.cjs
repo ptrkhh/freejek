@@ -51,7 +51,6 @@ const arts = {
   list: ({ items }) => `<div style="display:grid;gap:24px">${items.map(([i, text]) => `<div style="display:flex;align-items:center;gap:32px;padding:34px 36px;border-radius:32px;background:#fff;color:#16181D;font-size:46px;font-weight:600">${icon(i, 64)}${text}</div>`).join('')}</div>`,
   tiles: ({ items }) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">${items.map(([i, text]) => `<div style="display:flex;align-items:center;gap:28px;padding:44px 36px;border-radius:32px;background:#EEF0FF;font-size:52px;font-weight:700">${icon(i, 88)}${text}</div>`).join('')}</div>`,
   bars: ({ items }) => `<div style="display:grid;gap:44px">${items.map(bar).join('')}</div>`,
-  founder: () => `<img src="${image('../../static/patrick.jpg')}" style="width:460px;height:460px;border-radius:50%">`,
   // Down to the fare.
   phone: () => `<div style="position:absolute;left:248px;top:436px;width:584px;height:914px;overflow:hidden;box-sizing:border-box;border:14px solid #16181D;border-bottom:0;border-radius:64px 64px 0 0;background:#fff"><img src="${image('screens/quote.png')}" style="width:100%;height:882px;object-fit:cover;object-position:top;display:block"></div>`,
   steps: ({ items }) => `<div style="display:grid;gap:22px">${items.map(([shot, text], i) => `<div style="display:flex;align-items:center;gap:24px;height:178px;padding:0 28px;border-radius:32px;background:#fff"><b style="font-size:88px;color:#2F3BD9;width:56px">${i + 1}</b><span style="flex:1;font-size:40px;font-weight:700;line-height:1.15">${text}</span><img src="${image(`screens/${shot}.png`)}" style="width:540px;display:block"></div>`).join('')}</div>`,
@@ -63,7 +62,7 @@ const instagram = (post) => {
   const art = arts[post.art](post);
   return `<body style="margin:0;position:relative;width:1080px;height:1350px;box-sizing:border-box;padding:96px;display:flex;flex-direction:column;font-family:'Noto Sans','Inter',sans-serif;background:${post.mark ? `linear-gradient(#2F3BD9,#2F3BD9) ${line[post.mark] ?? '0 970px/1080px'} 20px no-repeat ` : ''}${bg};color:${fg}">
 <div style="font-size:44px;font-weight:600;opacity:.85">${post.small}</div>
-<div style="flex:1;display:flex;flex-direction:column;gap:48px;${post.art === 'phone' ? 'padding-top:24px' : 'justify-content:center'}${post.mark ? ';padding-bottom:230px' : ''}">${post.art === 'founder' ? art + title : title + art}</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:48px;${post.art === 'phone' ? 'padding-top:24px' : 'justify-content:center'}${post.mark ? ';padding-bottom:230px' : ''}">${title + art}</div>
 ${post.foot ? footer(mark, bg, post.foot) : ''}</body>`.replace(/Rp (?=\d)/g, 'Rp&nbsp;');
 };
 

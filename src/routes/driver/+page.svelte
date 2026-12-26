@@ -8,7 +8,6 @@
   import GetApp from "#lib/driver/GetApp.svelte";
   import OfferCard from "#lib/driver/Offer.svelte";
   import Job from "#lib/driver/Job.svelte";
-  import Founder from "#lib/Founder.svelte";
   import { renderSVG } from "uqr";
   import { android } from "#lib/android.ts";
   import { fj, openExternal, origin, q, sb, watch } from "#lib/api.ts";
@@ -446,7 +445,7 @@
           <button class="btn primary block" onclick={() => openExternal(whatsapp(support.whatsapp, t("Halo Freejek, saya tertarik jadi driver.\nNama: \nArea: \nMotor: ")))}>{t("Kabari saya kalau sudah dibuka")}</button>
           <p class="small muted">{t("Lewat WhatsApp: cukup nama, area, dan motor Anda.")}</p>
         {/if}
-        <Founder />
+        <a class="btn ghost block" href="/bantuan">{t("Hubungi kami")}</a>
       </section>
     {/if}
   </main>
