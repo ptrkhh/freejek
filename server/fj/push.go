@@ -221,8 +221,8 @@ var notices = map[string]map[string]notice{
 // what the two learn about each other ends with the ride, and the list stays for a month.
 var listed = map[string]map[string]notice{
 	"offer": {
-		"id": {"Order {1} ditawarkan ke Anda", "Jemput {2} dari Anda. Order hanya terbuka sebentar. Melewatkannya tidak ada penaltinya."},
-		"en": {"You were offered a {1} ride", "Pickup {2} away. Rides stay open only briefly. There's no penalty for missing one."},
+		"id": {"Order terlewat · {1}", "Jemput {2} dari Anda. Tidak ada penalti."},
+		"en": {"Missed ride · {1}", "Pickup {2} away. There's no penalty."},
 	},
 	"wanted": {
 		"id": {"Langganan Anda memesan · {1}", "Anda sedang offline waktu itu. Kabari langganan Anda kapan Anda narik."},
@@ -244,11 +244,8 @@ var steps = map[string]bool{"accepted": true, "arrived": true, "completed": true
 
 const keepNotices = "30 days"
 
-// keep adds a notice to the person's list. Not chat, which is on the ride, nor what is for staff, which is at /tim.
-func (f *fj) keep(user, locale, key, url string, args []string) {
-	if key == "message" || url == "/tim" {
-		return
-	}
+// keep adds a notice to the person's list.
+func (f *fj) keep(user, locale, key, url string, args ...string) {
 	from := notices
 	if _, ok := listed[key]; ok {
 		from = listed
@@ -342,7 +339,10 @@ func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 			return
 		}
 		locale := u.GetString("locale")
-		f.keep(user, locale, key, url, args)
+		// Chat is on the ride, what is for staff at /tim, and an order is news later only if it was missed (see missed).
+		if key != "message" && key != "offer" && url != "/tim" {
+			f.keep(user, locale, key, url, args...)
+		}
 		n := in(notices[key], locale)
 		out := note{Title: fill(n.title, args), Body: fill(n.body, args), URL: url, Tag: key, Until: time.Now().Add(ttl)}
 		f.post(user, out)

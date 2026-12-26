@@ -202,4 +202,29 @@ func TestRegularWithoutQRIS(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.want(s.post("/api/fj/trips", rt, order), 200, "a QRIS order for a driver with one")
+	// Offline and without push notifications, the driver at least finds it in the app.
+	if got := s.kept(d.GetString("user_id"), 1)[0]; !strings.HasPrefix(got, "Langganan Anda memesan") {
+		t.Fatalf("the regular's driver finds %q", got)
+	}
+}
+
+// An order a driver let pass is in their list once, however often it came round; one they answered isn't.
+func TestMissedOrderIsKept(t *testing.T) {
+	s := serve(t, Config{Wave: 100 * time.Millisecond, SearchTimeout: 900 * time.Millisecond})
+	_, rt := s.user("Rina", "+6281234567890")
+	d, tok := s.driver("Budi", map[string]any{"online": true, "location_at": ago(0)})
+	budi := d.GetString("user_id")
+	order := map[string]any{"pickup": A, "dropoff": B, "fare": 38000, "pickup_address": "Jalan Rahasia 7"}
+	s.want(s.post("/api/fj/trips", rt, order), 200, "ordering")
+	time.Sleep(1200 * time.Millisecond)
+	if n, _ := s.app.CountRecords("offers", "driver = {:d}", store.Params{"d": budi}); n < 2 {
+		t.Fatalf("offered %d times: nothing to test", n)
+	}
+	if got := s.kept(budi, 1)[0]; !strings.HasPrefix(got, "Order terlewat · Rp") || strings.Contains(got, "Rahasia") {
+		t.Fatalf("the driver finds %q", got)
+	}
+	s.want(s.post("/api/fj/trips", rt, order), 200, "ordering again")
+	s.want(s.post("/api/fj/offers/"+s.pending(budi, time.Second)+"/decline", tok, nil), 200, "declining")
+	time.Sleep(300 * time.Millisecond)
+	s.kept(budi, 1)
 }

@@ -63,7 +63,7 @@
       {#each list as n (n.id)}
         <li>
           <a href={n.url}>
-            <strong>{n.title}{#if !n.read} <span class="badge">{t("Baru")}</span>{/if}</strong>
+            <strong>{n.title}{#if !n.read}{" "}<span class="badge">{t("Baru")}</span>{/if}</strong>
             <span class="small">{n.body}</span>
             <span class="small muted">{dateTime(n.created)}</span>
           </a>

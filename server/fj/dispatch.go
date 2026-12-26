@@ -159,8 +159,27 @@ func (f *fj) search(id string, kick <-chan struct{}) {
 		}
 		f.wait(id, offers, kick, min(span, time.Until(deadline)))
 		for _, o := range offers {
-			f.setOffer(o, "pending", "expired")
+			f.miss(o)
 		}
+	}
+}
+
+// miss ends an offer nobody answered. The driver finds it in their list, once per trip.
+func (f *fj) miss(id string) {
+	n, err := f.app.Exec("update offers set status = 'expired' where id = $1 and status = 'pending'", id)
+	if err != nil || n == 0 {
+		return
+	}
+	o, err := f.app.FindRecordById("offers", id)
+	if err != nil {
+		return
+	}
+	user := o.GetString("driver")
+	if n, _ := f.app.CountRecords("offers", "trip = {:t} and driver = {:d}", store.Params{"t": o.GetString("trip"), "d": user}); n > 1 {
+		return
+	}
+	if u, err := f.app.FindRecordById("users", user); err == nil {
+		f.keep(user, u.GetString("locale"), "offer", "/driver", rupiah(o.GetInt("fare")), distance(o.GetInt("pickup_m")))
 	}
 }
 
@@ -295,12 +314,12 @@ func (f *fj) call(trip *store.Record) bool {
 		filter += hasQRIS
 	}
 	d, err := f.app.FindFirstRecordByFilter("drivers", filter, store.Params{"u": driver, "service": trip.GetString("service")})
-	if driver == "" || err != nil || f.unavailable(trip, false)[driver] || !reachable(f.app, driver) {
+	if driver == "" || err != nil || f.unavailable(trip, false)[driver] {
 		return false
 	}
 	_, _ = f.app.Exec("update drivers set woken_at = now() where id = $1", d.Id) // so that wake doesn't push them as well
 	f.notify(driver, "wanted", "/driver", f.cfg.SearchTimeout*5/2, rupiah(trip.GetInt("fare")), cut(trip.GetString("pickup_address"), 60))
-	return true
+	return reachable(f.app, driver) // if not, they still find it in the app later
 }
 
 // wake pushes up to five drivers within 3 km of the pickup (as of when we last heard from them) that riders there find

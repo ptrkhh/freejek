@@ -140,7 +140,7 @@ try {
   await search();
   // Back undoes one step at a time and never leaves Freejek with the order.
   await r.goBack();
-  await r.getByLabel("Tujuan").waitFor({ timeout: 5000 });
+  await r.getByRole("textbox", { name: "Tujuan" }).waitFor({ timeout: 5000 });
   await r.goBack();
   await search();
   console.log("Back undoes one step");
