@@ -7,19 +7,12 @@
 
 <AppBar title={t("Syarat Layanan")} />
 
-<!-- shortcut: draft written without a lawyer; needs review (PM 12/2019, KP 667/2022, Perpres 27/2026, UU PDP) before launch. -->
+<!-- shortcut: draft written without a lawyer; needs review (PM 12/2019, KP 667/2022, Perpres 27/2026, UU PDP). -->
 <main class="page prose">
   <p class="draft">{t("Draf untuk masa uji coba. Belum ditinjau ahli hukum.")}</p>
 
   <h2>{t("Apa itu Freejek")}</h2>
   <p>{t("Freejek adalah aplikasi nirlaba untuk mempertemukan penumpang dengan driver motor. Driver bekerja secara mandiri, bukan karyawan Freejek. Freejek tidak mengambil potongan dari ongkos dan tidak memegang uang penumpang maupun driver.")}</p>
-
-  <h2>{t("Belum dibuka")}</h2>
-  <ul>
-    <li>{t("Kamu belum bisa memesan, dan kami belum menerima dokumen driver. Layanan baru dibuka setelah Freejek berbadan hukum dan punya asuransi kecelakaan untuk penumpang.")}</li>
-    <li>{t("Mobil belum ditawarkan. Menurut aturan, mobil harus lewat operator angkutan yang berizin.")}</li>
-    <li>{t("Aturan di bawah ini berlaku begitu layanan dibuka.")}</li>
-  </ul>
 
   <h2>{t("Akun")}</h2>
   <ul>

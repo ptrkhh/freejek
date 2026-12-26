@@ -2,18 +2,13 @@
 
 For the founder, or a volunteer in Solo. The why is in [launch.md](launch.md). Checked on 25 December 2026.
 
-## First, the gates
+## Before driver one
 
-**No ride, no sign-up and no documents before all four are done.** Until then we only keep a list of people who are interested, over WhatsApp.
+**Do one whole ride** on two real phones, on the test site, as driver and as rider. It takes a quarter of an hour, and it is better that we find a problem than that a driver does.
 
-1. **A lawyer has answered** the five questions.
-2. **Freejek is a legal entity** with a business licence (NIB) and PSE registration.
-3. **Passengers are insured** against accidents, and there is a partnership agreement for drivers.
-4. **You have done one whole ride** on two real phones, on the test site, as driver and as rider.
+Drivers send their documents only through freejek.org/driver, on their own phone. Never ask for, photograph or accept a KTP, SIM or STNK over WhatsApp or in person. Delete a person's messages when they ask, or 12 months after their last one. A volunteer first gets the founder's yes.
 
-Already clear: the Rp 8,000 minimum binds every order in the app, student drivers included.
-
-A volunteer first gets the founder's yes. Never ask for, photograph or accept a KTP, SIM or STNK at this stage. Delete a person's messages when they ask, or 12 months after their last one.
+The Rp 8,000 minimum binds every order in the app, student drivers included.
 
 ## Who, in this order
 
@@ -26,18 +21,17 @@ A volunteer first gets the founder's yes. Never ask for, photograph or accept a 
 
 ## Week by week
 
-The gates set the date, not the calendar. The ministry alone may take 30 days after a complete application, so the weeks below are our estimate, and they slip if a step does.
+Our estimate. The goal that counts is a driver whose regulars order twice.
 
 | Week | In Solo | Do | Goal |
 | --- | --- | --- | --- |
-| 28 Dec – 3 Jan | Exams end 31 Dec | Send the lawyer the letter; test on two phones | Both started |
-| 4 – 17 Jan | Semester break | Lawyer's answers; choose the legal form. Ask friends for introductions | Form chosen, 3 names |
-| 18 Jan – 21 Feb | Graduation 30 Jan; Ramadan from about 8 Feb | Notary and ministry. WhatsApp types 2 and 3, through introductions | Application sent, 10 people interested |
-| **22 – 28 Feb** | **Lectures start Monday 22**; graduation Saturday 27 | **Be there** and talk, after class or after tarawih. No sign-ups | 20 people interested |
-| 1 – 14 Mar | Lebaran holidays from 8 Mar | NIB, PSE, insurance quotes | All three under way |
-| From 15 Mar | After the holidays | Gates passed: sign up driver one, in person | 1 driver, 5 trips |
+| 28 Dec – 3 Jan | Exams end 31 Dec | Test on two phones. Ask friends for one driver with regular riders; sign them up | 1 driver |
+| 4 – 17 Jan | Semester break | Driver one's regulars order through their link. WhatsApp types 2 and 3, through introductions | 5 trips, 3 drivers |
+| 18 Jan – 21 Feb | Graduation 30 Jan; Ramadan from about 8 Feb | Ojol drivers near campus and Stasiun Jebres; fix what the first drivers miss | 8 drivers |
+| **22 – 28 Feb** | **Lectures start Monday 22**; graduation Saturday 27 | **Be there**, after class or after tarawih, and sign up drivers on the spot | 15 drivers |
+| 1 – 14 Mar | Lebaran holidays from 8 Mar | The rush home: station and terminal trips. One driver earned [over Rp 500,000 in a week](https://www.detik.com/jateng/bisnis/d-7540184/suka-duka-mahasiswi-anjem-uns-diminta-buang-kecoak-jastip-tak-dibayar) (2024) | 20 drivers |
 
-We miss the rush home before Lebaran, when one driver earned [over Rp 500,000 in a week](https://www.detik.com/jateng/bisnis/d-7540184/suka-duka-mahasiswi-anjem-uns-diminta-buang-kecoak-jastip-tak-dibayar) (2024). That is the price of doing it in the right order. Once driver one's regulars order twice, add drivers up to 20, then start the one-month test. On a [no-petrol day on campus](https://mojok.co/terminal/5-hal-lumrah-di-uns-yang-bikin-mahasiswa-kampus-lain-heran/), pick up at the gate.
+Once driver one's regulars order twice, add drivers up to 20, then start the one-month test. On a [no-petrol day on campus](https://mojok.co/terminal/5-hal-lumrah-di-uns-yang-bikin-mahasiswa-kampus-lain-heran/), pick up at the gate.
 
 Dates: [UNS calendar](https://siakad.uns.ac.id/site/view-berita?id=118073) (May 2026), [Ramadan and holidays](https://www.detik.com/kalimantan/berita/d-8807151/kapan-lebaran-2027-ini-jadwal-cuti-bersama-idul-fitri-dan-libur-panjang/amp) (December 2026).
 
@@ -55,43 +49,43 @@ Our fares rise when riders outnumber free drivers. Check them in the app before 
 
 > Permisi, Mas/Mbak, saya [nama] dari Freejek, aplikasi ojek nirlaba. Di Freejek, ongkos dari penumpang seratus persen untuk Anda. Tidak ada potongan, tidak ada iuran.
 >
-> Terus terang, kami belum buka. Badan hukum dan asuransi penumpangnya sedang kami urus dulu. Nanti Anda dapat tautan pribadi untuk pelanggan langganan. Mereka pesan lewat situ, ongkosnya langsung terhitung, dan ordernya ditawarkan ke Anda dulu. Aplikasi atau grup yang sekarang jalan terus saja.
+> Setelah disetujui, Anda dapat tautan pribadi untuk pelanggan langganan. Mereka pesan lewat situ, ongkosnya langsung terhitung, dan ordernya ditawarkan ke Anda dulu. Kami baru mulai, jadi order dari penumpang lain masih sedikit. Aplikasi atau grup yang sekarang jalan terus saja.
 >
-> Boleh saya tunjukkan sebentar di HP saya? Kalau tertarik, saya kabari saat dibuka.
+> Boleh saya tunjukkan sebentar di HP saya? Daftarnya lewat HP Anda sendiri: SIM, STNK, dan KTP difoto.
 
 ## Send it (WhatsApp)
 
-Only to someone who agreed to be contacted, and only once. Say *sedang kami urus* only once the lawyer has the letter.
+Only to someone who agreed to be contacted, and only once.
 
 > Halo Mas/Mbak [nama], saya [nama] dari Freejek. Saya dapat nomor Anda dari [kenalan], katanya boleh saya hubungi.
 >
-> Freejek itu aplikasi ojek nirlaba. Nanti penumpang bayar langsung ke Anda, tunai atau ke QRIS Anda sendiri. Ongkosnya 100% untuk Anda, tanpa potongan dan tanpa iuran.
+> Freejek itu aplikasi ojek nirlaba. Penumpang bayar langsung ke Anda, tunai atau ke QRIS Anda sendiri. Ongkosnya 100% untuk Anda, tanpa potongan dan tanpa iuran.
 >
-> Jujur saja, kami belum buka: badan hukum dan asuransi penumpangnya sedang kami urus dulu. Jadi saya tidak mengajak Anda pindah dari aplikasi atau grup yang sekarang. Saya mencari driver di sekitar UNS yang sudah punya langganan, untuk memberi tahu saya apa yang masih kurang, dan nanti mencoba duluan.
+> Kami baru mulai, jadi order masih sedikit, dan saya tidak mengajak Anda pindah dari aplikasi atau grup yang sekarang. Saya mencari driver di sekitar UNS yang sudah punya langganan: mereka bisa pesan lewat tautan pribadi Anda, dan ordernya ditawarkan ke Anda dulu.
 >
 > Contohnya, UNS ke Stasiun Balapan sekitar Rp 9.500, dan semuanya untuk Anda.
 >
-> Kalau tertarik, boleh saya telepon 10 menit? Jangan kirim KTP atau SIM dulu. Kalau belum tertarik, tidak apa-apa, dan pesan Anda saya hapus kalau diminta. Infonya ada di freejek.org/driver.
+> Daftarnya di freejek.org/driver. Jangan kirim foto KTP atau SIM lewat WhatsApp. Mau saya bantu lewat telepon, 10 menit? Kalau belum tertarik, tidak apa-apa, dan pesan Anda saya hapus kalau diminta.
 
 ## Ten hard questions
 
-1. **Ordernya banyak?** Belum ada, karena kami belum buka. Jumlah perjalanan kami terbuka di freejek.org/transparansi. Nanti order pertama datang dari langganan Anda sendiri.
+1. **Ordernya banyak?** Belum, kami baru mulai. Jumlah perjalanan kami terbuka di freejek.org/transparansi. Order pertama datang dari langganan Anda sendiri.
 2. **Siapa di belakangnya?** Nama, foto, dan WhatsApp pendirinya ada di freejek.org/tentang.
 3. **Kalau gratis, uangnya dari mana?** Sekarang dari pendiri, nanti dari donasi. Driver tidak pernah ditagih.
-4. **Ini legal?** Kami baru buka kalau semuanya beres: badan hukum, izin usaha, pendaftaran di Komdigi, dan asuransi penumpang. Ongkosnya nanti mengikuti tarif Kemenhub, dan syarat layanannya belum ditinjau ahli hukum.
-5. **KTP saya aman?** Sekarang jangan kirim KTP ke siapa pun, juga ke kami. Nanti, KTP dan swafoto dihapus begitu Anda disetujui, atau 30 hari kemudian kalau tidak. SIM, STNK, dan foto wajah disimpan selama akun Anda ada.
-6. **Kalau kecelakaan?** Sekarang belum ada asuransi, dan karena itu kami belum buka. Nanti penumpang diasuransikan. Untuk Anda sendiri ada BPJS Ketenagakerjaan, [mulai Rp 8.400 sebulan](https://news.ddtc.co.id/berita/nasional/1816604/ojol-dan-kurir-dapat-diskon-iuran-jkk-dan-jkm-hingga-maret-2027) sampai Maret 2027. Siapa yang membayar iurannya masih kami tanyakan ke ahli hukum.
+4. **Ini legal?** Jawab apa adanya: Freejek belum berbadan hukum dan belum punya izin usaha. Yang bertanggung jawab pendirinya, dengan nama terbuka. Ongkosnya mengikuti tarif Kemenhub, dan syarat layanannya belum ditinjau ahli hukum.
+5. **KTP saya aman?** Unggah hanya di freejek.org/driver, jangan lewat WhatsApp. KTP dan swafoto dihapus begitu Anda disetujui, atau 30 hari kemudian kalau tidak. SIM, STNK, dan foto wajah disimpan selama akun Anda ada.
+6. **Kalau kecelakaan?** Freejek belum menyediakan asuransi, untuk penumpang maupun driver. Untuk Anda sendiri ada BPJS Ketenagakerjaan, [mulai Rp 8.400 sebulan](https://news.ddtc.co.id/berita/nasional/1816604/ojol-dan-kurir-dapat-diskon-iuran-jkk-dan-jkm-hingga-maret-2027) sampai Maret 2027. Siapa yang membayar iurannya masih kami tanyakan ke ahli hukum.
 7. **Kalau Freejek tutup?** Uang Anda tidak ikut hilang, karena tidak pernah lewat kami. Tautan Anda akan mati, jadi simpan sendiri nomor langganan.
 8. **Anjem cuma Rp 5.000, kenapa lewat sini?** Untuk jarak dekat, tidak perlu. Pakai untuk stasiun dan terminal.
 9. **Harus online terus?** Tidak, dan melewatkan order tidak dihukum. Tetapi biarkan Freejek terbuka: 15 menit setelah Anda pindah aplikasi, order berhenti masuk.
-10. **Syaratnya apa?** Nanti: KTP, SIM C, dan STNK yang berlaku, motor minimal 110 cc, dua helm SNI, jaket reflektif, celana panjang, sepatu, sarung tangan, dan jas hujan. STNK boleh atas nama orang lain kalau pemiliknya mengizinkan. Dari kami tidak ada biaya.
+10. **Syaratnya apa?** KTP, SIM C, dan STNK yang berlaku, motor minimal 110 cc, dua helm SNI, jaket reflektif, celana panjang, sepatu, sarung tangan, dan jas hujan. STNK boleh atas nama orang lain kalau pemiliknya mengizinkan. Dari kami tidak ada biaya.
 
-Update 4 and 6 after the lawyer replies, and all ten when the service opens.
+Never answer 4 or 6 more brightly than this. Update them when something changes.
 
-## A driver's first hour, once the gates are passed
+## A driver's first hour
 
 1. **Sign up** at freejek.org/driver on the driver's own phone. Never photograph or keep their documents yourself.
-2. **Check in person** the documents, the motorbike, the helmets and proof of BPJS, and have the partnership agreement accepted. The founder then approves in Supabase while they wait.
+2. **Check** the documents in Supabase, and the motorbike and helmets in person if you are there. The founder approves in Supabase while they wait.
 3. **Install** from the browser menu; allow location and notifications; turn on *Kabari saya saat offline*.
 4. **Ride once:** save their link, order, ride, pay the fare.
 5. **Share** *Link pribadi Anda* with five regulars. Stay until one has signed up and tapped *Jadikan langganan*.
@@ -99,7 +93,7 @@ Update 4 and 6 after the lawyer replies, and all ten when the service opens.
 
 ## Count every Monday
 
-Before opening: conversations, people interested, and every reason for a no. After it, until there are 20 drivers: drivers approved, riders who saved a driver, trips, and every reason for a no. **Rethink the pitch** if ten conversations bring nobody interested, or if driver one's regulars don't order twice.
+Until there are 20 drivers: conversations, drivers approved, riders who saved a driver, trips, and every reason for a no. **Rethink the pitch** if ten conversations bring nobody interested, or if driver one's regulars don't order twice.
 
 With 20 drivers, from Supabase:
 

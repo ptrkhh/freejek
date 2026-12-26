@@ -7,10 +7,9 @@
 
 <AppBar title={t("Kebijakan Privasi")} />
 
-<!-- shortcut: draft written without a lawyer; have it reviewed against UU 27/2022 (PDP) before launch. -->
+<!-- shortcut: draft written without a lawyer; have it reviewed against UU 27/2022 (PDP). -->
 <main class="page prose">
   <p class="draft">{t("Draf untuk masa uji coba. Belum ditinjau ahli hukum.")}</p>
-  <p>{t("Freejek belum dibuka: kamu belum bisa memesan, dan kami belum menerima dokumen driver. Bagian tentang perjalanan dan driver berlaku begitu layanannya dibuka.")}</p>
   <p>{t("Ringkasnya: kami hanya mengumpulkan data yang dibutuhkan untuk mempertemukan penumpang dan driver dengan aman. Tidak ada iklan, tidak ada pelacak pihak ketiga, dan data tidak dijual kepada siapa pun.")}</p>
 
   <h2>{t("Siapa yang bertanggung jawab")}</h2>
@@ -29,7 +28,7 @@
   </ul>
 
   <h2>{t("Kalau kamu mengirim minat lewat WhatsApp")}</h2>
-  <p>{t("Nomor dan pesanmu hanya kami pakai untuk membalas dan mengabari saat Freejek dibuka. Pesannya ada di WhatsApp kami dan tidak disalin ke server Freejek. Jangan kirim foto KTP, SIM, atau dokumen lain.")}</p>
+  <p>{t("Nomor dan pesanmu hanya kami pakai untuk membalas. Pesannya ada di WhatsApp kami dan tidak disalin ke server Freejek. Jangan kirim foto KTP, SIM, atau dokumen lain.")}</p>
   <p>{t("Pesannya kami hapus kalau kamu minta, atau paling lambat 12 bulan setelah pesan terakhirmu.")}</p>
 
   <h2>{t("Untuk apa dipakai, dan apa dasarnya")}</h2>
