@@ -63,7 +63,7 @@ Made on 25 Dec 2026 as one set, to be sent in this order; the times are planned,
 | `ig-10-1` to `ig-10-5` | 29 Dec, 19:00 | Carousel: how to sign up as a driver. Pin it |
 | `ig-11` | 31 Dec, 12:00 | How do you get home on New Year's Eve? |
 
-The app screens are in [screens](screens): the live app, signed out, taken on 25 Dec 2026. Only the payment card in `ig-9` comes from a local build with example data. If the fare screen changes again, retake them; headless Chromium draws the map only with `--use-angle=swiftshader`.
+The app screens are in [screens](screens): the live app, signed out, taken on 25 Dec 2026 (`quote.png` on 26 Dec, in Jakarta). Only the payment card in `ig-9` comes from a local build with example data. If the fare screen changes again, retake them; headless Chromium draws the map only with `--use-angle=swiftshader`.
 
 ```sh
 g="$(npm root -g)"; NODE_PATH="$g:$g/@playwright/mcp/node_modules" node docs/social/make.cjs instagram grid.png

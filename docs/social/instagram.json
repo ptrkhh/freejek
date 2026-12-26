@@ -47,10 +47,10 @@
     "file": "ig-8",
     "bg": "blue",
     "art": "phone",
-    "small": "Contoh ongkos",
-    "big": "Rp 9.500, semua untuk driver.",
-    "caption": "Rp 9.500, dan semuanya untuk driver.\n\nIni contoh ongkos dari aplikasi Freejek: naik motor 4,7 km, dari kampus UNS ke Stasiun Solo Balapan. Hitungannya memakai tarif batas bawah Kementerian Perhubungan (KP 667/2022). Saat ramai ongkosnya bisa naik, dan kenaikan itu juga untuk driver.\n\nFreejek baru mulai dan sedang mencari driver pertama. Kenal driver yang biasa mengantarmu? Kirim freejek.org/driver ke dia.\n\nCek ongkos rutemu di freejek.org.\n\n#ojekonline #solo",
-    "alt": "Layar aplikasi Freejek di latar biru: peta Solo dengan rute dari Gedung B FKIP UNS ke Stasiun Solo Balapan, motor, 4,7 km, sekitar 13 menit, Rp 9.500. Tulisan di atasnya: Contoh ongkos. Rp 9.500, semua untuk driver. Data peta dari OpenStreetMap.",
+    "small": "Contoh ongkos di Jakarta",
+    "big": "Semua ongkosnya untuk driver.",
+    "caption": "Rp 24.500 naik motor, Rp 34.000 naik mobil. Semuanya untuk driver.\n\nIni contoh ongkos di aplikasi Freejek, dari Taman Suropati ke Kota Tua Jakarta. Kami memakai tarif batas bawah resmi, tanpa biaya aplikasi. Saat ramai ongkosnya bisa naik, dan kenaikan itu juga untuk driver. Tol dan parkir dibayar penumpang.\n\nKami baru mulai dan sedang mencari driver. Kenal driver yang biasa mengantarmu? Kirim freejek.org/driver ke dia.\n\nCek ongkos rutemu di freejek.org.\n\n#ojekonline #jakarta",
+    "alt": "Layar aplikasi Freejek di latar biru: peta Jakarta dengan rute dari Taman Suropati ke Kota Tua Jakarta. Motor 9,6 km, Rp 24.500. Mobil 9,6 km, Rp 34.000. Tulisan di atasnya: Contoh ongkos di Jakarta. Semua ongkosnya untuk driver. Data peta dari OpenStreetMap.",
     "sources": ["https://freejek.org", "https://freejek.org/tentang"]
   },
   {
