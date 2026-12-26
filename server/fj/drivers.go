@@ -398,7 +398,9 @@ func (f *fj) favoriteLink(e *Event) error {
 	if u.Id == e.Auth.Id {
 		return reply(e, fail(http.StatusBadRequest, "own_link"))
 	}
-	if err := f.app.RunInTransaction(func(tx *store.DB) error { return favor(tx, e.Auth.Id, u.Id, f.card(u, d)) }); err != nil {
+	card := f.card(u, d)
+	card["service"] = d.GetString("vehicle_type")
+	if err := f.app.RunInTransaction(func(tx *store.DB) error { return favor(tx, e.Auth.Id, u.Id, card) }); err != nil {
 		return err
 	}
 	return e.NoContent(http.StatusNoContent)

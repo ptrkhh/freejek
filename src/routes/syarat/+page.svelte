@@ -12,7 +12,7 @@
   <p class="draft">{t("Draf untuk masa uji coba. Belum ditinjau ahli hukum.")}</p>
 
   <h2>{t("Apa itu Freejek")}</h2>
-  <p>{t("Freejek adalah aplikasi nirlaba untuk mempertemukan penumpang dengan driver motor. Driver bekerja secara mandiri, bukan karyawan Freejek. Freejek tidak mengambil potongan dari ongkos dan tidak memegang uang penumpang maupun driver.")}</p>
+  <p>{t("Freejek adalah aplikasi nirlaba untuk mempertemukan penumpang dengan driver motor dan mobil. Driver bekerja secara mandiri, bukan karyawan Freejek. Freejek tidak mengambil potongan dari ongkos dan tidak memegang uang penumpang maupun driver.")}</p>
 
   <h2>{t("Akun")}</h2>
   <ul>

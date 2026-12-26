@@ -13,6 +13,7 @@ const SB = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
 const API = "https://staging.freejek.org";
 const SCHEMA = "staging";
+const SERVICE = process.argv[2] ?? "bike"; // or "car"
 const SQL = process.env.FJ_SQL; // server/cmd/sql, built by run.sh
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -114,8 +115,8 @@ try {
   const stats0 = await call(null, "stats");
   ok("stats", stats0.status === 200, JSON.stringify(stats0.json));
   const quote = await call(null, "quote", { pickup, dropoff });
-  const bike = quote.json?.options?.find((o) => o.service === "bike");
-  ok("quote", quote.status === 200 && bike?.fare > 0, `${brief(quote)} bike ${bike?.fare}`);
+  const ride = quote.json?.options?.find((o) => o.service === SERVICE);
+  ok("quote", quote.status === 200 && ride?.fare > 0, `${brief(quote)} ${SERVICE} ${ride?.fare}`);
   ok("old PocketBase API is gone", (await fetch(`${API}/api/collections/users/records`)).status === 404);
 
   // Accounts
@@ -147,7 +148,7 @@ try {
   // Driver sign-up with files
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
   const form = new FormData();
-  for (const [k, v] of Object.entries({ vehicle_type: "bike", vehicle_brand: "Honda", vehicle_model: "Beat", vehicle_color: "Hitam", plate: "B 1234 XYZ" })) form.set(k, v);
+  for (const [k, v] of Object.entries({ vehicle_type: SERVICE, vehicle_brand: "Honda", vehicle_model: "Beat", vehicle_color: "Hitam", plate: "B 1234 XYZ" })) form.set(k, v);
   for (const k of ["photo", "qris", "ktp", "sim", "stnk", "selfie"]) form.set(k, new Blob([png], { type: "image/png" }), `${k}.png`);
   const dr = await call(B.sb, "driver", form);
   ok("driver sign-up with six files", dr.status === 200 && dr.json?.status === "pending", brief(dr));
@@ -175,7 +176,7 @@ try {
   const offersB = watch(B.sb, "offers", `driver=eq.${B.id}`);
   channels.push(offersB);
   await offersB.ready;
-  const t1 = await call(A.sb, "trips", { pickup, dropoff, pickup_address: "Monas", dropoff_address: "Grand Indonesia", payment: "cash", service: "bike", fare: bike?.fare });
+  const t1 = await call(A.sb, "trips", { pickup, dropoff, pickup_address: "Monas", dropoff_address: "Grand Indonesia", payment: "cash", service: SERVICE, fare: ride?.fare });
   if (uuid.test(t1.json?.id ?? "")) trips.push(t1.json.id);
   ok("trip created", t1.status === 200 && t1.json?.status === "requested", brief(t1));
   const tripA = watch(A.sb, "trips", `id=eq.${t1.json?.id}`);
@@ -247,7 +248,7 @@ try {
   ok("driver can't read the rider's report", ((await B.sb.from("reports").select("id")).data ?? []).length === 0);
 
   // Ride 2: the driver declines, the rider cancels
-  const t2 = await call(A.sb, "trips", { pickup, dropoff, payment: "cash", service: "bike", fare: bike?.fare });
+  const t2 = await call(A.sb, "trips", { pickup, dropoff, payment: "cash", service: SERVICE, fare: ride?.fare });
   if (uuid.test(t2.json?.id ?? "")) trips.push(t2.json.id);
   ok("second trip created", t2.status === 200, brief(t2));
   const t2w = watch(A.sb, "trips", `id=eq.${t2.json?.id}`);

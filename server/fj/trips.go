@@ -448,7 +448,7 @@ func (f *fj) rate(e *Event, id string) error {
 			return nil
 		}
 		return favor(tx, me, subject, map[string]any{"driver_name": t.GetString("driver_name"), "driver_photo": t.GetString("driver_photo"),
-			"vehicle": t.GetString("vehicle"), "plate": t.GetString("plate")})
+			"vehicle": t.GetString("vehicle"), "plate": t.GetString("plate"), "service": t.GetString("service")})
 	})
 	if err != nil {
 		return reply(e, err)

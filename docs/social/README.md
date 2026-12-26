@@ -20,10 +20,10 @@ Instagram is a business profile in the category non-profit organisation, connect
 - **Bio, Instagram and Threads** (150 characters at most), to be set in the apps:
   > Ojek online nirlaba, potongan 0%.
   > Ongkos 100% untuk driver.
-  > Driver motor? Daftar: freejek.org/driver
+  > Driver? Daftar: freejek.org/driver
   > Cek ongkos: freejek.org
 - **Bio, Facebook** (150 at most), since 26 Dec 2026:
-  > Ojek online nirlaba, potongan 0%. Driver motor: daftar di freejek.org/driver. Penumpang: cek ongkos di freejek.org
+  > Ojek online nirlaba, potongan 0%. Driver motor atau mobil: daftar di freejek.org/driver. Penumpang: cek ongkos di freejek.org
 - **Bio, TikTok, X, YouTube** (80 at most):
   > Ojek online nirlaba tanpa potongan. 100% ongkos untuk driver.
 
@@ -31,7 +31,7 @@ Instagram is a business profile in the category non-profit organisation, connect
 
 On Facebook: 1 went out on 25 Dec 2026 and 2 on 26 Dec; 3 is scheduled for 30 Dec, 19:00 WIB. On Instagram: [1 went out on 25 Dec 2026](https://www.instagram.com/p/DhXJr9noQZb/).
 
-Since 26 Dec 2026 motorbike drivers can sign up, so no post says that Freejek isn't open or that we don't take drivers. Until there is one, say that we are looking for the first driver.
+Since 26 Dec 2026 motorbike and car drivers can sign up (cars in Jabodetabek only), so no post says that Freejek isn't open or that we don't take drivers. Until there is one, say that we are looking for the first driver. Never publish a driver's plate, the founder's included.
 
 Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "sudah tersedia di kotamu".
 

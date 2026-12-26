@@ -6,7 +6,7 @@
 - The founder pays the running costs (servers, maps) for now; donations and grants will later, never the people doing the work. Riders are asked Wikipedia-style: rarely, honestly, and never while they are ordering or riding.
 - Food delivery may come later on the same principle.
 
-Status: live at [freejek.org](https://freejek.org) since 26 December 2026. Motorbike drivers can sign up and riders can order; cars wait for a licensed partner (`FJ_CLOSED=car`). Motorbike and car rides work end to end as an installable web app (PWA), checked with two-sided browser runs: a rider and a driver on separate phones. How we launch: [docs/launch.md](docs/launch.md). What comes next: [docs/roadmap.md](docs/roadmap.md). Similar projects: [docs/landscape.md](docs/landscape.md).
+Status: live at [freejek.org](https://freejek.org) since 26 December 2026. Motorbike and car drivers can sign up and riders can order; car rides only in Jabodetabek. Both work end to end as an installable web app (PWA), checked with two-sided browser runs: a rider and a driver on separate phones. How we launch: [docs/launch.md](docs/launch.md). What comes next: [docs/roadmap.md](docs/roadmap.md). Similar projects: [docs/landscape.md](docs/landscape.md).
 
 ## What works
 
@@ -137,7 +137,7 @@ docker compose up -d --build --remove-orphans    # builds the app and server, th
 These involve signing, paying, registering or speaking for Freejek:
 
 1. Get legal advice, then register the yayasan (or the form the lawyer advises), its business licence and the PSE registration. Passenger accident insurance is still to be arranged too. The legal notes and drafts go to a lawyer first, so they aren't in this repository yet.
-   - **Cars are blocked on this.** Under PM 118/2018 a taksi online app may only onboard cars of a licensed angkutan sewa khusus (ASK) operator: a PT, cooperative, BUMN/BUMD or small business. Each car needs a KESP card, renewed yearly, and each driver a SIM A Umum. So Freejek needs a partner operator; a driver cooperative fits. A yayasan is not on the regulation's list of operators, so it can't count on a licence of its own. The app asks for SIM A Umum but not yet for KESP. The 8% commission cap of Perpres 27/2026 covers motorbikes only.
+   - **Cars still need a licensed operator.** Under PM 118/2018 a taksi online app may only onboard cars of a licensed angkutan sewa khusus (ASK) operator: a PT, cooperative, BUMN/BUMD or small business. Each car needs a KESP card, renewed yearly, and each driver a SIM A Umum. So Freejek needs a partner operator; a driver cooperative fits. A yayasan is not on the regulation's list of operators, so it can't count on a licence of its own. The app asks for SIM A Umum but not yet for KESP. The 8% commission cap of Perpres 27/2026 covers motorbikes only.
 2. Renew `freejek.org` before 6 Dec 2027: it is registered at Rumahweb with auto-renew off, and its DNS is at Cloudflare. Or transfer it to Cloudflare, which charges cost price. Later: bank account and QRIS for donations, Android developer verification (US$25; organisations need a D-U-N-S number) and an Apple developer account.
 3. Trademark: [PDKI](https://pdki-indonesia.dgip.go.id) has no mark "freejek" (searched 5 Dec 2026) and no app or company of that name turned up on the web, so file the mark along with the yayasan's other paperwork. `freejek.com` was registered on 5 Nov 2026 by an unknown owner (Hostinger, "Coming soon" page).
 4. A support WhatsApp number and a 24/7 safety contact, and people to staff them.

@@ -113,10 +113,10 @@
       {
         "mark": "start",
         "size": 124,
-        "small": "Untuk driver motor",
+        "small": "Untuk driver motor dan mobil",
         "big": "Cara daftar jadi driver Freejek.",
         "foot": "Daftar di freejek.org/driver",
-        "alt": "Slide 1 dari 5. Untuk driver motor: Cara daftar jadi driver Freejek. Di bawahnya garis rute biru yang berlanjut ke slide berikutnya, dengan tombol bertuliskan Geser."
+        "alt": "Slide 1 dari 5. Untuk driver motor dan mobil: Cara daftar jadi driver Freejek. Di bawahnya garis rute biru yang berlanjut ke slide berikutnya, dengan tombol bertuliskan Geser."
       },
       {
         "mark": "check",
@@ -129,10 +129,10 @@
       {
         "mark": "check",
         "small": "Langkah 2",
-        "big": "Isi data motor, foto dokumen.",
-        "text": "SIM C, STNK, KTP, foto wajah, dan swafoto dengan KTP. Langsung dari HP Anda.",
+        "big": "Isi data kendaraan, foto dokumen.",
+        "text": "SIM, STNK, KTP, foto wajah, dan swafoto dengan KTP. Langsung dari HP Anda.",
         "foot": "Daftar di freejek.org/driver",
-        "alt": "Slide 3 dari 5. Langkah 2: Isi data motor, foto dokumen. SIM C, STNK, KTP, foto wajah, dan swafoto dengan KTP. Langsung dari HP Anda. Tanda centang di garis rute."
+        "alt": "Slide 3 dari 5. Langkah 2: Isi data kendaraan, foto dokumen. SIM, STNK, KTP, foto wajah, dan swafoto dengan KTP. Langsung dari HP Anda. Tanda centang di garis rute."
       },
       {
         "mark": "check",
@@ -151,7 +151,7 @@
         "alt": "Slide 5 dari 5. Selesai: Narik, dan ongkosnya utuh untuk Anda. Ada pertanyaan? Tulis di komentar. Garis rute berakhir di titik tujuan."
       }
     ],
-    "caption": "Cara daftar jadi driver Freejek, dari HP Anda sendiri.\n\n1. Buka freejek.org/driver dan buat akun.\n2. Isi data motor, lalu foto SIM C, STNK, KTP, wajah, dan swafoto dengan KTP.\n3. Tim Freejek memeriksa. Setelah disetujui, foto KTP dan swafotonya dihapus.\n\nTidak ada biaya pendaftaran, potongan, atau iuran. Freejek tidak pernah meminta uang, PIN, atau kode OTP.\n\nAda yang belum jelas? Tulis di komentar.\n\n#driverojol #ojol",
+    "caption": "Cara daftar jadi driver Freejek, dari HP Anda sendiri.\n\n1. Buka freejek.org/driver dan buat akun.\n2. Isi data kendaraan, lalu foto SIM (C untuk motor, A Umum untuk mobil), STNK, KTP, wajah, dan swafoto dengan KTP.\n3. Tim Freejek memeriksa. Setelah disetujui, foto KTP dan swafotonya dihapus.\n\nTidak ada biaya pendaftaran, potongan, atau iuran. Freejek tidak pernah meminta uang, PIN, atau kode OTP.\n\nAda yang belum jelas? Tulis di komentar.\n\n#driverojol #ojol",
     "sources": [
       "https://freejek.org/driver"
     ]

@@ -231,7 +231,9 @@
       const next = await fj<Quote>("quote", { pickup: { lat: pickup.lat, lon: pickup.lon }, dropoff: { lat: dropoff.lat, lon: dropoff.lon } });
       if (mine !== quoteSeq) return;
       quote = next;
-      if (!next.options.some((o) => o.service === order.service)) order.service = next.options[0].service;
+      // Until the rider picks: what a driver nearby drives, else their regular driver. With few drivers, the other has nobody.
+      if (!order.picked && !order.driver) order.service = next.options.find((o) => o.drivers_nearby)?.service ?? favorites[0]?.service ?? order.service;
+      if (!next.options.some((o) => o.service === order.service)) order = { ...order, service: next.options[0].service, driver: "" };
       if (order.pay_with && order.pay_with <= next.options.find((o) => o.service === order.service)!.fare) order.pay_with = 0;
     } catch (e) {
       if (mine !== quoteSeq) return;
@@ -260,6 +262,7 @@
       return;
     }
     ordering = true;
+    order.picked = true; // a new fare must not change the vehicle too
     // Started inside the tap, so browsers allow the permission prompt. Ordering doesn't wait for it.
     enablePush().catch(() => {});
     try {

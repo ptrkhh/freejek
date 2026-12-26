@@ -68,7 +68,7 @@
 
   <section class="stack">
     <h2>{t("Cara lain membantu")}</h2>
-    <button class="row link" onclick={() => share(t("Ojek online tanpa potongan: seluruh ongkos untuk driver."), origin)}>
+    <button class="row link" onclick={() => share(t("Ojek dan taksi online tanpa potongan: seluruh ongkos untuk driver."), origin)}>
       <Icon name="share" /><span class="grow">{t("Kenalkan Freejek ke teman")}</span><Icon name="right" />
     </button>
     <button class="row link" onclick={() => share(t("Narik tanpa potongan: ongkos utuh untuk driver."), `${origin}/driver`)}>

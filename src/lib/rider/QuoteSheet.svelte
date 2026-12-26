@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { QuoteOption, Row, Service } from "../types";
-  export type Order = { service: Service; payment: "cash" | "qris"; pay_with: number; pickup_note: string; driver: string };
+  export type Order = { service: Service; picked?: boolean; /* the rider chose the vehicle */ payment: "cash" | "qris"; pay_with: number; pickup_note: string; driver: string };
 </script>
 
 <script lang="ts">
@@ -47,9 +47,20 @@
   // Notes a rider might hand over, so the driver brings change.
   const notes = $derived(option ? [...new Set([Math.ceil(option.fare / 10000) * 10000, Math.ceil(option.fare / 50000) * 50000, 100000])].filter((n) => n > option.fare).slice(0, 3) : []);
 
+  // Regular drivers who can take this ride: a car driver only where cars drive.
+  const regulars = $derived(favorites.filter((f) => quote?.options.some((o) => o.service === f.service)));
+
   function choose(o: QuoteOption) {
     order.service = o.service;
+    order.picked = true;
+    if (favorites.find((f) => f.driver === order.driver)?.service !== o.service) order.driver = ""; // they drive the other one
     if (order.pay_with && order.pay_with <= o.fare) order.pay_with = 0;
+  }
+
+  // An order for a regular driver is for what they drive.
+  function regular() {
+    const o = quote?.options.find((o) => o.service === favorites.find((f) => f.driver === order.driver)?.service);
+    if (o) choose(o);
   }
 </script>
 
@@ -143,12 +154,12 @@
         <input bind:value={order.pickup_note} maxlength="140" placeholder={t("Contoh: depan Indomaret, pagar hijau")} />
       </label>
 
-      {#if favorites.length}
+      {#if regulars.length}
         <label class="field">
           <span>{t("Driver langganan")}</span>
-          <select bind:value={order.driver}>
+          <select bind:value={order.driver} onchange={regular}>
             <option value="">{t("Siapa saja yang terdekat")}</option>
-            {#each favorites as f (f.id)}<option value={f.driver}>{t("Tawarkan dulu ke {1}", f.driver_name)}</option>{/each}
+            {#each regulars as f (f.id)}<option value={f.driver}>{t("Tawarkan dulu ke {1}", f.driver_name)}</option>{/each}
           </select>
         </label>
       {/if}

@@ -87,6 +87,14 @@ func TestDriverLinkAndStaff(t *testing.T) {
 	if n, _ := s.app.CountRecords("favorites", "user_id = {:u} and driver = {:d}", store.Params{"u": rider.Id, "d": d.GetString("user_id")}); n != 1 {
 		t.Fatalf("%d favorites, want 1", n)
 	}
+	// What a regular drives goes with them: an order for a car driver must be for a car.
+	if _, err := s.app.Exec("update drivers set vehicle_type = 'car' where id = $1", d.Id); err != nil {
+		t.Fatal(err)
+	}
+	s.want(s.post("/api/fj/d/"+code, rt, nil), 204, "favoriting a car driver")
+	if fav, err := s.app.FindFirstRecordByFilter("favorites", "user_id = {:u}", store.Params{"u": rider.Id}); err != nil || fav.GetString("service") != "car" {
+		t.Fatalf("a car driver's favorite: %v %v", fav, err)
+	}
 	if r := s.do("GET", "/api/fj/d/"+code, rt, nil); r.body["favorite"] != true || r.body["driver"] != d.GetString("user_id") {
 		t.Fatalf("driver link once a favorite: %v", r.body)
 	}

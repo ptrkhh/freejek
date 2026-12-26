@@ -38,7 +38,8 @@
   let push = $state(pushState());
   let linkOpen = $state(false);
   const support = $derived(session.config?.support);
-  const solo = $derived(session.config?.tariffs.bike?.I); // the launch city's zone, see zoneOf in server/fj/fare.go
+  const bike = $derived(session.config?.tariffs.bike?.II); // Jabodetabek, where we start: see zoneOf in server/fj/fare.go
+  const car = $derived(session.config?.tariffs.car?.II);
   const link = $derived(driver?.code ? `${origin}/d/${driver.code}` : "");
   const wide = $derived(width >= 760);
   const offer = $derived(job ? null : (offers[0] ?? null));
@@ -246,7 +247,7 @@
     }
   }
 
-  const shareLink = () => share(t("Pesan ojek ke saya lewat Freejek, tanpa potongan aplikasi:"), link);
+  const shareLink = () => share(driver?.vehicle_type === "car" ? t("Pesan mobil ke saya lewat Freejek, tanpa potongan aplikasi:") : t("Pesan ojek ke saya lewat Freejek, tanpa potongan aplikasi:"), link);
 
   // The Android app's service takes over whenever this screen isn't in front.
   const background = () => void (android && fj<{ key: string }>("driver/key", {}).then((r) => android?.online(origin, r.key)).catch(() => {}));
@@ -427,8 +428,11 @@
         <p class="lead">{t("Seluruh ongkos yang dibayar penumpang milik Anda. Bukan 92%, bukan 80%. Seratus persen.")}</p>
         <p class="card">{closed() ? `${t("Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.")} ${t("Belum perlu mengirim dokumen apa pun. Tetap pakai aplikasi Anda yang sekarang. Nanti, order dari langganan Anda bisa ditawarkan ke Anda lebih dulu lewat link pribadi Anda.")}` : t("Freejek baru mulai, jadi order masih sangat sedikit. Tetap pakai aplikasi Anda yang sekarang. Setelah disetujui, Anda mendapat link pribadi: order dari langganan Anda bisa ditawarkan ke Anda lebih dulu.")}</p>
         <ul class="stack">
-          {#if solo?.max_min}
-            <li><Icon name="cash" /><span>{t("Ongkos motor di Solo: {1} untuk {2} km pertama, lalu {3} per km, seluruhnya untuk Anda. Kalau driver kurang, bisa naik sampai {4} dan {5} per km.", rupiah(solo.min), solo.min_km, rupiah(solo.per_km), rupiah(solo.max_min), rupiah(solo.max_per_km))}</span></li>
+          {#if bike}
+            <li><Icon name="cash" /><span>{t("Ongkos motor di Jabodetabek: {1} untuk {2} km pertama, lalu {3} per km. Kalau driver kurang, ongkosnya naik. Seluruhnya untuk Anda.", rupiah(bike.min), bike.min_km, rupiah(bike.per_km))}</span></li>
+          {/if}
+          {#if car}
+            <li><Icon name="car" /><span>{t("Ongkos mobil di Jabodetabek: mulai {1} per km, juga seluruhnya untuk Anda.", rupiah(car.per_km))}</span></li>
           {/if}
           <li><Icon name="wallet" /><span>{t("Penumpang bayar langsung ke Anda, tunai atau lewat QRIS Anda sendiri. Tidak ada saldo yang ditahan.")}</span></li>
           <li><Icon name="ban" /><span>{t("Tidak ada biaya pendaftaran, iuran, atau atribut wajib.")}</span></li>

@@ -12,7 +12,17 @@ Ride apps with little money die waiting for a network (see [landscape.md](landsc
 
 What we offer both sides, at the same Rp 11,500 fare: elsewhere the rider pays Rp 13,500 and the driver gets Rp 10,580 ([Bloomberg Technoz, 2026](https://www.bloombergtechnoz.com/detail-news/114381/simulasi-uang-yang-mitra-ojol-dapat-saat-potongan-komisi-jadi-8/2)). On Freejek the rider pays Rp 11,500 and the driver gets Rp 11,500.
 
-## Where: one campus
+## Where: where the first driver drives
+
+The founder is driver one, with a car, in Jabodetabek (26 December 2026), and invites people they know. That beats any place chosen from research: the driver, the riders and the trust are already there. Car orders work only in Jabodetabek.
+
+1. The founder signs up like every driver, takes a first ride with a friend, then shares their *link pribadi*.
+2. Riders who come back without the link start on the vehicle a driver nearby has, or on their regular driver's.
+3. Every rider who likes it is asked for one driver they know, motorbike or car, near them. Drivers two to five should live close to driver one: one area with five drivers beats five areas with one.
+
+## Later: one campus
+
+The plan for when somebody in Solo wants to do this there.
 
 Students already sell each other rides in WhatsApp groups ("anjem", antar jemput), so drivers, riders and trust exist before we arrive. One UNS driver reported 5 to 10 passengers a day ([detik, 2024](https://www.detik.com/jateng/bisnis/d-7496368/jasa-anjem-ngetren-di-kalangan-anak-uns-murah-bisa-diajak-curhat)).
 

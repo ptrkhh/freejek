@@ -1,10 +1,10 @@
 # Roadmap: what waits, and why
 
-Freejek starts with motorbike rides in one city, with as little to run and pay for as possible. Everything below was left out on purpose. Each item says what it waits for.
+Freejek starts with its founder driving a car in Jabodetabek and inviting riders, with as little to run and pay for as possible. Everything below was left out on purpose. Each item says what it waits for.
 
 ## Alongside the rides
 
-Motorbike rides and driver sign-up are open since 26 December 2026. Still to do, in this order; none of it is finished yet:
+Motorbike and car rides and driver sign-up are open since 26 December 2026. Still to do, in this order; none of it is finished yet:
 
 1. **Lawyer:** five questions, in a letter that is ready to send.
 2. **Legal entity:** notary, then the ministry, which decides within 30 days of a complete application. About Rp450,000 in state fees, the notary, and at least Rp10 million in starting assets for a yayasan.

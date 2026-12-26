@@ -1,6 +1,6 @@
 # Launch kit: the first drivers
 
-For the founder, or a volunteer in Solo. The why is in [launch.md](launch.md). Checked on 25 December 2026.
+The first driver is the founder, with a car, in Jabodetabek: see [launch.md](launch.md). The week-by-week plan, the campus fares and the order of whom to ask below are for a volunteer in Solo, once there is one; the pitch, the message, the hard questions and the first hour work anywhere. Checked on 25 December 2026.
 
 ## Before driver one
 
@@ -78,7 +78,7 @@ Only to someone who agreed to be contacted, and only once.
 7. **Kalau Freejek tutup?** Uang Anda tidak ikut hilang, karena tidak pernah lewat kami. Tautan Anda akan mati, jadi simpan sendiri nomor langganan.
 8. **Anjem cuma Rp 5.000, kenapa lewat sini?** Untuk jarak dekat, tidak perlu. Pakai untuk stasiun dan terminal.
 9. **Harus online terus?** Tidak, dan melewatkan order tidak dihukum. Tetapi biarkan Freejek terbuka: 15 menit setelah Anda pindah aplikasi, order berhenti masuk.
-10. **Syaratnya apa?** KTP, SIM C, dan STNK yang berlaku, motor minimal 110 cc, dua helm SNI, jaket reflektif, celana panjang, sepatu, sarung tangan, dan jas hujan. STNK boleh atas nama orang lain kalau pemiliknya mengizinkan. Dari kami tidak ada biaya.
+10. **Syaratnya apa?** Mobil: KTP, SIM A Umum, dan STNK yang berlaku. Motor: KTP, SIM C, dan STNK yang berlaku, motor minimal 110 cc, dua helm SNI, jaket reflektif, celana panjang, sepatu, sarung tangan, dan jas hujan. STNK boleh atas nama orang lain kalau pemiliknya mengizinkan. Dari kami tidak ada biaya.
 
 Never answer 4 or 6 more brightly than this. Update them when something changes.
 

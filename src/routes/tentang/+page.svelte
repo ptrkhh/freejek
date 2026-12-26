@@ -21,8 +21,8 @@
 <AppBar title={t("Tentang Freejek")} />
 
 <main class="page prose">
-  <h1>{t("Ojek online tanpa potongan")}</h1>
-  <p>{t("Freejek adalah aplikasi ojek online nirlaba. Penumpang membayar langsung ke driver, dan driver menerima seluruh ongkosnya. Freejek tidak mengambil potongan, tidak memasang iklan, dan tidak menjual data siapa pun.")}</p>
+  <h1>{t("Ojek dan taksi online tanpa potongan")}</h1>
+  <p>{t("Freejek adalah aplikasi ojek dan taksi online nirlaba. Penumpang membayar langsung ke driver, dan driver menerima seluruh ongkosnya. Freejek tidak mengambil potongan, tidak memasang iklan, dan tidak menjual data siapa pun.")}</p>
   {#if closed()}<p class="card">{t("Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.")}</p>{/if}
 
   <Founder />
