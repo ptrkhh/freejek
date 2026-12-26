@@ -1,6 +1,7 @@
 package fj
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -13,6 +14,16 @@ func TestQuoteWithoutRouting(t *testing.T) {
 	valhalla := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/route" {
 			t.Error("asked for", r.Method, r.URL.Path)
+		}
+		var ask struct {
+			Locations []struct {
+				Filter struct {
+					Max string `json:"max_road_class"`
+				} `json:"search_filter"`
+			}
+		}
+		if json.NewDecoder(r.Body).Decode(&ask) != nil || len(ask.Locations) != 2 || ask.Locations[0].Filter.Max != "trunk" || ask.Locations[1].Filter.Max != "trunk" {
+			t.Error("a pin beside a toll road may start or end the trip on it:", ask.Locations)
 		}
 		w.WriteHeader(status)
 		_, _ = w.Write([]byte(body))

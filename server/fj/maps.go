@@ -42,8 +42,9 @@ func (f *fj) valhalla(ctx context.Context, service string, a, b store.GeoPoint) 
 	if service == "car" {
 		costing, options = "auto", map[string]any{"use_tolls": 0} // tolls aren't in the fare, so the priced route avoids them
 	}
+	streets := map[string]string{"max_road_class": "trunk"} // a pin beside a toll road would otherwise start or end on it
 	body, _ := json.Marshal(map[string]any{
-		"locations":       []map[string]float64{{"lat": a.Lat, "lon": a.Lon}, {"lat": b.Lat, "lon": b.Lon}},
+		"locations":       []map[string]any{{"lat": a.Lat, "lon": a.Lon, "search_filter": streets}, {"lat": b.Lat, "lon": b.Lon, "search_filter": streets}},
 		"costing":         costing,
 		"costing_options": map[string]any{costing: options},
 		"directions_type": "none",
