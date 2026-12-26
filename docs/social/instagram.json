@@ -24,12 +24,12 @@
   {
     "file": "ig-5",
     "art": "tiles",
-    "small": "Begini nanti",
+    "small": "Keamanan di Freejek",
     "big": "Driver diperiksa dulu, sebelum order pertama.",
     "items": [["user", "KTP"], ["doc", "SIM"], ["bike", "STNK"], ["camera", "Swafoto"]],
-    "foot": "Perjalanan belum dibuka",
-    "caption": "Sebelum order pertamanya, setiap driver akan diperiksa dulu.\n\nNanti, tim Freejek memeriksa KTP, SIM, STNK, dan swafoto dengan KTP. Sebelum disetujui, driver tidak bisa menerima order. Setelah disetujui, KTP dan swafotonya dihapus. Kalau ganti kendaraan, diperiksa lagi.\n\nPerjalanan belum dibuka, jadi sekarang kami belum meminta dokumen apa pun.\n\nUntuk driver yang tertarik: kabari kami lewat WhatsApp di freejek.org/driver.",
-    "alt": "Tulisan di latar putih: Driver diperiksa dulu, sebelum order pertama. Di bawahnya empat kotak dengan ikon: KTP, SIM, STNK, dan swafoto. Di kaki gambar: Perjalanan belum dibuka.",
+    "foot": "Daftar di freejek.org/driver",
+    "caption": "Sebelum order pertamanya, setiap driver diperiksa dulu.\n\nTim Freejek memeriksa KTP, SIM, STNK, dan swafoto dengan KTP. Sebelum disetujui, driver tidak bisa menerima order. Setelah disetujui, KTP dan swafotonya dihapus. Kalau ganti kendaraan, diperiksa lagi.\n\nMau ikut narik? Daftar di freejek.org/driver. Dokumen hanya diunggah di sana. Jangan kirim lewat WhatsApp atau DM.",
+    "alt": "Tulisan di latar putih: Driver diperiksa dulu, sebelum order pertama. Di bawahnya empat kotak dengan ikon: KTP, SIM, STNK, dan swafoto. Di kaki gambar: Daftar di freejek.org/driver.",
     "sources": ["https://freejek.org/tentang"]
   },
   {
@@ -47,10 +47,10 @@
     "file": "ig-8",
     "bg": "blue",
     "art": "phone",
-    "small": "Contoh ongkos nanti",
+    "small": "Contoh ongkos",
     "big": "Rp 9.500, semua untuk driver.",
-    "caption": "Rp 9.500, dan semuanya untuk driver.\n\nIni contoh ongkos dari aplikasi Freejek: naik motor 4,7 km, dari kampus UNS ke Stasiun Solo Balapan. Hitungannya memakai tarif batas bawah Kementerian Perhubungan (KP 667/2022). Saat ramai ongkosnya bisa naik, dan kenaikan itu juga untuk driver.\n\nFreejek masih baru. Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada. Driver juga belum ada.\n\nOngkos rutemu sudah bisa kamu cek di freejek.org.\n\n#ojekonline #solo",
-    "alt": "Layar aplikasi Freejek di latar biru: peta Solo dengan rute dari Gedung B FKIP UNS ke Stasiun Solo Balapan, motor, 4,7 km, sekitar 13 menit, Rp 9.500. Tulisan di atasnya: Contoh ongkos nanti. Rp 9.500, semua untuk driver. Data peta dari OpenStreetMap.",
+    "caption": "Rp 9.500, dan semuanya untuk driver.\n\nIni contoh ongkos dari aplikasi Freejek: naik motor 4,7 km, dari kampus UNS ke Stasiun Solo Balapan. Hitungannya memakai tarif batas bawah Kementerian Perhubungan (KP 667/2022). Saat ramai ongkosnya bisa naik, dan kenaikan itu juga untuk driver.\n\nFreejek baru mulai dan sedang mencari driver pertama. Kenal driver yang biasa mengantarmu? Kirim freejek.org/driver ke dia.\n\nCek ongkos rutemu di freejek.org.\n\n#ojekonline #solo",
+    "alt": "Layar aplikasi Freejek di latar biru: peta Solo dengan rute dari Gedung B FKIP UNS ke Stasiun Solo Balapan, motor, 4,7 km, sekitar 13 menit, Rp 9.500. Tulisan di atasnya: Contoh ongkos. Rp 9.500, semua untuk driver. Data peta dari OpenStreetMap.",
     "sources": ["https://freejek.org", "https://freejek.org/tentang"]
   },
   {
@@ -59,10 +59,10 @@
     "small": "Contoh dari serikat driver SPAI",
     "big": "Potongan 8%?<br>Di contoh ini 29%.",
     "text": "Penumpang bayar Rp 15.500.",
-    "items": [["Driver terima", 15500, 11040, "Rp 4.460 tidak sampai ke driver"], ["Di Freejek nanti", 15500, 15500]],
+    "items": [["Driver terima", 15500, 11040, "Rp 4.460 tidak sampai ke driver"], ["Di Freejek", 15500, 15500]],
     "foot": "Contoh: SPAI di detikFinance, Juli 2026",
-    "caption": "Penumpang bayar Rp 15.500, driver terima Rp 11.040.\n\nIni contoh dari serikat driver SPAI, sepekan setelah aturan potongan 8% berlaku. Biaya aplikasi Rp 2.500 dan asuransi Rp 1.000 diambil dulu, baru 8% dari sisanya. Total: 29%. SPAI tidak menyebut nama aplikasinya. Gojek dan Grab menyatakan potongannya 8%.\n\nDi Freejek nanti 0%, tetapi perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.\n\nDriver, di order terakhir Anda, penumpang bayar berapa dan Anda terima berapa?\n\nSumber: detikFinance, 9 Juli 2026",
-    "alt": "Tulisan di latar putih: Potongan 8%? Di contoh ini 29%. Penumpang bayar Rp 15.500. Batang pertama: driver terima Rp 11.040, Rp 4.460 tidak sampai ke driver. Batang kedua: di Freejek nanti driver terima Rp 15.500. Contoh: SPAI di detikFinance, Juli 2026.",
+    "caption": "Penumpang bayar Rp 15.500, driver terima Rp 11.040.\n\nIni contoh dari serikat driver SPAI, sepekan setelah aturan potongan 8% berlaku. Biaya aplikasi Rp 2.500 dan asuransi Rp 1.000 diambil dulu, baru 8% dari sisanya. Total: 29%. SPAI tidak menyebut nama aplikasinya. Gojek dan Grab menyatakan potongannya 8%.\n\nDi Freejek potongannya 0%: penumpang bayar Rp 15.500, driver terima Rp 15.500.\n\nDriver, di order terakhir Anda, penumpang bayar berapa dan Anda terima berapa?\n\nSumber: detikFinance, 9 Juli 2026",
+    "alt": "Tulisan di latar putih: Potongan 8%? Di contoh ini 29%. Penumpang bayar Rp 15.500. Batang pertama: driver terima Rp 11.040, Rp 4.460 tidak sampai ke driver. Batang kedua: di Freejek driver terima Rp 15.500. Contoh: SPAI di detikFinance, Juli 2026.",
     "sources": ["https://finance.detik.com/berita-ekonomi-bisnis/d-8565704/driver-ojol-teriak-pendapatan-tak-naik-karena-potongan-aplikator-masih-20", "https://finance.detik.com/berita-ekonomi-bisnis/d-8565167/driver-ojol-sebut-potongan-aplikator-masih-20"]
   },
   {
@@ -70,12 +70,39 @@
     "bg": "tint",
     "art": "steps",
     "small": "Ojek online tanpa potongan",
-    "big": "Begini cara pesannya nanti.",
+    "big": "Begini cara pesannya.",
     "items": [["step-1", "Tulis tujuan"], ["step-2", "Lihat ongkos"], ["step-3", "Bayar ke driver"]],
-    "foot": "Perjalanan belum dibuka",
-    "caption": "Begini cara pesan ojek di Freejek nanti.\n\n1. Tulis tujuanmu.\n2. Lihat ongkosnya sebelum memesan.\n3. Bayar langsung ke driver, tunai atau lewat QRIS miliknya.\n\nSeluruh ongkosnya untuk driver. Freejek nirlaba dan tidak mengambil potongan.\n\nFreejek baru mulai: perjalanan belum dibuka, dan belum ada driver. Sambil menunggu, coba lihat ongkos rutemu di freejek.org.\n\n#ojekonline #ojol #nirlaba",
-    "alt": "Tiga langkah dengan potongan layar aplikasi Freejek. Judul: Begini cara pesannya nanti. 1, tulis tujuan: kolom Mau ke mana. 2, lihat ongkos: Motor, 4,7 km, Rp 9.500. 3, bayar ke driver: Bayar tunai ke driver, Rp 9.500. Di kaki gambar: Perjalanan belum dibuka.",
+    "foot": "Nirlaba, kode terbuka",
+    "caption": "Begini cara pesan ojek di Freejek.\n\n1. Tulis tujuanmu.\n2. Lihat ongkosnya sebelum memesan.\n3. Bayar langsung ke driver, tunai atau lewat QRIS miliknya.\n\nSeluruh ongkosnya untuk driver. Freejek nirlaba dan tidak mengambil potongan.\n\nKami baru mulai dan sedang mencari driver pertama. Kenal driver yang biasa mengantarmu? Kirim freejek.org/driver ke dia.\n\n#ojekonline #ojol #nirlaba",
+    "alt": "Tiga langkah dengan potongan layar aplikasi Freejek. Judul: Begini cara pesannya. 1, tulis tujuan: kolom Mau ke mana. 2, lihat ongkos: Motor, 4,7 km, Rp 9.500. 3, bayar ke driver: Bayar tunai ke driver, Rp 9.500. Di kaki gambar: Nirlaba, kode terbuka.",
     "sources": ["https://freejek.org"]
+  },
+  {
+    "file": "ig-12",
+    "bg": "blue",
+    "art": "list",
+    "small": "Untuk driver motor",
+    "big": "Daftar jadi driver Freejek.",
+    "items": [
+      [
+        "cash",
+        "Ongkos 100% untuk Anda"
+      ],
+      [
+        "ban",
+        "Tanpa iuran, tanpa potongan"
+      ],
+      [
+        "qr",
+        "Tunai atau QRIS Anda sendiri"
+      ]
+    ],
+    "foot": "Daftar di freejek.org/driver",
+    "caption": "Untuk driver motor: pendaftaran Freejek terbuka.\n\nSeluruh ongkos yang dibayar penumpang milik Anda. Tidak ada potongan, iuran, atau biaya pendaftaran. Penumpang membayar langsung ke Anda, tunai atau ke QRIS Anda sendiri.\n\nKami baru mulai dan sedang mencari driver pertama, jadi order masih sangat sedikit. Tetap pakai aplikasi Anda yang sekarang. Langganan Anda bisa memesan lewat link pribadi Anda.\n\nSiapkan SIM C, STNK, dan KTP, lalu daftar di freejek.org/driver.\n\n#driverojol #ojol",
+    "alt": "Tulisan putih di latar biru: Untuk driver motor. Daftar jadi driver Freejek. Tiga baris dengan ikon: Ongkos 100% untuk Anda. Tanpa iuran, tanpa potongan. Tunai atau QRIS Anda sendiri. Di kaki gambar: Daftar di freejek.org/driver.",
+    "sources": [
+      "https://freejek.org/driver"
+    ]
   },
   {
     "file": "ig-10",
@@ -86,46 +113,48 @@
       {
         "mark": "start",
         "size": 124,
-        "small": "Ojek online tanpa potongan",
-        "big": "Kenapa Freejek belum dibuka?",
-        "foot": "Perjalanan belum dibuka",
-        "alt": "Slide 1 dari 5. Tulisan besar di latar putih: Kenapa Freejek belum dibuka? Di bawahnya garis rute biru yang berlanjut ke slide berikutnya, dengan tombol bertuliskan Geser."
-      },
-      {
-        "mark": "x",
-        "small": "Alasan pertama",
-        "big": "Belum ada<br>badan hukum.",
-        "text": "Kalau ada masalah, harus jelas siapa yang bertanggung jawab.",
-        "foot": "Perjalanan belum dibuka",
-        "alt": "Slide 2 dari 5. Alasan pertama: Belum ada badan hukum. Kalau ada masalah, harus jelas siapa yang bertanggung jawab. Tanda silang di garis rute."
-      },
-      {
-        "mark": "x",
-        "small": "Alasan kedua",
-        "big": "Belum ada asuransi penumpang.",
-        "text": "Tanpa itu, kami belum mau membuka perjalanan.",
-        "foot": "Perjalanan belum dibuka",
-        "alt": "Slide 3 dari 5. Alasan kedua: Belum ada asuransi penumpang. Tanpa itu, kami belum mau membuka perjalanan. Tanda silang di garis rute."
+        "small": "Untuk driver motor",
+        "big": "Cara daftar jadi driver Freejek.",
+        "foot": "Daftar di freejek.org/driver",
+        "alt": "Slide 1 dari 5. Untuk driver motor: Cara daftar jadi driver Freejek. Di bawahnya garis rute biru yang berlanjut ke slide berikutnya, dengan tombol bertuliskan Geser."
       },
       {
         "mark": "check",
-        "small": "Yang sudah bisa",
-        "big": "Cek ongkos di freejek.org.",
-        "text": "Kode dan catatan uangnya terbuka.",
-        "foot": "Nirlaba, kode terbuka",
-        "alt": "Slide 4 dari 5. Yang sudah bisa: Cek ongkos di freejek.org. Kode dan catatan uangnya terbuka. Tanda centang di garis rute."
+        "small": "Langkah 1",
+        "big": "Buka freejek.org<br>/driver",
+        "text": "Ketuk Daftar jadi driver, lalu buat akun.",
+        "foot": "Daftar di freejek.org/driver",
+        "alt": "Slide 2 dari 5. Langkah 1: Buka freejek.org/driver Ketuk Daftar jadi driver, lalu buat akun. Tanda centang di garis rute."
+      },
+      {
+        "mark": "check",
+        "small": "Langkah 2",
+        "big": "Isi data motor, foto dokumen.",
+        "text": "SIM C, STNK, KTP, foto wajah, dan swafoto dengan KTP. Langsung dari HP Anda.",
+        "foot": "Daftar di freejek.org/driver",
+        "alt": "Slide 3 dari 5. Langkah 2: Isi data motor, foto dokumen. SIM C, STNK, KTP, foto wajah, dan swafoto dengan KTP. Langsung dari HP Anda. Tanda centang di garis rute."
+      },
+      {
+        "mark": "check",
+        "small": "Langkah 3",
+        "big": "Tunggu diperiksa tim Freejek.",
+        "text": "Setelah disetujui, foto KTP dan swafotonya dihapus.",
+        "foot": "Daftar di freejek.org/driver",
+        "alt": "Slide 4 dari 5. Langkah 3: Tunggu diperiksa tim Freejek. Setelah disetujui, foto KTP dan swafotonya dihapus. Tanda centang di garis rute."
       },
       {
         "mark": "end",
-        "small": "Giliranmu",
-        "big": "Menurutmu, apa lagi yang harus beres dulu?",
-        "text": "Tulis di komentar.",
-        "foot": "Nirlaba, kode terbuka",
-        "alt": "Slide 5 dari 5. Menurutmu, apa lagi yang harus beres dulu? Tulis di komentar. Garis rute berakhir di titik tujuan."
+        "small": "Selesai",
+        "big": "Narik, dan ongkosnya utuh untuk Anda.",
+        "text": "Ada pertanyaan? Tulis di komentar.",
+        "foot": "Daftar di freejek.org/driver",
+        "alt": "Slide 5 dari 5. Selesai: Narik, dan ongkosnya utuh untuk Anda. Ada pertanyaan? Tulis di komentar. Garis rute berakhir di titik tujuan."
       }
     ],
-    "caption": "Kenapa Freejek belum dibuka?\n\nKarena dua hal penting belum ada: badan hukum dan asuransi penumpang. Kalau terjadi sesuatu di jalan, harus jelas siapa yang bertanggung jawab. Sebelum itu beres, belum ada perjalanan dan belum ada driver.\n\nYang sudah bisa: cek ongkos rutemu di freejek.org. Kode dan catatan uangnya juga terbuka untuk siapa saja.\n\nMenurutmu, apa lagi yang harus beres dulu? Tulis di komentar.\n\n#ojekonline #nirlaba",
-    "sources": ["https://freejek.org", "https://freejek.org/transparansi", "https://github.com/ptrkhh/freejek"]
+    "caption": "Cara daftar jadi driver Freejek, dari HP Anda sendiri.\n\n1. Buka freejek.org/driver dan buat akun.\n2. Isi data motor, lalu foto SIM C, STNK, KTP, wajah, dan swafoto dengan KTP.\n3. Tim Freejek memeriksa. Setelah disetujui, foto KTP dan swafotonya dihapus.\n\nTidak ada biaya pendaftaran, potongan, atau iuran. Freejek tidak pernah meminta uang, PIN, atau kode OTP.\n\nAda yang belum jelas? Tulis di komentar.\n\n#driverojol #ojol",
+    "sources": [
+      "https://freejek.org/driver"
+    ]
   },
   {
     "file": "ig-11",
@@ -135,7 +164,7 @@
     "small": "31 Desember",
     "big": "Malam tahun baru, kamu pulang naik apa?",
     "foot": "Ceritakan di komentar",
-    "caption": "Malam tahun baru, kamu pulang naik apa?\n\nMotor sendiri, nebeng teman, ojek, jalan kaki, atau sekalian menunggu pagi?\n\nFreejek belum bisa mengantarmu, karena perjalanannya belum dibuka. Kami hanya ingin tahu: apa yang biasanya paling susah waktu pulang lewat tengah malam?\n\nCeritakan di komentar. Selamat tahun baru!",
+    "caption": "Malam tahun baru, kamu pulang naik apa?\n\nMotor sendiri, nebeng teman, ojek, jalan kaki, atau sekalian menunggu pagi?\n\nKami membangun Freejek, ojek online nirlaba tanpa potongan, dan ingin tahu: apa yang biasanya paling susah waktu pulang lewat tengah malam?\n\nCeritakan di komentar. Selamat tahun baru!",
     "alt": "Gambar garis putih di latar biru: kembang api di atas jalan dan sebuah motor. Tulisan: Malam tahun baru, kamu pulang naik apa? Ceritakan di komentar.",
     "sources": []
   }

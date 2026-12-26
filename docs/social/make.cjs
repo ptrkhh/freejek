@@ -37,7 +37,6 @@ const round = (style, inner) => `<div style="position:absolute;top:920px;width:1
 const marks = {
   start: () => `${round('left:96px;background:#fff;box-shadow:0 6px 28px #10182855', '<div style="width:76px;height:76px;border-radius:50%;background:#2F3BD9"></div>')}
 <div style="position:absolute;top:920px;right:96px;height:120px;padding:0 40px 0 52px;border-radius:60px;background:#2F3BD9;color:#fff;display:flex;align-items:center;gap:12px;font-size:54px;font-weight:700">Geser${icon('right', 68, '#fff')}</div>`,
-  x: () => round('left:96px;background:#fff;border:12px solid #2F3BD9', icon('x', 72)),
   check: () => round('left:96px;background:#2F3BD9', icon('check', 80, '#fff')),
   end: () => `<div style="position:absolute;top:920px;left:750px;width:120px;height:120px;border-radius:26px;background:#fff;box-shadow:0 6px 28px #10182855;display:grid;place-items:center"><div style="width:72px;height:72px;border-radius:8px;background:#16181D"></div></div>`,
 };
@@ -49,7 +48,7 @@ const arts = {
   newyear: () => `<svg viewBox="0 0 888 500" width="888" height="500" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="${burst(610, 190, 180, 12)}${burst(250, 130, 115, 10)}M8 484H880"/><g transform="translate(60 258) scale(11)" stroke-width="1.6"><path d="${icons.match(/\bbike: "([^"]+)"/)[1]}"/></g></svg>`,
   bicycle: () => `<svg viewBox="0 0 888 500" width="888" height="500" fill="none" stroke="#2F3BD9" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="180" cy="330" r="150"/><circle cx="700" cy="330" r="150"/><path d="M180 330 320 130H610L420 330H180M420 330 300 80M700 330 590 60h-90M240 80h120M150 160H30M180 330 150 160h170"/><circle cx="420" cy="330" r="34" fill="#fff"/><path d="M420 330l46 62h-34 68"/></svg>`,
-  list: ({ items }) => `<div style="display:grid;gap:24px">${items.map(([i, text]) => `<div style="display:flex;align-items:center;gap:32px;padding:34px 36px;border-radius:32px;background:#fff;font-size:46px;font-weight:600">${icon(i, 64)}${text}</div>`).join('')}</div>`,
+  list: ({ items }) => `<div style="display:grid;gap:24px">${items.map(([i, text]) => `<div style="display:flex;align-items:center;gap:32px;padding:34px 36px;border-radius:32px;background:#fff;color:#16181D;font-size:46px;font-weight:600">${icon(i, 64)}${text}</div>`).join('')}</div>`,
   tiles: ({ items }) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">${items.map(([i, text]) => `<div style="display:flex;align-items:center;gap:28px;padding:44px 36px;border-radius:32px;background:#EEF0FF;font-size:52px;font-weight:700">${icon(i, 88)}${text}</div>`).join('')}</div>`,
   bars: ({ items }) => `<div style="display:grid;gap:44px">${items.map(bar).join('')}</div>`,
   founder: () => `<img src="${image('../../static/patrick.jpg')}" style="width:460px;height:460px;border-radius:50%">`,
