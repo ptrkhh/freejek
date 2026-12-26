@@ -21,6 +21,7 @@
 
   const links = $derived<[string, IconName, string][]>([
     ...(session.user?.staff ? [["/tim", "check", t("Tim Freejek")] as [string, IconName, string]] : []),
+    ...(session.user ? [["/notifikasi", "bell", t("Notifikasi")] as [string, IconName, string]] : []),
     ["/riwayat", "clock", t("Riwayat perjalanan")],
     ["/akun", "user", t("Akun & tempat tersimpan")],
     mode === "rider" ? ["/driver", "bike", t("Mode driver")] : ["/?rider=1", "pin", t("Mode penumpang")],

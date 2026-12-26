@@ -8,6 +8,7 @@
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { phone } from "#lib/fmt.ts";
+  import { toast } from "#lib/toast.svelte.ts";
   import type { Row, Service } from "#lib/types.ts";
 
   type Doc = "photo" | "ktp" | "sim" | "stnk" | "selfie" | "qris";
@@ -82,6 +83,7 @@
 
   async function choose(key: Doc, file: File | undefined) {
     if (!file) return;
+    if (["photo", "selfie", "qris"].includes(key) && file.type && !file.type.startsWith("image/")) return toast(t("{1} harus berupa foto, misalnya JPG atau PNG.", labels[key]));
     // A QR code must stay sharp, so it is only shrunk when it would not fit the upload limit.
     files[key] = key === "qris" && file.size < 4.5e6 ? file : await shrink(file, key === "photo" ? 640 : 1600);
     if (previews[key]) URL.revokeObjectURL(previews[key]!);

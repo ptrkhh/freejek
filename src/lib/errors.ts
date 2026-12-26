@@ -19,6 +19,7 @@ const messages: Record<string, string> = {
   bad_payment: "Pilih cara bayar dulu.",
   bad_pay_with: "Uang yang kamu siapkan harus sama dengan atau lebih dari ongkos.",
   not_favorite: "Driver itu sudah tidak ada di daftar langgananmu.",
+  driver_no_qris: "Driver langgananmu belum punya QRIS. Pilih tunai, atau tawarkan ke siapa saja yang terdekat.",
   active_trip: "Masih ada perjalanan yang berjalan.",
   too_many_cancels: "Terlalu banyak pesananmu yang batal setelah driver berangkat menjemput. Kamu bisa memesan lagi pukul {1}.",
   recent_trip: "Sebagai driver, akunmu baru bisa dihapus 7 hari setelah perjalanan terakhir, supaya penumpang masih bisa melapor. Kamu bisa menghapusnya mulai {2} pukul {1}.",

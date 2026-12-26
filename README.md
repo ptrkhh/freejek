@@ -23,7 +23,7 @@ Status: live at [freejek.org](https://freejek.org) since 26 December 2026. Motor
 | Cancel with a reason, until the ride starts. After 5 orders cancelled (or not shown up for) within 6 hours with a driver already on the way, the next order waits, and the app says until when | Earnings today, this week and this month, and what an 8% cut would have taken |
 | Rate the driver (thumbs up or down, with tags), make them your favourite, or never be matched with them again. A receipt, and a way to report a problem | Trip history and reports, as for riders |
 
-Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help and your reports), `/donasi`, `/transparansi` (every cost and donation), `/tentang`, `/privasi`, `/syarat`. Staff check drivers and answer reports at `/tim`, and use Supabase's dashboard (`/admin` forwards there) for the rest: suspending a driver, correcting a name.
+Also: Indonesian and English; follows the phone's dark mode; `/bantuan` (help and your reports), `/donasi`, `/transparansi` (every cost and donation), `/tentang`, `/privasi`, `/syarat`. Staff check drivers and answer reports at `/tim`, and use Supabase's dashboard (`/admin` forwards there) for the rest: lifting a suspension, correcting a name. `/notifikasi` keeps what a rider or driver was notified of for 30 days.
 
 ## Decisions
 

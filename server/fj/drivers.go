@@ -169,6 +169,10 @@ func (f *fj) saveDriver(e *Event) error {
 			return err
 		}
 		d.Set("banned_before", banned)
+		if d.GetString("status") == "pending" {
+			// They know. Left to the sweep, it would change the row under staff who have it open (see reviewDriver).
+			d.Set("told", "pending")
+		}
 		return tx.Save(d)
 	})
 	if err != nil {

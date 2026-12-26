@@ -205,7 +205,7 @@ var notices = map[string]map[string]notice{
 	},
 	"staff_waiting": {
 		"id": {"Masih menunggu Anda", "{1} driver perlu diperiksa, {2} laporan belum dijawab."},
-		"en": {"Still waiting for you", "{1} drivers to check, {2} reports to answer."},
+		"en": {"Still waiting for you", "Drivers to check: {1}. Reports to answer: {2}."},
 	},
 	"staff_handed": {
 		"id": {"Driver hilang kontak", "{1} ({2}) terlalu lama tidak mengirim posisi dalam perjalanan menjemput. Order dialihkan."},
@@ -215,6 +215,57 @@ var notices = map[string]map[string]notice{
 		"id": {"Perjalanan ditutup otomatis", "{1} ({2}) tidak menyelesaikan perjalanan jauh melewati waktunya. Cek apakah semua baik-baik saja."},
 		"en": {"Ride closed automatically", "{1} ({2}) never finished a ride long past its time. Check that all is well."},
 	},
+}
+
+// listed is what the list in the app (/notifikasi) says instead, where the push names the other person or an address:
+// what the two learn about each other ends with the ride, and the list stays for a month.
+var listed = map[string]map[string]notice{
+	"offer": {
+		"id": {"Order {1} ditawarkan ke Anda", "Jemput {2} dari Anda. Order hanya terbuka sebentar. Melewatkannya tidak ada penaltinya."},
+		"en": {"You were offered a {1} ride", "Pickup {2} away. Rides stay open only briefly. There's no penalty for missing one."},
+	},
+	"wanted": {
+		"id": {"Langganan Anda memesan · {1}", "Anda sedang offline waktu itu. Kabari langganan Anda kapan Anda narik."},
+		"en": {"Your regular ordered · {1}", "You were offline then. Let your regulars know when you drive."},
+	},
+	"accepted": {
+		"id": {"Driver ditemukan", "Driver menuju titik jemputmu."},
+		"en": {"Driver found", "Your driver was on the way to your pickup."},
+	},
+	"arrived": {
+		"id": {"Driver sudah sampai", "Driver menunggu di titik jemput."},
+		"en": {"Your driver arrived", "Your driver was waiting at the pickup."},
+	},
+}
+
+// steps are the notices about a ride that its own screen shows as well: the list has them, but no dot asks to read them.
+var steps = map[string]bool{"accepted": true, "arrived": true, "completed": true, "requeued": true, "driver_lost": true,
+	"start_ride": true, "silent": true, "ended": true}
+
+const keepNotices = "30 days"
+
+// keep adds a notice to the person's list. Not chat, which is on the ride, nor what is for staff, which is at /tim.
+func (f *fj) keep(user, locale, key, url string, args []string) {
+	if key == "message" || url == "/tim" {
+		return
+	}
+	from := notices
+	if _, ok := listed[key]; ok {
+		from = listed
+	}
+	n := in(from[key], locale)
+	if _, err := f.app.Exec("insert into notices (user_id, title, body, url, read) values ($1, $2, $3, $4, $5)",
+		user, fill(n.title, args), fill(n.body, args), url, steps[key]); err != nil {
+		f.app.Logger().Error("keeping a notice", "key", key, "error", err)
+	}
+}
+
+// in picks the person's language; many accounts have none chosen.
+func in(texts map[string]notice, locale string) notice {
+	if n, ok := texts[locale]; ok {
+		return n
+	}
+	return texts["id"]
 }
 
 // notifyStaff alerts everyone marked staff; /tim is where they act on it. Push services keep it for a day, for a phone
@@ -282,7 +333,7 @@ func (f *fj) post(user string, n note) {
 	}
 }
 
-// notify pushes a notice to the user's Android app and browsers in the background; url is the page a tap opens. ttl is how
+// notify puts a notice in the user's list and pushes it to their Android app and browsers, in the background; url is the page a tap opens. ttl is how
 // long the push service keeps trying a phone that is offline: an offer is worthless after its wave.
 func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 	go func() {
@@ -290,10 +341,9 @@ func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 		if err != nil {
 			return
 		}
-		n, ok := notices[key][u.GetString("locale")]
-		if !ok {
-			n = notices[key]["id"]
-		}
+		locale := u.GetString("locale")
+		f.keep(user, locale, key, url, args)
+		n := in(notices[key], locale)
 		out := note{Title: fill(n.title, args), Body: fill(n.body, args), URL: url, Tag: key, Until: time.Now().Add(ttl)}
 		f.post(user, out)
 		devices, err := f.app.FindRecordsByFilter("devices", "user_id = {:u}", "", 0, 0, store.Params{"u": user})

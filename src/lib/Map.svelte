@@ -228,6 +228,23 @@
   .map :global(.maplibregl-ctrl-bottom-right) {
     bottom: var(--bottom);
   }
+  .map :global(.maplibregl-ctrl-attrib) {
+    background: var(--bg);
+    color: var(--ink-2);
+  }
+  .map :global(.maplibregl-ctrl-attrib a) {
+    color: inherit;
+  }
+  :global(:root[data-theme="dark"]) .map :global(.maplibregl-ctrl-attrib-button) {
+    filter: invert(1);
+  }
+  /* On one line on small phones too, or it covers the route. */
+  @media (max-width: 380px) {
+    .map :global(.maplibregl-ctrl-attrib) {
+      font-size: 10px;
+      white-space: nowrap;
+    }
+  }
   .nomap {
     position: absolute;
     top: calc(72px + var(--safe-top));

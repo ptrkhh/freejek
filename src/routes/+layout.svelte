@@ -14,8 +14,8 @@
   document.getElementById("loading")?.remove(); // app.html's text; the first screen is drawn in this same task
   boot();
   // After a deploy, the next navigation loads the new version instead of mixing old and new code.
-  beforeNavigate(({ willUnload, to }) => {
-    if (updated.current && !willUnload && to?.url) location.href = to.url.href;
+  beforeNavigate(({ willUnload, shallow, to }) => {
+    if (updated.current && !willUnload && !shallow && to?.url) location.href = to.url.href;
   });
   // The installed app has no tabs: a link that wants a new one goes to the phone's browser.
   function outside(e: MouseEvent) {

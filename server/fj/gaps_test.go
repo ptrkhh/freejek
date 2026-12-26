@@ -1,6 +1,8 @@
 package fj
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -109,4 +111,95 @@ func TestForgotToStart(t *testing.T) {
 	if got := s.hears(budi, 300*time.Millisecond); got != "" {
 		t.Fatalf("reminded again: %q", got)
 	}
+}
+
+// kept waits for a person's list to have n notices and returns them, newest first, as "title|body|read".
+func (s *server) kept(user string, n int) []string {
+	s.t.Helper()
+	var out []string
+	for end := time.Now().Add(2 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		rows, err := s.app.FindRecordsByFilter("notices", "user_id = {:u}", "-created", 0, 0, store.Params{"u": user})
+		if err != nil {
+			s.t.Fatal(err)
+		}
+		if out = nil; len(rows) >= n {
+			for _, r := range rows {
+				out = append(out, r.GetString("title")+"|"+r.GetString("body")+"|"+strconv.FormatBool(r.GetBool("read")))
+			}
+			break
+		}
+	}
+	if len(out) != n {
+		s.t.Fatalf("%d notices, want %d: %q", len(out), n, out)
+	}
+	return out
+}
+
+// Whoever swiped a notification away finds it in the app, without the other person's name or address, for a month.
+func TestNoticesAreKept(t *testing.T) {
+	s := serve(t, Config{})
+	rider, _ := s.user("Rina", "+6281234567890")
+	d, _ := s.driver("Budi", nil)
+	budi := d.GetString("user_id")
+	s.f.notify(budi, "wanted", "/driver", time.Minute, "Rp 38.000", "Jalan Rahasia 7")
+	if got := s.kept(budi, 1)[0]; !strings.HasPrefix(got, "Langganan Anda memesan · Rp 38.000|") || strings.Contains(got, "Rahasia") || !strings.HasSuffix(got, "|false") {
+		t.Fatalf("a regular's order: %q", got)
+	}
+	s.f.notify(rider.Id, "accepted", "/", time.Minute, "Budi", "Honda Beat · B 1234 XYZ")
+	if got := s.kept(rider.Id, 1)[0]; strings.Contains(got, "Budi") || strings.Contains(got, "1234") || !strings.HasSuffix(got, "|true") {
+		t.Fatalf("a step of a ride: %q", got)
+	}
+	s.f.notify(rider.Id, "message", "/", time.Minute, "Budi", "Saya di depan")
+	s.f.notify(rider.Id, "staff_sos", "/tim", time.Minute, "Budi")
+	s.f.notify(rider.Id, "report_reply", "/bantuan", time.Minute, "Helmnya ketemu.")
+	if got := s.kept(rider.Id, 2)[0]; got != "Laporanmu dijawab|Helmnya ketemu.|false" {
+		t.Fatalf("an answer: %q", got)
+	}
+	time.Sleep(200 * time.Millisecond)
+	s.kept(rider.Id, 2) // neither chat nor what is for staff
+	if _, err := s.app.Exec("update notices set created = now() - interval '31 days' where user_id = $1 and url = '/'", rider.Id); err != nil {
+		t.Fatal(err)
+	}
+	s.f.sweep()
+	s.kept(rider.Id, 1)
+}
+
+// Staff open an application, the sweep runs, and their answer still counts.
+func TestSweepLeavesApplicationsAlone(t *testing.T) {
+	s := serve(t, Config{})
+	_, tok := s.user("Agus", "+6281234567890")
+	r := s.signup(tok, vehicle("B 4321 XYZ"), "photo", "sim", "stnk", "ktp", "selfie")
+	s.want(r, 200, "signing up")
+	id := r.body["id"].(string)
+	check := func(when string) {
+		t.Helper()
+		before := s.record("drivers", id).GetDateTime("updated").Time()
+		s.f.sweep()
+		if after := s.record("drivers", id).GetDateTime("updated").Time(); !after.Equal(before) {
+			t.Fatalf("the sweep changed %s", when)
+		}
+	}
+	check("a new application")
+	if _, err := s.app.Exec("update drivers set status = 'rejected', note = 'KTP buram' where id = $1", id); err != nil {
+		t.Fatal(err)
+	}
+	s.f.sweep()
+	s.want(s.signup(tok, nil, "ktp"), 200, "a new KTP")
+	check("an application sent again")
+}
+
+// An order to pay by QRIS can't go to a regular driver who has none; the rider hears that at once.
+func TestRegularWithoutQRIS(t *testing.T) {
+	s := serve(t, Config{Wave: 200 * time.Millisecond, SearchTimeout: 300 * time.Millisecond})
+	_, rt := s.user("Rina", "+6281234567890")
+	d, _ := s.driver("Budi", nil)
+	s.want(s.post("/api/fj/d/"+d.GetString("code"), rt, nil), 204, "saving the driver")
+	order := map[string]any{"pickup": A, "dropoff": B, "fare": 38000, "payment": "qris", "driver": d.GetString("user_id")}
+	if r := s.post("/api/fj/trips", rt, order); r.code != 400 || r.body["code"] != "driver_no_qris" {
+		t.Fatalf("a QRIS order for a driver without: %d %v", r.code, r.body)
+	}
+	if _, err := s.app.Exec("update drivers set qris = 'x/qris.png' where id = $1", d.Id); err != nil {
+		t.Fatal(err)
+	}
+	s.want(s.post("/api/fj/trips", rt, order), 200, "a QRIS order for a driver with one")
 }

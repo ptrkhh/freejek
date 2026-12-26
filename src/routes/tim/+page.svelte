@@ -69,7 +69,7 @@
 
 {#snippet contact(role: string, p: Person)}
   {#if p}
-    <p class="row small">
+    <p class="row small contact">
       <span class="grow">{role ? role + ": " : ""}<strong>{p.name || t("Tanpa nama")}</strong></span>
       {#if p.phone}
         <button class="btn small" onclick={() => openExternal("tel:" + p.phone)} aria-label={t("Telepon {1}", p.name)}><Icon name="phone" size={16} />{t("Telepon")}</button>
@@ -83,7 +83,8 @@
   <p class="small muted">{x.pickup_address} → {x.dropoff_address}</p>
   {@render contact(t("Penumpang"), x.rider)}
   {@render contact("Driver", x.driver)}
-  {#if x.driver}
+  {#if x.driver_status === "suspended"}<p class="small">{t("Driver ini sudah dibekukan.")}</p>{/if}
+  {#if x.driver && x.driver_status === "approved"}
     {@const key = "stop" + x.driver.id}
     <details class="small">
       <summary><u>{t("Bekukan {1}", x.driver.name)}</u></summary>
@@ -130,9 +131,9 @@
           <label class="field">
             <span>{t("Balasan")}</span>
             <textarea rows="2" maxlength="2000" bind:value={texts[r.id]}></textarea>
-            <small>{t("Dibaca pelapor di halaman Bantuan.")}</small>
+            <small>{t("Dibaca pelapor di halaman Bantuan. Tulis dulu balasannya, juga kalau sudah lewat telepon.")}</small>
           </label>
-          <button class="btn block" disabled={busy} onclick={() => send(`staff/reports/${r.id}`, { reply: texts[r.id] ?? "" }, t("Laporan selesai."))}>{t("Tandai selesai")}</button>
+          <button class="btn block" disabled={busy || !texts[r.id]?.trim()} onclick={() => send(`staff/reports/${r.id}`, { reply: texts[r.id] }, t("Laporan selesai."))}>{t("Kirim balasan dan selesaikan")}</button>
         </section>
       {/each}
     {/if}
@@ -198,6 +199,13 @@
   h2 {
     margin: 8px 0 0;
     font-size: 1.05rem;
+  }
+  .contact {
+    flex-wrap: wrap;
+  }
+  .contact .grow {
+    flex: 1 1 130px;
+    overflow-wrap: anywhere;
   }
   .sos {
     background: var(--danger-soft);

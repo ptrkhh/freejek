@@ -78,6 +78,14 @@ func (f *fj) createTrip(e *Event) error {
 		if _, err := f.app.FindFirstRecordByFilter("favorites", "user_id = {:u} and driver = {:d}", store.Params{"u": me.Id, "d": r.Driver}); err != nil {
 			return reply(e, fail(http.StatusBadRequest, "not_favorite"))
 		}
+		// They would never hear of it: a QRIS order goes only to drivers who have one.
+		if r.Payment == "qris" {
+			if n, err := f.app.CountRecords("drivers", "user_id = {:d}"+hasQRIS, store.Params{"d": r.Driver}); err != nil {
+				return err
+			} else if n == 0 {
+				return reply(e, fail(http.StatusBadRequest, "driver_no_qris"))
+			}
+		}
 	}
 	var trip *store.Record
 	err = f.app.RunInTransaction(func(tx *store.DB) error {

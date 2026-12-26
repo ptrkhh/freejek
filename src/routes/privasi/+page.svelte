@@ -42,6 +42,7 @@
   <h2>{t("Berapa lama disimpan")}</h2>
   <ul>
     <li>{t("Akun, perjalanan, chat, dan tempat tersimpan: selama akunmu ada.")}</li>
+    <li>{t("Daftar notifikasi di aplikasi: 30 hari.")}</li>
     <li>{t("Foto wajah, SIM, STNK, dan QRIS driver: sampai diganti atau akunnya dihapus.")}</li>
     <li>{t("KTP dan swafoto: dihapus begitu pendaftaran disetujui. Kalau tidak disetujui, 30 hari setelah pendaftaran terakhir diubah atau diperiksa.")}</li>
     <li>{t("Nomor polisi dan nomor WhatsApp driver yang dibekukan: 2 tahun sejak dibekukan, juga kalau akunnya dihapus, supaya tidak bisa mendaftar lagi tanpa diketahui. Dihapus kalau pembekuannya dicabut.")}</li>

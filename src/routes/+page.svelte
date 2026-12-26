@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import MapView, { type Point, type Zone } from "#lib/Map.svelte";
   import Sheet from "#lib/Sheet.svelte";
   import Menu from "#lib/Menu.svelte";
+  import Bell from "#lib/Bell.svelte";
   import Dialog from "#lib/Dialog.svelte";
   import Icon from "#lib/Icon.svelte";
   import PlaceSearch from "#lib/rider/PlaceSearch.svelte";
@@ -144,7 +145,7 @@
     pickupAuto = false;
     dropoff = d.dropoff;
     order = { ...order, ...d.order };
-    mode = "quote";
+    step("quote");
     getQuote();
   }
 
@@ -175,9 +176,38 @@
     if (recenter) map?.center(p);
   }
 
+  // Each step of an order is an entry in the browser's history, so Back (a swipe on Android) undoes one step instead of
+  // leaving Freejek and losing the order.
+  type Step = NonNullable<App.PageState["at"]>;
+  const ordersNow = () => mode !== "trip" && mode !== "done";
+  function step(at: Step) {
+    mode = at;
+    if (page.state.at !== at) goto("", { shallow: true, state: { at, depth: (page.state.depth ?? 0) + 1 } });
+  }
+  /** To the entry before the first step: the order was dropped, or became a trip. */
+  function unwind() {
+    if (page.state.depth) history.go(-page.state.depth);
+  }
+  $effect(() => {
+    const { at } = page.state;
+    untrack(() => {
+      if (!ordersNow() || mode === (at ?? "home")) return;
+      if (at === "pin") startPin(field);
+      else if (at === "search") mode = "search";
+      else if (at === "quote" && pickup && dropoff) {
+        mode = "quote";
+        if (!quote) getQuote();
+      } else {
+        mode = "home";
+        dropoff = null;
+        quote = null;
+      }
+    });
+  });
+
   function openSearch(which: "pickup" | "dropoff") {
     field = which;
-    mode = "search";
+    step("search");
   }
 
   function pick(which: "pickup" | "dropoff", p: Place) {
@@ -191,15 +221,16 @@
         if (named && which === "dropoff" && dropoff?.lat === p.lat) dropoff = named;
       });
     if (pickup && dropoff) {
-      mode = "quote";
+      step("quote");
       getQuote();
     } else openSearch(pickup ? "dropoff" : "pickup");
   }
 
   function startPin(which: "pickup" | "dropoff") {
     field = which;
-    mode = "pin";
+    step("pin");
     pinPlace = null;
+    looked = null;
     pinAt = (which === "pickup" ? pickup : dropoff) ?? pickup ?? me;
     // After the smaller sheet has been measured, so the pin and the camera agree on the centre.
     if (pinAt) setTimeout(() => pinAt && map?.center(pinAt, 17), 50);
@@ -207,9 +238,11 @@
 
   let pinTimer: ReturnType<typeof setTimeout>;
   let pinSeq = 0;
+  let looked: Point | null = null;
   function moved(c: Point) {
-    if (mode !== "pin") return;
-    pinAt = c;
+    // The address changes the panel's height, which the map reports as a move too, though its centre stays.
+    if (mode !== "pin" || (looked && haversine(looked, c) < 1)) return;
+    pinAt = looked = c;
     pinPlace = null;
     clearTimeout(pinTimer);
     pinTimer = setTimeout(async () => {
@@ -334,6 +367,7 @@
       if (next.status === "requested") toast(t("Driver membatalkan. Kami carikan driver lain. Kalau tadi kamu membagikan perjalanan ini, bagikan lagi nanti: tautannya berganti."));
       if (next.status === "arrived") navigator.vibrate?.([200, 100, 200]);
     }
+    if (ordersNow()) unwind();
     if (active(next.status)) mode = "trip";
     else {
       if (mode !== "done") rated = false;
@@ -359,7 +393,7 @@
     pickupAuto = false;
     dropoff = place(trip.dropoff_address, trip.dropoff);
     trip = null;
-    mode = "quote";
+    step("quote");
     getQuote();
   }
 
@@ -395,11 +429,12 @@
   {#if mode !== "search"}
     <div class="top" class:wide>
       {#if mode === "pin"}
-        <button class="icon-btn" aria-label={t("Kembali")} onclick={() => openSearch(field)}><Icon name="back" /></button>
+        <button class="icon-btn" aria-label={t("Kembali")} onclick={() => history.back()}><Icon name="back" /></button>
       {:else}
         <button class="icon-btn" aria-label={t("Menu")} onclick={() => (menu = true)}><Icon name="menu" /></button>
       {/if}
     </div>
+    {#if mode !== "pin"}<div class="bell"><Bell /></div>{/if}
     {#if mode === "home" || mode === "pin" || mode === "quote"}
       <button class="icon-btn locate" style:bottom="{(wide ? 0 : sheetH) + 44}px" aria-label={t("Ke lokasiku")} onclick={() => locate()}>
         <Icon name="locate" />
@@ -450,7 +485,7 @@
     </Sheet>
   {:else if mode === "search"}
     <Sheet full bind:height={sheetH} label={t("Cari tempat")}>
-      <PlaceSearch {pickup} {dropoff} {me} bind:field {saved} {recent} onpick={pick} onpin={startPin} onclose={() => (mode = pickup && dropoff ? "quote" : "home")} />
+      <PlaceSearch {pickup} {dropoff} {me} bind:field {saved} {recent} onpick={pick} onpin={startPin} onclose={() => history.back()} />
     </Sheet>
   {:else if mode === "pin"}
     <Sheet bind:height={sheetH} label={t("Pilih titik di peta")}>
@@ -481,7 +516,7 @@
         bind:order
         onorder={placeOrder}
         onedit={openSearch}
-        onback={() => ((mode = "home"), (dropoff = null), (quote = null))}
+        onback={unwind}
         onsuggest={useSuggestion} />
     </Sheet>
   {:else if mode === "trip" && trip}
@@ -528,6 +563,12 @@
   }
   .top.wide {
     left: 432px;
+  }
+  .bell {
+    position: absolute;
+    top: calc(12px + var(--safe-top));
+    right: 16px;
+    z-index: 5;
   }
   /* 44px up, so the map's attribution row (24px plus a 10px margin) stays free below it. */
   .locate {
@@ -616,6 +657,6 @@
     color: var(--nila);
   }
   .pinned {
-    min-height: 64px;
+    min-height: 75px; /* two lines, so it keeps its height while the address loads */
   }
 </style>

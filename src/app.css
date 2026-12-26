@@ -251,6 +251,11 @@ textarea {
   border-radius: var(--radius);
   padding: 14px 16px;
 }
+/* On a card, which has their usual colour, they'd look like plain text. */
+.card .btn:not(.primary, .danger, .ghost),
+.card :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  background: var(--bg);
+}
 .chip {
   display: inline-flex;
   align-items: center;

@@ -28,6 +28,7 @@
   let reason = $state("");
   let busy = $state(false);
   let blocked = $state(false);
+  let settling = $state(false); // "start" takes the place of "arrived": a second tap must not start the ride
   let now = $state(Date.now());
 
   const name = $derived(firstName(trip.rider_name) || t("Penumpang"));
@@ -47,6 +48,10 @@
       if (action === "start" || action === "complete") await locate();
       onupdate(await fj<Trip>(`trips/${trip.id}/${action}`, body));
       finishing = cancelling = false;
+      if (action === "arrive") {
+        settling = true;
+        setTimeout(() => (settling = false), 2500);
+      }
     } catch (e) {
       toast(message(e));
     } finally {
@@ -139,7 +144,7 @@
       <button class="btn ghost block" onclick={() => ((reason = ""), (cancelling = true))}>{t("Batalkan order")}</button>
     {:else if trip.status === "arrived"}
       <p class="small muted">{t("Sudah menunggu {1}", clock(waited))}</p>
-      <button class="btn primary block big" disabled={busy} onclick={() => act("start")}>{busy ? t("Mengirim…") : t("Penumpang sudah naik, mulai")}</button>
+      <button class="btn primary block big" disabled={busy || settling} onclick={() => act("start")}>{busy ? t("Mengirim…") : t("Penumpang sudah naik, mulai")}</button>
       <button class="btn ghost block" disabled={busy || waited < NO_SHOW_MS} onclick={() => ((reason = "Penumpang tidak datang"), (cancelling = true))}>
         {waited < NO_SHOW_MS ? t("Penumpang tidak datang (bisa dalam {1})", clock(NO_SHOW_MS - waited)) : t("Penumpang tidak datang")}
       </button>

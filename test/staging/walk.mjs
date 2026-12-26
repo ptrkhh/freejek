@@ -131,17 +131,23 @@ try {
   await r.getByRole("link", { name: "Pesan ke Dodi" }).click();
   await r.getByText("Ditawarkan dulu ke Dodi").waitFor({ timeout: 15000 });
   await each([r], "3a-rider-home");
-  await r.getByRole("button", { name: "Mau ke mana?" }).click();
-  await r.locator("input:focus").fill("Grand Indonesia");
-  await r.getByRole("button", { name: /Grand Indonesia/ }).first().click();
-  await r.getByRole("button", { name: order1 }).waitFor({ timeout: 15000 });
-  if (CAR) {
-    // Without the link: the app starts on what the driver nearby drives, and picking your regular picks their vehicle.
-    await r.goto(SITE);
+  const search = async () => {
     await r.getByRole("button", { name: "Mau ke mana?" }).click();
     await r.locator("input:focus").fill("Grand Indonesia");
     await r.getByRole("button", { name: /Grand Indonesia/ }).first().click();
     await r.getByRole("button", { name: order1 }).waitFor({ timeout: 15000 });
+  };
+  await search();
+  // Back undoes one step at a time and never leaves Freejek with the order.
+  await r.goBack();
+  await r.getByLabel("Tujuan").waitFor({ timeout: 5000 });
+  await r.goBack();
+  await search();
+  console.log("Back undoes one step");
+  if (CAR) {
+    // Without the link: the app starts on what the driver nearby drives, and picking your regular picks their vehicle.
+    await r.goto(SITE);
+    await search();
     const regular = r.getByLabel("Driver langganan");
     await regular.selectOption(driver.id);
     await r.getByRole("button", { name: /^Motor/ }).click();
@@ -211,6 +217,16 @@ try {
   await d.getByText("Penumpang ini tidak akan ditawarkan lagi").waitFor({ timeout: 10000 });
   if (!sql(`select 1 from ${SCHEMA}.ratings where trip = '${again.id}' and author = '${driver.id}' and block`).length) throw new Error("the block wasn't saved");
   console.log("blocked from the order");
+  // What came as a push can be read later; the dot is gone once it was.
+  await d.goto(SITE + "/driver");
+  await d.getByRole("link", { name: "Notifikasi, ada yang baru" }).click({ timeout: 20000 });
+  await d.getByText("Anda sudah bisa narik").waitFor({ timeout: 10000 });
+  await each([d], "15-driver-notices", { map: false });
+  await d.goto(SITE + "/driver");
+  await d.getByRole("link", { name: "Notifikasi", exact: true }).waitFor({ timeout: 20000 });
+  await r.goto(SITE + "/notifikasi");
+  await r.getByText("Sampai tujuan").waitFor({ timeout: 10000 });
+  console.log("notifications kept and read");
   await api(rider, `trips/${again.id}/cancel`, {});
   // With notifications already allowed, signing in registers the browser for pushes, also after signing out.
   const n = await context(null, "notified");

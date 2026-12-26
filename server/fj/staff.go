@@ -51,7 +51,11 @@ func (f *fj) staffList(e *Event) error {
 		out := pick(t, "id", "status", "updated", "pickup_address", "dropoff_address", "share_token")
 		out["rider"], out["driver"] = person(t.GetString("rider")), person(driver)
 		if driver == "" {
-			out["driver"] = person(t.GetString("driver"))
+			driver = t.GetString("driver")
+			out["driver"] = person(driver)
+		}
+		if d, err := f.app.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": driver}); driver != "" && err == nil {
+			out["driver_status"] = d.GetString("status")
 		}
 		return out
 	}

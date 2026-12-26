@@ -4,6 +4,7 @@
   import Sheet from "#lib/Sheet.svelte";
   import Icon from "#lib/Icon.svelte";
   import Menu from "#lib/Menu.svelte";
+  import Bell from "#lib/Bell.svelte";
   import Dialog from "#lib/Dialog.svelte";
   import GetApp from "#lib/driver/GetApp.svelte";
   import OfferCard from "#lib/driver/Offer.svelte";
@@ -26,6 +27,7 @@
   let failed = $state(false); // reading the driver or their trip: still trying
   let driver = $state<Row | null>(null);
   let me = $state<Point | null>(null);
+  let noGps = $state(false); // online, but the phone gives no position: the server then offers nothing
   let offers = $state<Offer[]>([]);
   let job = $state<Trip | null>(null);
   let earned = $state<{ id: string; fare: number }[]>([]); // today's trips
@@ -97,11 +99,16 @@
     if (driver.online && !left) startTracking();
   }
 
-  // Shows how the review ended while its page is open: the push stays silent then.
+  // Shows how a review ended, or a suspension, while this page is open: the push stays silent then.
   async function recheck() {
-    if (view !== "review") return;
+    const asked = view;
+    if (asked !== "review" && (asked !== "work" || job)) return;
     const row = await q<Row | null>(sb.from("drivers").select("status").eq("user_id", session.user!.id).maybeSingle()).catch(() => null);
-    if (left || view !== "review" || !row || row.status === driver?.status) return;
+    if (left || view !== asked || job || !row || row.status === driver?.status) return;
+    stopTracking();
+    android?.offline();
+    stops.splice(0).forEach((s) => s());
+    offers = [];
     view = "loading";
     start();
   }
@@ -238,6 +245,7 @@
       }
     } catch (e) {
       toast(message(e));
+      recheck();
     } finally {
       busy = false;
     }
@@ -270,10 +278,11 @@
       gpsWatch = navigator.geolocation.watchPosition(
         (p) => {
           me = { lat: p.coords.latitude, lon: p.coords.longitude };
+          noGps = false;
           // During a trip the rider watches the marker, so send real movement sooner.
           if (job && lastAt && haversine(lastAt, me) > 30 && Date.now() - lastSent > 4000) ping();
         },
-        () => {},
+        () => (noGps = true),
         { enableHighAccuracy: true, maximumAge: 5000 },
       );
     timer ??= setInterval(() => Date.now() - lastSent >= PING_MS - 500 && ping(), PING_MS);
@@ -364,6 +373,7 @@
       <button class="icon-btn" aria-label={t("Menu")} onclick={() => (menu = true)}><Icon name="menu" /></button>
       {#if driver?.online}<span class="status on"><span class="pulse" aria-hidden="true"></span>{t("Online")}</span>{:else}<span class="status">{t("Offline")}</span>{/if}
     </div>
+    <div class="bell"><Bell /></div>
 
     <Sheet bind:height={sheetH} label={t("Order")}>
       {#if job}
@@ -385,6 +395,12 @@
               </p>
             </div>
           </div>
+          {#if noGps}
+            <div class="card hint small" role="alert">
+              <p>{t("Lokasi Anda tidak terbaca, jadi order tidak ditawarkan ke Anda. Nyalakan GPS dan izinkan lokasi untuk Freejek di pengaturan browser.")}</p>
+              <button class="btn small" onclick={() => (stopTracking(), startTracking())}>{t("Coba lagi")}</button>
+            </div>
+          {/if}
           {#if !sound}<p class="card small">{t("Ketuk layar sekali supaya order baru bisa berbunyi.")}</p>{/if}
           {#if push === "default" || push === "denied"}
             <div class="card hint small">
@@ -424,7 +440,7 @@
   </main>
 {:else}
   <main class="page stack plain">
-    <div class="row"><button class="icon-btn flat" aria-label={t("Menu")} onclick={() => (menu = true)}><Icon name="menu" /></button></div>
+    <div class="row"><button class="icon-btn flat" aria-label={t("Menu")} onclick={() => (menu = true)}><Icon name="menu" /></button><span class="grow"></span><Bell /></div>
     {#if view === "loading"}
       <p class="muted" aria-busy="true">{failed ? t("Belum tersambung. Kami coba lagi…") : t("Memuat…")}</p>
     {:else if view === "review" && driver}
@@ -435,7 +451,11 @@
         {/if}
         {#if driver.note}<p class="card">{driver.note}</p>{/if}
         {#if driver.status === "pending"}<GetApp />{/if}
-        {#if driver.status !== "suspended" && !closed()}<a class="btn block" href="/driver/daftar">{t("Lihat atau ubah data pendaftaran")}</a>{/if}
+        {#if driver.status === "rejected" && !closed()}
+          <a class="btn primary block" href="/driver/daftar">{t("Perbaiki dan kirim lagi")}</a>
+        {:else if driver.status === "pending" && !closed()}
+          <a class="btn block" href="/driver/daftar">{t("Lihat atau ubah data pendaftaran")}</a>
+        {/if}
         <a class="btn ghost block" href="/bantuan">{t("Hubungi kami")}</a>
       </section>
     {:else}
@@ -511,6 +531,12 @@
   }
   .top.wide {
     left: 432px;
+  }
+  .bell {
+    position: absolute;
+    top: calc(12px + var(--safe-top));
+    right: 16px;
+    z-index: 5;
   }
   .status {
     display: inline-flex;

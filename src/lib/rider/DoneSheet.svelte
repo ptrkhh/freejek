@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import Icon from "../Icon.svelte";
   import Dialog from "../Dialog.svelte";
+  import Qris from "./Qris.svelte";
   import Rating from "../Rating.svelte";
   import Install from "../Install.svelte";
   import { q, sb } from "../api";
@@ -112,12 +113,7 @@
   {/if}
   <p>{t("Biaya server Freejek saat ini ditanggung pendiri, nanti dari donasi, bukan dari ongkosmu.")} <a href="/tentang">{t("Baca selengkapnya")}</a></p>
 </Dialog>
-{#if trip.driver_qris}
-  <Dialog bind:open={qris} title={t("QRIS {1}", name)}>
-    <img class="qris" src={trip.driver_qris} alt={t("Kode QRIS milik {1}", trip.driver_name)} />
-    <p>{t("Scan dengan aplikasi bank atau dompet digitalmu, lalu masukkan {1}.", rupiah(trip.fare))}</p>
-  </Dialog>
-{/if}
+{#if trip.driver_qris}<Qris {trip} bind:open={qris} />{/if}
 
 <style>
   .head {
@@ -158,13 +154,5 @@
   }
   .ask {
     background: var(--nila-soft);
-  }
-  .qris {
-    display: block;
-    width: 100%;
-    max-width: 360px;
-    margin: 0 auto;
-    border-radius: 12px;
-    background: #fff;
   }
 </style>

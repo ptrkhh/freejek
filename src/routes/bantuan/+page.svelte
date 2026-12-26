@@ -25,6 +25,7 @@
 
   async function send(e: SubmitEvent) {
     e.preventDefault();
+    if (!kind) return toast(t("Pilih dulu topiknya."));
     busy = true;
     try {
       const r = await fj<Row>("reports", { kind, text: text.trim() });
@@ -76,7 +77,7 @@
           <textarea bind:value={text} rows="4" maxlength="2000" required></textarea>
           <small>{t("Masalah tentang perjalanan tertentu? Laporkan dari Riwayat perjalanan supaya kami tahu perjalanan yang mana.")}</small>
         </label>
-        <button class="btn block" disabled={busy || !kind}>{t("Kirim laporan")}</button>
+        <button class="btn block" disabled={busy}>{t("Kirim laporan")}</button>
       </form>
     {:else}
       <a class="btn block" href="/masuk?next=/bantuan">{t("Masuk untuk mengirim laporan")}</a>

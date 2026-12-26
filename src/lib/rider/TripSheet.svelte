@@ -5,6 +5,7 @@
   import Dialog from "../Dialog.svelte";
   import Chat from "../Chat.svelte";
   import Sos from "../Sos.svelte";
+  import Qris from "./Qris.svelte";
   import { fj, openExternal, origin } from "../api";
   import { message } from "../errors";
   import { t } from "../i18n.svelte";
@@ -113,7 +114,7 @@
             <span class="badge">{t("Driver baru")}</span>
           {/if}
         </p>
-        <p class="small ellipsis">{trip.vehicle}</p>
+        <p class="small">{trip.vehicle}</p>
       </div>
       <span class="plate num">{trip.plate}</span>
     </div>
@@ -156,10 +157,7 @@
 
   <Chat {trip} mode="rider" bind:open={chat} bind:unread />
   <Sos bind:open={sos} {trip} mode="rider" />
-  <Dialog bind:open={qris} title={t("QRIS {1}", name)}>
-    <img class="qris" src={trip.driver_qris} alt={t("Kode QRIS milik {1}", trip.driver_name)} />
-    <p>{t("Scan dengan aplikasi bank atau dompet digitalmu, lalu masukkan {1}.", rupiah(trip.fare))}</p>
-  </Dialog>
+  <Qris {trip} bind:open={qris} />
 {/if}
 
 <Dialog bind:open={cancelling} title={trip.status === "requested" ? t("Batalkan pencarian?") : t("Batalkan perjalanan?")}>
@@ -302,13 +300,5 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-  }
-  .qris {
-    display: block;
-    width: 100%;
-    max-width: 360px;
-    margin: 0 auto;
-    border-radius: 12px;
-    background: #fff;
   }
 </style>

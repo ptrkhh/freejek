@@ -47,6 +47,7 @@
 
   async function report(e: SubmitEvent) {
     e.preventDefault();
+    if (!kind) return toast(t("Pilih dulu topiknya."));
     busy = true;
     try {
       await fj("reports", { trip: trip!.id, kind, text: text.trim() });
@@ -143,7 +144,7 @@
     </label>
   </form>
   {#snippet actions()}
-    <button class="btn primary block" form="report" disabled={busy || !kind}>{t("Kirim laporan")}</button>
+    <button class="btn primary block" form="report" disabled={busy}>{t("Kirim laporan")}</button>
     <button class="btn block" onclick={() => (reporting = false)}>{t("Batal")}</button>
   {/snippet}
 </Dialog>

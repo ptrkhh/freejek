@@ -90,6 +90,9 @@ func (f *fj) sweep() {
 	f.dropDocs()
 	f.tellDrivers()
 	f.remindStaff(time.Now())
+	if _, err := f.app.Exec("delete from notices where created < now() - interval '" + keepNotices + "'"); err != nil {
+		f.app.Logger().Error("sweep: old notices", "error", err)
+	}
 }
 
 // handBack gives an accepted trip whose driver went silent to the search again, and takes the driver offline.

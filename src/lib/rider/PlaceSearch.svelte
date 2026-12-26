@@ -99,7 +99,7 @@
         bind:value={q.pickup}
         oninput={() => type("pickup")}
         onfocus={() => (field = "pickup")}
-        placeholder={pickup?.name || t("Lokasimu sekarang")}
+        placeholder={pickup ? pickup.name || t("Lokasimu sekarang") : t("Cari titik jemput")}
         autocomplete="off"
         enterkeyhint="search" />
     </label>
