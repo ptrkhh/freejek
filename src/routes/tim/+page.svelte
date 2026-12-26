@@ -204,7 +204,7 @@
     flex-wrap: wrap;
   }
   .contact .grow {
-    flex: 1 1 130px;
+    flex: 1 0 100%; /* the name on its own line, its buttons below */
     overflow-wrap: anywhere;
   }
   .sos {
