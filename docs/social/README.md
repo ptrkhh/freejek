@@ -31,7 +31,7 @@ Instagram is a business profile in the category non-profit organisation, connect
 
 On Facebook: 1 went out on 25 Dec 2026 and 2 on 26 Dec; 3 is scheduled for 30 Dec, 19:00 WIB. On Instagram: [1 went out on 25 Dec 2026](https://www.instagram.com/p/DhXJr9noQZb/).
 
-Since 26 Dec 2026 motorbike and car drivers can sign up (cars in Jabodetabek only), so no post says that Freejek isn't open or that we don't take drivers. Until there is one, say that we are looking for the first driver. Never publish a driver's plate, the founder's included. No posts about the founder: their name and photo are only on freejek.org/tentang (their wish, 26 Dec 2026).
+Since 26 Dec 2026 motorbike and car drivers can sign up (cars in Jabodetabek only), so no post says that Freejek isn't open or that we don't take drivers. The first driver was approved on 26 Dec, so say *masih mencari driver*, no longer *driver pertama*. Never publish a driver's plate, the founder's included. No posts about the founder: their name and photo are only on freejek.org/tentang (their wish, 26 Dec 2026).
 
 Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "sudah tersedia di kotamu".
 
@@ -40,7 +40,7 @@ Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "
    >
    > Freejek nirlaba. Kamu bayar langsung ke driver, tunai atau QRIS miliknya. Aplikasinya tidak mengambil apa-apa.
    >
-   > Kami baru mulai dan sedang mencari driver pertama. Kenal driver ojek? Kirim ini ke dia: freejek.org/driver
+   > Kami baru mulai dan masih mencari driver. Kenal driver ojek? Kirim ini ke dia: freejek.org/driver
 2. **[2026-12-26.jpg](2026-12-26.jpg)**, the call for drivers; its text is in [posts.json](posts.json).
 3. **[post-3.png](post-3.png)**
    > Wikipedia membuat pengetahuan gratis. Freejek ingin membuat hal yang sama untuk perjalanan: aplikasi yang tidak hidup dari potongan ongkos driver.
@@ -58,9 +58,14 @@ Made on 25 Dec 2026 as one set, to be sent in this order; the times are planned,
 | `post-1`, `post-3`, `ig-3`, `ig-4` | Published 25 Dec | What Freejek is; the first ojek; your data |
 | `ig-9`, `ig-5` | Published again 26 Dec | How to order; how drivers are checked. The first versions said that rides weren't open |
 | `ig-12` | [Published 26 Dec](https://www.instagram.com/p/DhaYvevoUx5/) | Drivers can sign up |
-| `ig-6`, `ig-8` | Again on 27 Dec, 10:00 | What reaches the driver: the union SPAI's example, 29% gone; an example fare. The first versions said "nanti" |
+| `ig-6`, `ig-8` | Published again 27 Dec ([ig-6](https://www.instagram.com/p/Dhb65NIjYDF/), [ig-8](https://www.instagram.com/p/Dhb65NojVjM/)) | What reaches the driver: the union SPAI's example, 29% gone; an example fare in Jakarta. The first versions said that rides weren't open |
 | `ig-10-1` to `ig-10-5` | 29 Dec, 19:00 | Carousel: how to sign up as a driver. Pin it |
 | `ig-11` | 31 Dec, 12:00 | How do you get home on New Year's Eve? |
+
+To be done in the app, because the API can neither delete nor edit:
+
+- **Delete the four first versions:** [ig-5](https://www.instagram.com/p/DhXhT3hFUMw/), [ig-6](https://www.instagram.com/p/DhaGWmSlY1b/), [ig-8](https://www.instagram.com/p/DhZxlAClbpg/), [ig-9](https://www.instagram.com/p/DhaM-hXoerk/).
+- **Edit the captions** of [post-1](https://www.instagram.com/p/DhXJr9noQZb/) (last paragraph: rides not open) and [ig-4](https://www.instagram.com/p/DhXNf-wocIU/) ("Nanti, saat perjalanan dibuka,"), and drop "pertama" after "driver" in [ig-9](https://www.instagram.com/p/DhaYvdDIF46/) and [ig-12](https://www.instagram.com/p/DhaYvevoUx5/). The right texts are in the files.
 
 The app screens are in [screens](screens): the live app, signed out, taken on 25 Dec 2026 (`quote.png` on 26 Dec, in Jakarta). Only the payment card in `ig-9` comes from a local build with example data. If the fare screen changes again, retake them; headless Chromium draws the map only with `--use-angle=swiftshader`.
 

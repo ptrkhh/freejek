@@ -38,7 +38,7 @@
     "art": "phone",
     "small": "Contoh ongkos di Jakarta",
     "big": "Semua ongkosnya untuk driver.",
-    "caption": "Rp 24.500 naik motor, Rp 34.000 naik mobil. Semuanya untuk driver.\n\nIni contoh ongkos di aplikasi Freejek, dari Taman Suropati ke Kota Tua Jakarta. Kami memakai tarif batas bawah resmi, tanpa biaya aplikasi. Saat ramai ongkosnya bisa naik, dan kenaikan itu juga untuk driver. Tol dan parkir dibayar penumpang.\n\nKami baru mulai dan sedang mencari driver. Kenal driver yang biasa mengantarmu? Kirim freejek.org/driver ke dia.\n\nCek ongkos rutemu di freejek.org.\n\n#ojekonline #jakarta",
+    "caption": "Rp 24.500 naik motor, Rp 34.000 naik mobil. Semuanya untuk driver.\n\nIni contoh ongkos di aplikasi Freejek, dari Taman Suropati ke Kota Tua Jakarta. Kami memakai tarif batas bawah resmi, tanpa biaya aplikasi. Saat ramai ongkosnya bisa naik, dan kenaikan itu juga untuk driver. Tol dan parkir dibayar penumpang.\n\nKami baru mulai dan masih mencari driver. Kenal driver yang biasa mengantarmu? Kirim freejek.org/driver ke dia.\n\nCek ongkos rutemu di freejek.org.\n\n#ojekonline #jakarta",
     "alt": "Layar aplikasi Freejek di latar biru: peta Jakarta dengan rute dari Taman Suropati ke Kota Tua Jakarta. Motor 9,6 km, Rp 24.500. Tulisan di atasnya: Contoh ongkos di Jakarta. Semua ongkosnya untuk driver. Data peta dari OpenStreetMap.",
     "sources": ["https://freejek.org", "https://freejek.org/tentang"]
   },
@@ -62,7 +62,7 @@
     "big": "Begini cara pesannya.",
     "items": [["step-1", "Tulis tujuan"], ["step-2", "Lihat ongkos"], ["step-3", "Bayar ke driver"]],
     "foot": "Nirlaba, kode terbuka",
-    "caption": "Begini cara pesan ojek di Freejek.\n\n1. Tulis tujuanmu.\n2. Lihat ongkosnya sebelum memesan.\n3. Bayar langsung ke driver, tunai atau lewat QRIS miliknya.\n\nSeluruh ongkosnya untuk driver. Freejek nirlaba dan tidak mengambil potongan.\n\nKami baru mulai dan sedang mencari driver pertama. Kenal driver yang biasa mengantarmu? Kirim freejek.org/driver ke dia.\n\n#ojekonline #ojol #nirlaba",
+    "caption": "Begini cara pesan ojek di Freejek.\n\n1. Tulis tujuanmu.\n2. Lihat ongkosnya sebelum memesan.\n3. Bayar langsung ke driver, tunai atau lewat QRIS miliknya.\n\nSeluruh ongkosnya untuk driver. Freejek nirlaba dan tidak mengambil potongan.\n\nKami baru mulai dan masih mencari driver. Kenal driver yang biasa mengantarmu? Kirim freejek.org/driver ke dia.\n\n#ojekonline #ojol #nirlaba",
     "alt": "Tiga langkah dengan potongan layar aplikasi Freejek. Judul: Begini cara pesannya. 1, tulis tujuan: kolom Mau ke mana. 2, lihat ongkos: Motor, 4,7 km, Rp 9.500. 3, bayar ke driver: Bayar tunai ke driver, Rp 9.500. Di kaki gambar: Nirlaba, kode terbuka.",
     "sources": ["https://freejek.org"]
   },
@@ -87,7 +87,7 @@
       ]
     ],
     "foot": "Daftar di freejek.org/driver",
-    "caption": "Untuk driver motor: pendaftaran Freejek terbuka.\n\nSeluruh ongkos yang dibayar penumpang milik Anda. Tidak ada potongan, iuran, atau biaya pendaftaran. Penumpang membayar langsung ke Anda, tunai atau ke QRIS Anda sendiri.\n\nKami baru mulai dan sedang mencari driver pertama, jadi order masih sangat sedikit. Tetap pakai aplikasi Anda yang sekarang. Langganan Anda bisa memesan lewat link pribadi Anda.\n\nSiapkan SIM C, STNK, dan KTP, lalu daftar di freejek.org/driver.\n\n#driverojol #ojol",
+    "caption": "Untuk driver motor: pendaftaran Freejek terbuka.\n\nSeluruh ongkos yang dibayar penumpang milik Anda. Tidak ada potongan, iuran, atau biaya pendaftaran. Penumpang membayar langsung ke Anda, tunai atau ke QRIS Anda sendiri.\n\nKami baru mulai dan masih mencari driver, jadi order masih sangat sedikit. Tetap pakai aplikasi Anda yang sekarang. Langganan Anda bisa memesan lewat link pribadi Anda.\n\nSiapkan SIM C, STNK, dan KTP, lalu daftar di freejek.org/driver.\n\n#driverojol #ojol",
     "alt": "Tulisan putih di latar biru: Untuk driver motor. Daftar jadi driver Freejek. Tiga baris dengan ikon: Ongkos 100% untuk Anda. Tanpa iuran, tanpa potongan. Tunai atau QRIS Anda sendiri. Di kaki gambar: Daftar di freejek.org/driver.",
     "sources": [
       "https://freejek.org/driver"
