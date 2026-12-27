@@ -79,11 +79,11 @@ This renders every entry, checks that the text fits and each caption has 30 to 9
 
 Two short questions a week, Sunday and Wednesday at 19:00 WIB, 500 bytes at most. Eight are scheduled from 27 Dec 2026 to 20 Jan 2027; texts and times are in [threads.json](threads.json).
 
-- **Where they wait:** in Threads itself, so they go out without a computer of ours. Change or delete one there: new thread, the drafts icon, Scheduled posts. The ones for 27 Dec, 10 and 17 Jan still have their old text there, from before drivers could sign up; the new texts are in the file.
+- **Where they wait:** in Threads itself, so they go out without a computer of ours. Change or delete one there: new thread, the drafts icon, Scheduled posts. The ones for 10 and 17 Jan still have their old text there, from before drivers could sign up; the new texts are in the file.
 - **How to schedule more:** the clock in the composer on threads.com, up to 75 days ahead according to press reports. Its times follow the computer's clock: 19:00 WIB is 12:00 on ours, which runs on UTC. The API can't schedule.
 - **Posting at once:** Composio posts as `freejek` through the Meta app "Freejek Poster" (unpublished, under the founder's Facebook account, @freejek is its only tester). It may read our profile and posts, and publish; it can't read replies, so look at those in the Threads app. Meta's access lasts 60 days unless it is renewed: if posting fails after 23 Feb 2027, connect it again in Composio.
 
-Out: 26 Dec, drivers can sign up. The [first one](https://www.threads.com/@freejek/post/DhXOCr5o1F8) (25 Dec) says that rides aren't open; the API may not delete it, so that is done in the app.
+Out: 26 Dec, drivers can sign up. The [first one](https://www.threads.com/@freejek/post/DhXOCr5o1F8) (25 Dec) says that rides aren't open; the API may not delete it, so that is done in the app. The [question of 27 Dec](https://www.threads.com/@freejek/post/Dhc4MokjOuE) went out with its old text, which says the same: delete it in the app too, and only then post the one in the file.
 
 ## Facebook queue, January 2027
 
