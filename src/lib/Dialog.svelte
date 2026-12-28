@@ -7,14 +7,15 @@
   $effect(() => {
     if (open && !el.open) {
       el.showModal();
-      el.scrollTop = 0; // it focuses the first button, which on a small phone can be below a QRIS code
+      el.querySelector<HTMLElement>("input, textarea, select")?.focus();
     } else if (!open && el.open) el.close();
   });
 </script>
 
 <dialog bind:this={el} onclose={() => (open = false)} onclick={(e) => e.target === el && (open = false)} aria-labelledby="dlg-title">
   <div class="body stack">
-    <h2 id="dlg-title">{title}</h2>
+    <!-- Focused first: else the button below is, and a small iPhone scrolls a QRIS code half out of sight. -->
+    <h2 id="dlg-title" tabindex="-1">{title}</h2>
     <div class="prose">{@render children()}</div>
     <div class="stack">
       {#if actions}{@render actions()}{:else}<button class="btn block" onclick={() => (open = false)}>{t("Mengerti")}</button>{/if}
@@ -35,6 +36,9 @@
   }
   dialog::backdrop {
     background: rgb(0 0 0 / 0.45);
+  }
+  h2:focus {
+    outline: none;
   }
   .body {
     padding: 22px 20px calc(20px + var(--safe-bottom));
