@@ -157,6 +157,10 @@ var notices = map[string]map[string]notice{
 		"id": {"Laporanmu dijawab", "{1}"},
 		"en": {"Your report was answered", "{1}"},
 	},
+	"driver_near": {
+		"id": {"Sekarang ada driver di dekatmu", "Tadi belum ada yang bisa menjemputmu. Kalau masih perlu, ketuk untuk memesan lagi."},
+		"en": {"There's a driver near you now", "Nobody could pick you up earlier. If you still need the ride, tap to order again."},
+	},
 	// How staff's review of a driver ended, by the driver's new status.
 	"approved": {
 		"id": {"Anda sudah bisa narik", "Pendaftaran disetujui. Buka Freejek dan mulai menerima order."},
@@ -207,6 +211,10 @@ var notices = map[string]map[string]notice{
 		"id": {"Masih menunggu Anda", "{1} driver perlu diperiksa, {2} laporan belum dijawab."},
 		"en": {"Still waiting for you", "Drivers to check: {1}. Reports to answer: {2}."},
 	},
+	"staff_unserved": {
+		"id": {"Penumpang tidak dapat driver", "Order {1}, jemput di {2}. Ketuk untuk melihat di mana driver dibutuhkan."},
+		"en": {"A rider found no driver", "A {1} ride, pickup in {2}. Tap to see where drivers are needed."},
+	},
 	"staff_handed": {
 		"id": {"Driver hilang kontak", "{1} ({2}) terlalu lama tidak mengirim posisi dalam perjalanan menjemput. Order dialihkan."},
 		"en": {"Driver went silent", "{1} ({2}) sent no location for too long on the way to a pickup. The ride was reassigned."},
@@ -223,6 +231,10 @@ var listed = map[string]map[string]notice{
 	"offer": {
 		"id": {"Order terlewat · {1}", "Jemput {2} dari Anda. Tidak ada penalti."},
 		"en": {"Missed ride · {1}", "Pickup {2} away. There's no penalty."},
+	},
+	"driver_near": {
+		"id": {"Ada driver yang online", "Setelah pesananmu tidak dapat driver, ada driver yang mulai narik di dekatmu."},
+		"en": {"A driver came online", "After nobody took your ride, a driver near you started taking rides."},
 	},
 	"wanted": {
 		"id": {"Langganan Anda memesan · {1}", "Anda sedang offline waktu itu. Kabari langganan Anda kapan Anda narik."},

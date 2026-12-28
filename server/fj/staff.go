@@ -98,7 +98,18 @@ func (f *fj) staffList(e *Event) error {
 	for _, o := range lost {
 		trips = append(trips, map[string]any{"lost": true, "trip": trip(o.GetString("trip"), o.GetString("driver"))})
 	}
-	return e.JSON(http.StatusOK, map[string]any{"drivers": drivers, "reports": reports, "trips": trips})
+	// Where drivers are needed: no names, and no more of the address than the district.
+	none, err := f.app.FindRecordsByFilter("trips", "status = 'expired' and created > {:t}", "-created", 50, 0, store.Params{"t": store.NowDateTime().Add(-7 * 24 * time.Hour)})
+	if err != nil {
+		return err
+	}
+	unserved := []any{}
+	for _, t := range none {
+		out := pick(t, "id", "service", "fare", "created")
+		out["area"] = area(t.GetString("pickup_address"))
+		unserved = append(unserved, out)
+	}
+	return e.JSON(http.StatusOK, map[string]any{"drivers": drivers, "reports": reports, "trips": trips, "unserved": unserved})
 }
 
 // driverDocs gives links to a waiting driver's documents that work for an hour.

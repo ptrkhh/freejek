@@ -218,6 +218,15 @@ try {
   await r.reload();
   await r.getByRole("button", { name: "Ajak driver langgananmu" }).waitFor({ timeout: 15000 });
   await each([r], "14-rider-nobody", { map: false });
+  // The alert that a driver is near now brings the same order back; staff see where one was missing.
+  await r.goto(SITE + "/?lagi");
+  await r.getByRole("button", { name: order1 }).waitFor({ timeout: 15000 });
+  const b2 = await context(null, "staff");
+  await signIn(b2, boss);
+  await b2.goto(SITE + "/tim");
+  await b2.getByText("Penumpang yang tidak dapat driver").waitFor({ timeout: 15000 });
+  await each([b2], "14b-staff-unserved", { map: false });
+  await b2.context().close();
   // The driver skips the next order, and blocks the rider from the one after.
   await d.getByRole("button", { name: "Cari order lagi" }).first().click();
   const order = async () => {

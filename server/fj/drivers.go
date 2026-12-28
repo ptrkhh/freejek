@@ -252,12 +252,14 @@ func (f *fj) driverOnline(e *Event) error {
 		return reply(e, fail(http.StatusBadRequest, "outside_area"))
 	}
 	var d *store.Record
+	was := false
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
 		var err error
 		d, err = tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": e.Auth.Id})
 		if err != nil {
 			return fail(http.StatusNotFound, "not_a_driver")
 		}
+		was = d.GetBool("online")
 		if b.Online && d.GetString("status") != "approved" {
 			return fail(http.StatusForbidden, "not_approved")
 		}
@@ -273,6 +275,9 @@ func (f *fj) driverOnline(e *Event) error {
 	}
 	if b.Online {
 		f.kickAll() // e.g. woken for a rider nearby: the offer comes now, not after the wave
+		if !was {
+			f.tellMissed(d)
+		}
 	} else { // let the search move on instead of waiting out the offer
 		offers, _ := f.app.FindRecordsByFilter("offers", "driver = {:u} and status = 'pending'", "", 0, 0, store.Params{"u": e.Auth.Id})
 		for _, o := range offers {

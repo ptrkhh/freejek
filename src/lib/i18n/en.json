@@ -818,5 +818,9 @@
   "Dibaca pelapor di halaman Bantuan. Tulis dulu balasannya, juga kalau sudah lewat telepon.": "The person who reported reads it on the Help page. Write the reply first, even if you already phoned.",
   "Kirim balasan dan selesaikan": "Send reply and close",
   "Driver langgananmu belum punya QRIS. Pilih tunai, atau tawarkan ke siapa saja yang terdekat.": "Your regular driver has no QRIS yet. Choose cash, or offer it to whoever is closest.",
-  "Daftar notifikasi di aplikasi: 30 hari.": "The list of notifications in the app: 30 days."
+  "Daftar notifikasi di aplikasi: 30 hari.": "The list of notifications in the app: 30 days.",
+  "Kalau dalam 3 jam ada driver yang online di dekat titik jemputmu, kami kabari lewat notifikasi.": "If a driver comes online near your pickup within 3 hours, we'll send you a notification.",
+  "Kabari saya kalau ada driver": "Tell me when there's a driver",
+  "Penumpang yang tidak dapat driver": "Riders who found no driver",
+  "Dari 7 hari terakhir. Di sinilah driver dibutuhkan.": "From the last 7 days. This is where drivers are needed."
 }

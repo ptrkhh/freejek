@@ -81,6 +81,7 @@ type fj struct {
 	vapid  struct{ Public, Private string }
 	mu     sync.Mutex
 	kicks  map[string]chan struct{} // trip id -> its running search
+	missed map[string]bool          // trips nobody took whose rider was told of a driver since, see tellMissed
 
 	sweeping sync.Mutex
 	warned   map[string]string // trip id -> what its driver was already warned about
@@ -115,7 +116,7 @@ func Start(ctx context.Context, db *store.DB, cfg Config) (http.Handler, error) 
 
 func start(db *store.DB, cfg Config) (*fj, http.Handler, error) {
 	f := &fj{app: db, cfg: cfg, web: &http.Client{Timeout: 4 * time.Second}, files: &http.Client{Timeout: time.Minute},
-		limits: &limiter{hits: map[string]*window{}}, kicks: map[string]chan struct{}{}}
+		limits: &limiter{hits: map[string]*window{}}, kicks: map[string]chan struct{}{}, missed: map[string]bool{}}
 	f.keys = &keySet{url: cfg.SupabaseURL + "/auth/v1/.well-known/jwks.json", client: f.web}
 	if err := f.loadVAPID(); err != nil {
 		return nil, nil, err

@@ -228,3 +228,52 @@ func TestMissedOrderIsKept(t *testing.T) {
 	time.Sleep(300 * time.Millisecond)
 	s.kept(budi, 1)
 }
+
+// An order nobody took: staff learn where, without the street, and the rider hears once when a driver comes online near.
+func TestNobodyTookIt(t *testing.T) {
+	s := serve(t, Config{Wave: 50 * time.Millisecond, SearchTimeout: 200 * time.Millisecond})
+	staff, st := s.user("Sari", "")
+	if _, err := s.app.Exec("update users set staff = true where id = $1", staff.Id); err != nil {
+		t.Fatal(err)
+	}
+	rider, rt := s.user("Rina", "+6281234567890")
+	s.f.collect(staff.Id)
+	s.f.collect(rider.Id)
+	order := map[string]any{"pickup": A, "dropoff": B, "fare": 38000, "pickup_address": "Kos Rahasia, Jalan Rahasia 7, Menteng, Jakarta Pusat"}
+	s.want(s.post("/api/fj/trips", rt, order), 200, "ordering")
+	if got := s.hears(staff.Id, 2*time.Second); got != "staff_unserved /tim" {
+		t.Fatalf("staff heard %q", got)
+	}
+	if got := s.hears(rider.Id, time.Second); got != "expired /" {
+		t.Fatalf("the rider heard %q", got)
+	}
+	r := s.do("GET", "/api/fj/staff", st, nil)
+	if list := r.raw.Body.String(); !strings.Contains(list, `"area":"Menteng, Jakarta Pusat"`) || strings.Contains(list, "Rahasia") {
+		t.Fatalf("staff read %s", list)
+	}
+	online := func(name string, lat float64) {
+		t.Helper()
+		_, tok := s.driver(name, map[string]any{"online": false})
+		s.want(s.post("/api/fj/driver/online", tok, map[string]any{"online": true, "lat": lat, "lon": A["lon"]}), 200, "coming online")
+	}
+	online("Jauh", -6.5)
+	if got := s.hears(rider.Id, 300*time.Millisecond); got != "" {
+		t.Fatalf("a driver far away: the rider heard %q", got)
+	}
+	online("Budi", -6.201)
+	if got := s.hears(rider.Id, time.Second); got != "driver_near /?lagi" {
+		t.Fatalf("a driver near: the rider heard %q", got)
+	}
+	online("Agus", -6.202)
+	if got := s.hears(rider.Id, 300*time.Millisecond); got != "" {
+		t.Fatalf("a second driver: the rider heard %q again", got)
+	}
+}
+
+func TestArea(t *testing.T) {
+	for in, want := range map[string]string{"Monas, Jalan Silang, Gambir, Jakarta Pusat": "Gambir, Jakarta Pusat", "Monas, Jakarta": "Jakarta", "Jalan Rahasia 7": "?", "": "?"} {
+		if got := area(in); got != want {
+			t.Errorf("area(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

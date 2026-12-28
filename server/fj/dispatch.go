@@ -2,6 +2,7 @@ package fj
 
 import (
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/ptrkhh/freejek/server/store"
@@ -400,8 +401,10 @@ func (f *fj) busyDrivers() map[string]bool {
 // expire gives up on a trip nobody accepted in time.
 func (f *fj) expire(id string) {
 	var rider string
+	var t *store.Record
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
-		t, err := tx.FindRecordById("trips", id)
+		var err error
+		t, err = tx.FindRecordById("trips", id)
 		if err != nil || t.GetString("status") != "requested" {
 			return err
 		}
@@ -418,6 +421,43 @@ func (f *fj) expire(id string) {
 		f.app.Logger().Error("dispatch: expiring failed", "trip", id, "error", err)
 	} else if rider != "" {
 		f.notify(rider, "expired", "/", time.Hour)
+		// shortcut: an alert per order nobody took; make it one a day once that is common.
+		f.notifyStaff("staff_unserved", rupiah(t.GetInt("fare")), area(t.GetString("pickup_address")))
+	}
+}
+
+// area is the district and city of an address ("Name, street, district, city"): where riders wait, not who.
+func area(address string) string {
+	parts := strings.Split(address, ", ")[1:]
+	if len(parts) == 0 {
+		return "?"
+	}
+	return strings.Join(parts[max(0, len(parts)-2):], ", ")
+}
+
+// missedFor is how long a rider who found nobody is still told that a driver came online near them.
+const missedFor = 3 * time.Hour
+
+// tellMissed tells riders who lately found no driver that one has come online within reach. Once per order.
+func (f *fj) tellMissed(d *store.Record) {
+	trips, err := f.app.FindRecordsByFilter("trips", "status = 'expired' and cancelled_at > {:t} and service = {:service} and rider != {:driver} and "+
+		"geo_km(pickup, {:p}) <= {:km} and not exists (select 1 from trips later where later.rider = trips.rider and later.created > trips.created)",
+		"", 100, 0, store.Params{"t": store.NowDateTime().Add(-missedFor), "service": d.GetString("vehicle_type"),
+			"driver": d.GetString("user_id"), "p": d.GetGeoPoint("location"), "km": radii[len(radii)-1]})
+	if err != nil {
+		f.app.Logger().Error("telling riders of a driver", "error", err)
+	}
+	for _, t := range trips {
+		if f.unavailable(t, true)[d.GetString("user_id")] {
+			continue
+		}
+		f.mu.Lock()
+		told := f.missed[t.Id] // shortcut: in memory, so after a restart a rider may hear it twice
+		f.missed[t.Id] = true
+		f.mu.Unlock()
+		if !told {
+			f.notify(t.GetString("rider"), "driver_near", "/?lagi", 30*time.Minute)
+		}
 	}
 }
 

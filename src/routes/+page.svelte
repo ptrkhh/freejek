@@ -120,6 +120,11 @@ import { toast } from "#lib/toast.svelte.ts";
       .slice(0, 4)
       .map((x) => place(x.dropoff_address, x.dropoff));
     if (running) return;
+    // Back from the alert that there is a driver now (tellMissed in server/fj/dispatch.go): the same order again.
+    if (latest?.status === "expired" && page.url.searchParams.has("lagi") && Date.now() - when(latest.updated).getTime() < 3 * 3600e3) {
+      trip = latest;
+      return retry();
+    }
     // A trip that ended while the app was closed: show its receipt (or why it was cancelled) once.
     if (latest && localStorage.getItem("seen") !== latest.id) {
       const ago = Date.now() - when(latest.updated).getTime();

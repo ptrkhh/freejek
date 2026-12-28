@@ -10,12 +10,14 @@
   import { t } from "../i18n.svelte";
   import { dateTime, firstName, km, rupiah } from "../fmt";
   import { asked, count, mayAsk, never, snooze } from "../donate";
+  import { enablePush, pushState } from "../session.svelte";
   import { inviteDriver } from "../share";
   import type { Trip } from "../types";
 
   let { trip, rated = false, onclose, onretry }: { trip: Trip; rated?: boolean; onclose: () => void; onretry: () => void } = $props();
   let why = $state(false);
   let qris = $state(false);
+  let push = $state(pushState());
   let ask = $state<{ trips: number; total: number } | null>(null);
   const name = $derived(firstName(trip.driver_name));
 
@@ -92,10 +94,14 @@
       {:else}
         <h2>{t("Pesanan dibatalkan")}</h2>
       {/if}
+      {#if trip.status === "expired" && push === "granted"}<p>{t("Kalau dalam 3 jam ada driver yang online di dekat titik jemputmu, kami kabari lewat notifikasi.")}</p>{/if}
       {#if trip.cancel_reason}<p class="small muted">{t("Alasan: {1}", t(trip.cancel_reason))}</p>{/if}
     </div>
     <button class="btn primary block" onclick={onretry}>{t("Pesan lagi")}</button>
     {#if trip.status === "expired"}
+      {#if push === "default"}
+        <button class="btn block" onclick={() => enablePush().catch(() => {}).then(() => (push = pushState()))}><Icon name="bell" />{t("Kabari saya kalau ada driver")}</button>
+      {/if}
       <button class="btn block" onclick={inviteDriver}>
         <Icon name="share" />{t("Ajak driver langgananmu")}
       </button>

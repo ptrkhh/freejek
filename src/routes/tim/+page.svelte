@@ -9,14 +9,14 @@
   import { boot, enablePush, pushState, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
-  import { dateTime, whatsapp } from "#lib/fmt.ts";
+  import { dateTime, rupiah, whatsapp } from "#lib/fmt.ts";
   import { KINDS } from "#lib/reports.ts";
   import { toast } from "#lib/toast.svelte.ts";
   import { active, type Row } from "#lib/types.ts";
 
   type Person = { id: string; name: string; phone: string } | null;
   type Ride = Row & { rider: Person; driver: Person };
-  type List = { drivers: (Row & { person: Person })[]; reports: (Row & { person: Person; trip?: Ride })[]; trips: { lost?: boolean; trip: Ride }[] };
+  type List = { drivers: (Row & { person: Person })[]; reports: (Row & { person: Person; trip?: Ride })[]; trips: { lost?: boolean; trip: Ride }[]; unserved: Row[] };
 
   let list = $state<List | null>(null);
   let error = $state("");
@@ -189,6 +189,16 @@
           {@render ride(x.trip)}
         </section>
       {/each}
+    {/if}
+
+    {#if list.unserved.length}
+      <h2>{t("Penumpang yang tidak dapat driver")}</h2>
+      <p class="small muted">{t("Dari 7 hari terakhir. Di sinilah driver dibutuhkan.")}</p>
+      <ul class="card stack">
+        {#each list.unserved as x (x.id)}
+          <li><strong>{x.area}</strong><br /><span class="small muted">{t(x.service === "car" ? "Mobil" : "Motor")} · {rupiah(x.fare)} · {dateTime(x.created)}</span></li>
+        {/each}
+      </ul>
     {/if}
 
     <p class="small muted">{t("Mencabut pembekuan atau membetulkan nama dilakukan di dasbor.")} <button class="link" onclick={() => openExternal(origin + "/admin")}>{t("Buka dasbor")}</button></p>
