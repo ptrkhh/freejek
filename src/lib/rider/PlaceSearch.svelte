@@ -125,14 +125,15 @@
         <li><button onclick={() => pick({ name: "", address: "", lat: me.lat, lon: me.lon })}><Icon name="locate" /><span class="grow"><strong>{t("Lokasimu sekarang")}</strong></span></button></li>
       {/if}
       {@render onMap()}
-      {#each savedPlaces as s (s.place.lat + "," + s.place.lon + s.kind)}
+      {#each savedPlaces as s}
         <li><button onclick={() => pick(s.place)}><Icon name={s.kind === "home" ? "home" : s.kind === "work" ? "work" : "heart"} /><span class="grow"><strong>{s.place.name}</strong><span class="muted small ellipsis">{s.place.address}</span></span></button></li>
       {/each}
-      {#each recent as p (p.lat + "," + p.lon)}
+      {#each recent as p}
         <li><button onclick={() => pick(p)}><Icon name="clock" /><span class="grow"><strong class="ellipsis">{p.name}</strong><span class="muted small ellipsis">{p.address}</span></span></button></li>
       {/each}
     {:else}
-      {#each results as p (p.lat + "," + p.lon + p.name)}
+      <!-- No key: a place has no id, and a repeated key would crash the app. -->
+      {#each results as p}
         <li>
           <button onclick={() => pick(p)}>
             <Icon name="pin" />

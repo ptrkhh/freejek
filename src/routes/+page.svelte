@@ -515,7 +515,7 @@ import { toast } from "#lib/toast.svelte.ts";
                 </button>
               </li>
             {/each}
-            {#each recent.slice(0, 3) as p (p.lat + "," + p.lon)}
+            {#each recent.slice(0, 3) as p}
               <li>
                 <button onclick={() => goTo(p)}>
                   <Icon name="clock" />

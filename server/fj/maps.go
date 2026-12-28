@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -155,7 +156,11 @@ func (f *fj) photon(e *Event, path string) error {
 		if name == "" && len(parts) > 0 {
 			name, parts = parts[0], parts[1:]
 		}
-		out = append(out, place{Name: name, Address: strings.Join(parts, ", "), Lat: ft.Geometry.Coordinates[1], Lon: ft.Geometry.Coordinates[0]})
+		p := place{Name: name, Address: strings.Join(parts, ", "), Lat: ft.Geometry.Coordinates[1], Lon: ft.Geometry.Coordinates[0]}
+		// OpenStreetMap often has a stop or building twice at one point. App versions before 29 Dec 2026 crash on that.
+		if !slices.ContainsFunc(out, func(o place) bool { return o.Lat == p.Lat && o.Lon == p.Lon }) {
+			out = append(out, p)
+		}
 	}
 	return e.JSON(http.StatusOK, out)
 }

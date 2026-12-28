@@ -257,7 +257,7 @@
     <input bind:value={term} oninput={search} placeholder={t("Cari nama tempat atau jalan")} />
   </label>
   <ul class="list results">
-    {#each found as p (p.lat + "," + p.lon)}
+    {#each found as p}
       <li>
         <button class="row" onclick={() => addPlace(p)}>
           <Icon name="pin" />

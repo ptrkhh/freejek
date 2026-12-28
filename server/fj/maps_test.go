@@ -48,3 +48,22 @@ func TestQuoteWithoutRouting(t *testing.T) {
 	valhalla.Close()
 	check("Valhalla down", 14843, 2533, "", true)
 }
+
+// OpenStreetMap has some stops twice at one point; the search shows them once.
+func TestSearchWithoutDoubles(t *testing.T) {
+	photon := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		at := func(name string, lon float64) map[string]any {
+			return map[string]any{"geometry": map[string]any{"coordinates": []float64{lon, -6.3}}, "properties": map[string]any{"name": name, "city": "Jakarta"}}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"features": []any{at("Ragunan", 106.81), at("Ragunan", 106.82), at("Ragunan", 106.81), at("Ragunan 2", 106.83)}})
+	}))
+	defer photon.Close()
+	s := serve(t, Config{PhotonURL: photon.URL})
+	var got []place
+	if err := json.Unmarshal(s.do("GET", "/api/fj/places/search?q=ragunan", "", nil).raw.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 || got[0].Lon != 106.81 || got[1].Lon != 106.82 || got[2].Name != "Ragunan 2" {
+		t.Fatalf("%+v", got)
+	}
+}
