@@ -24,6 +24,7 @@
     <li>{t("Data driver: foto wajah, merek, model, warna, dan nomor polisi kendaraan, SIM, STNK, QRIS bila diunggah, serta KTP dan swafoto untuk pemeriksaan.")}</li>
     <li>{t("Laporan yang kamu kirim, termasuk lokasi saat menekan tombol Darurat.")}</li>
     <li>{t("Alamat notifikasi browser-mu, kalau kamu menyalakan notifikasi.")}</li>
+    <li>{t("Hitungan harian tanpa nama, misalnya berapa kali link driver dibuka atau ongkos dicek. Hitungan ini tidak terhubung dengan akun atau HP-mu.")}</li>
     <li>{t("Catatan teknis di server kami, seperti laporan error dari aplikasi beserta jenis browser dan halaman yang dibuka. Alamat IP hanya dipakai sebentar untuk membatasi permintaan yang berlebihan.")}</li>
   </ul>
 

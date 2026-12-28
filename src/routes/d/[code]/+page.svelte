@@ -6,6 +6,7 @@
   import Avatar from "#lib/Avatar.svelte";
   import Icon from "#lib/Icon.svelte";
   import { errorCode, fj } from "#lib/api.ts";
+  import { count } from "#lib/donate.ts";
   import { message } from "#lib/errors.ts";
   import { boot, closed, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
@@ -37,6 +38,7 @@
   onMount(async () => {
     await boot();
     d = await fj<Driver>(`d/${encodeURIComponent(code)}`).catch((e) => ((gone = e), null));
+    if (d && !d.mine) count("link_open");
     // Back from signing up to save this driver: finish what they started.
     if (d && session.user && !d.favorite && !d.mine && page.url.searchParams.has("simpan")) save();
   });
@@ -91,12 +93,16 @@
       <p class="card">{t("Ini link pribadi Anda. Bagikan ke penumpang supaya mereka bisa menawarkan ordernya ke Anda lebih dulu. Kalau Anda offline, terlalu jauh, atau tidak mengambilnya, order itu ditawarkan ke driver lain.")}</p>
     {:else if closed()}
       <p class="card">{t("Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.")}</p>
-    {:else if d.favorite}
-      <p class="card">{t("{1} sudah jadi driver langgananmu. Order dari sini ditawarkan kepadanya lebih dulu.", name)}</p>
-      <a class="btn primary block" href="/?driver={d.driver}&service={d.service}">{t("Pesan ke {1}", name)}</a>
     {:else}
-      <p>{t("Jadikan {1} driver langgananmu. Saat memesan, kamu bisa menawarkan ordernya kepada {1} lebih dulu.", name)}</p>
-      <button class="btn primary block" disabled={busy} onclick={save}><Icon name="heart" />{t("Jadikan langganan")}</button>
+      {#if d.favorite}
+        <p class="card">{t("{1} sudah jadi driver langgananmu. Order dari sini ditawarkan kepadanya lebih dulu.", name)}</p>
+      {:else}
+        <p>{t("Pesan perjalanan ke {1}: ordermu ditawarkan kepadanya lebih dulu, dan {1} jadi driver langgananmu. Ongkosnya bisa kamu lihat dulu, tanpa akun.", name)}</p>
+      {/if}
+      <a class="btn primary block" href="/?d={encodeURIComponent(code)}">{t("Pesan ke {1}", name)}</a>
+      {#if !d.favorite}
+        <button class="btn block" disabled={busy} onclick={save}><Icon name="heart" />{t("Simpan dulu sebagai langganan")}</button>
+      {/if}
     {/if}
     <p class="small muted">{t("Freejek tidak memotong ongkos. Seluruhnya untuk driver.")}</p>
   {/if}

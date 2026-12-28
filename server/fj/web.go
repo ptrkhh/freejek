@@ -51,18 +51,35 @@ func csp(index []byte, supabase string, images ...string) string {
 }
 
 var (
-	ogTitle = regexp.MustCompile(`<meta property="og:title"[^>]*>`)
-	ogAbout = regexp.MustCompile(`<meta property="og:description"[^>]*>`)
+	headTitle = regexp.MustCompile(`<title>[^<]*</title>`)
+	headAbout = regexp.MustCompile(`<meta name="description"[^>]*>`)
+	ogTitle   = regexp.MustCompile(`<meta property="og:title"[^>]*>`)
+	ogAbout   = regexp.MustCompile(`<meta property="og:description"[^>]*>`)
 )
 
-// preview is index.html as WhatsApp and others should show a link to a page: they don't run the app, so they only see
-// what the server writes. Private pages, about one driver or one trip, stay out of search engines.
-func (f *fj) preview(index []byte, page string) (body []byte, private bool) {
-	var title, about string
+// public are the pages for search engines, with the title and description they show. TestRoutes keeps it and appRoute in
+// step with src/routes.
+var public = map[string][2]string{
+	"":             {"Freejek: ojek dan taksi online tanpa potongan", "Cek ongkos ojek dan taksi online untuk rutemu, tanpa pasang aplikasi dan tanpa akun. Seluruh ongkos yang kamu bayar untuk driver."},
+	"driver":       {"Narik tanpa potongan di Freejek", "Seluruh ongkos untuk Anda. Tanpa iuran, tanpa saldo yang ditahan. Daftar jadi driver motor, atau driver mobil di Jabodetabek."},
+	"tentang":      {"Tentang Freejek, ojek online nirlaba", "Kenapa Freejek tidak mengambil potongan dari ongkos driver, siapa yang menjalankannya, dan dari mana biayanya."},
+	"bantuan":      {"Bantuan & keamanan di Freejek", "Yang perlu dilakukan dalam keadaan darurat, cara melapor, dan jawaban atas pertanyaan penumpang dan driver Freejek."},
+	"transparansi": {"Transparansi Freejek: perjalanan, ongkos, dan keuangan", "Jumlah perjalanan, ongkos yang sampai utuh ke driver, dan catatan uang masuk dan keluar Freejek. Terbuka untuk siapa saja."},
+	"donasi":       {"Dukung Freejek", "Freejek nirlaba dan tidak memotong ongkos driver. Begini cara membantu supaya tetap jalan."},
+	"syarat":       {"Syarat Layanan Freejek", "Aturan memakai Freejek untuk penumpang dan driver, termasuk ongkos, pembatalan, dan keselamatan."},
+	"privasi":      {"Kebijakan Privasi Freejek", "Data apa yang disimpan Freejek, untuk apa, berapa lama, dan cara menghapusnya."},
+}
+
+// appRoute says whether the app has a page there that isn't public: about one person, one driver or one trip.
+var appRoute = regexp.MustCompile(`^(akun|masuk|notifikasi|sandi|tim|riwayat(/[^/]+)?|driver/(daftar|pendapatan)|[ds]/[^/]+)$`).MatchString
+
+// preview is index.html as search engines, WhatsApp and others should show a link to a page: they don't run the app, or
+// not at once, so they see what the server writes.
+func (f *fj) preview(index []byte, page string) []byte {
+	title, about := public[page][0], public[page][1]
 	closed := f.cfg.closed("bike")
 	switch dir, rest, _ := strings.Cut(page, "/"); dir {
 	case "d":
-		private = true
 		if d, u, err := f.linked(rest); err == nil && !closed {
 			name := firstName(u)
 			ride := "ojek"
@@ -72,28 +89,40 @@ func (f *fj) preview(index []byte, page string) (body []byte, private bool) {
 			title, about = "Pesan "+ride+" ke "+name, "Lewat Freejek, tanpa potongan: seluruh ongkos untuk "+name+"."
 		}
 	case "s":
-		private = true
 		title, about = "Ikuti perjalanan ini di Freejek", "Lihat posisi driver di peta, tanpa perlu akun."
 	case "driver":
-		title, about = "Narik tanpa potongan di Freejek", "Seluruh ongkos untuk Anda. Tanpa iuran, tanpa saldo yang ditahan."
 		if closed {
-			about = "Perjalanan belum dibuka. Nanti seluruh ongkos untuk Anda, tanpa iuran dan tanpa saldo yang ditahan."
+			title, about = "Narik tanpa potongan di Freejek", "Perjalanan belum dibuka. Nanti seluruh ongkos untuk Anda, tanpa iuran dan tanpa saldo yang ditahan."
 		}
 	}
-	if title == "" && closed {
+	if (title == "" || page == "") && closed {
 		title, about = "Freejek: ojek online tanpa potongan", "Perjalanan belum dibuka. Nanti ongkos yang kamu bayar 100% untuk driver."
 	}
 	if title == "" {
-		return index, private
+		return index
 	}
-	tag := func(name, text string) []byte {
-		return []byte(`<meta property="og:` + name + `" content="` + html.EscapeString(text) + `" />`)
+	title, about = html.EscapeString(title), html.EscapeString(about)
+	head := "<title>" + title + "</title>"
+	if _, ok := public[page]; ok {
+		head += `<link rel="canonical" href="https://freejek.org/` + page + `" />`
 	}
-	return ogAbout.ReplaceAllLiteral(ogTitle.ReplaceAllLiteral(index, tag("title", title)), tag("description", about)), private
+	for _, x := range []struct {
+		old *regexp.Regexp
+		tag string
+	}{
+		{headTitle, head},
+		{headAbout, `<meta name="description" content="` + about + `" />`},
+		{ogTitle, `<meta property="og:title" content="` + title + `" />`},
+		{ogAbout, `<meta property="og:description" content="` + about + `" />`},
+	} {
+		index = x.old.ReplaceAllLiteral(index, []byte(x.tag))
+	}
+	return index
 }
 
 // serveWeb serves the built web app. Hashed files are cached for a year; everything else is rechecked on every
-// load, so a deploy reaches phones at once; unknown paths get index.html, since the app routes in the browser.
+// load, so a deploy reaches phones at once; other paths get index.html, since the app routes in the browser, with a 404
+// where it has no page.
 func (f *fj) serveWeb(mux *http.ServeMux) error {
 	site := os.DirFS(f.cfg.PublicDir)
 	index, err := fs.ReadFile(site, "index.html")
@@ -118,8 +147,7 @@ func (f *fj) serveWeb(mux *http.ServeMux) error {
 		hashed.ServeHTTP(w, r)
 	})
 	files := http.FileServerFS(site)
-	mux.HandleFunc("GET /{path...}", func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
+	headers := func(h http.Header) {
 		h.Set("Content-Security-Policy", policy)
 		h.Set("Cache-Control", "no-cache")
 		h.Set("X-Content-Type-Options", "nosniff")
@@ -128,20 +156,32 @@ func (f *fj) serveWeb(mux *http.ServeMux) error {
 		if f.cfg.testSite() {
 			h.Set("X-Robots-Tag", "noindex") // so nobody finds the test site by search and signs up there
 		}
-		if name := strings.TrimPrefix(path.Clean("/"+r.PathValue("path")), "/"); name != "" || f.cfg.closed("bike") { // closed: the home page's preview says so too
-			if st, err := fs.Stat(site, name); err != nil || st.IsDir() { // no folder listings
-				if _, err := fs.Stat(site, path.Join(name, "index.html")); err != nil || name == "" {
-					body, private := f.preview(index, name)
-					if private {
-						h.Set("X-Robots-Tag", "noindex")
-					}
-					h.Set("Content-Type", "text/html; charset=utf-8")
-					_, _ = w.Write(body)
-					return
-				}
+	}
+	tarif, err := tarifPage()
+	if err != nil {
+		return err
+	}
+	mux.HandleFunc("GET /tarif-ojol", func(w http.ResponseWriter, r *http.Request) {
+		headers(w.Header())
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(tarif)
+	})
+	mux.HandleFunc("GET /{path...}", func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		headers(h)
+		name := strings.TrimPrefix(path.Clean("/"+r.PathValue("path")), "/")
+		if st, err := fs.Stat(site, name); err == nil && !st.IsDir() {
+			files.ServeHTTP(w, r)
+			return
+		}
+		h.Set("Content-Type", "text/html; charset=utf-8")
+		if _, ok := public[name]; !ok {
+			h.Set("X-Robots-Tag", "noindex")
+			if !appRoute(name) {
+				w.WriteHeader(http.StatusNotFound)
 			}
 		}
-		files.ServeHTTP(w, r)
+		_, _ = w.Write(f.preview(index, name))
 	})
 	return nil
 }

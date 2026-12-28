@@ -70,7 +70,7 @@ async function context(where, who) {
   return page;
 }
 async function signIn(page, p) {
-  await page.goto(`${SITE}/masuk`);
+  if (!page.url().includes("/masuk")) await page.goto(`${SITE}/masuk`);
   await page.getByRole("tab", { name: "Masuk" }).click();
   await page.locator("input[type=email]:visible").fill(p.email);
   await page.locator("input[type=password]:visible").fill(password);
@@ -126,9 +126,7 @@ try {
   const preview = await (await fetch(link)).text();
   if (!preview.includes(`content="Pesan ${CAR ? "taksi" : "ojek"} ke Dodi"`)) throw new Error("the driver's link has no preview");
   const r = await context(monas, "rider");
-  await signIn(r, rider);
-  await r.goto(link);
-  await r.getByRole("button", { name: "Jadikan langganan" }).click();
+  await r.goto(link); // signed out: an account is asked for with the order, not before the fare
   await r.getByRole("link", { name: "Pesan ke Dodi" }).click();
   await r.getByText("Ditawarkan dulu ke Dodi").waitFor({ timeout: 15000 });
   await each([r], "3a-rider-home");
@@ -145,7 +143,14 @@ try {
   await r.goBack();
   await search();
   console.log("Back undoes one step");
+  await r.getByRole("button", { name: order1 }).click();
+  await r.waitForURL(/\/masuk\?daftar/, { timeout: 10000 });
+  await signIn(r, rider);
+  await r.getByRole("button", { name: order1 }).waitFor({ timeout: 15000 });
+  if (!(await r.getByLabel("Driver langganan").locator("option:checked").innerText()).includes("Dodi")) throw new Error("signing up lost the driver whose link it was");
+  console.log("from the driver's link to an order, with the account last");
   if (CAR) {
+    await api(rider, "d/" + link.split("/d/")[1], {});
     // Without the link: the app starts on what the driver nearby drives, and picking your regular picks their vehicle.
     await r.goto(SITE);
     await search();
@@ -216,7 +221,7 @@ try {
   // The same trip as if nobody had taken it: what a rider sees when there are no drivers.
   sql(`update ${SCHEMA}.trips set status = 'expired', driver = null, updated = now() where id = '${trip.id}'`);
   await r.reload();
-  await r.getByRole("button", { name: "Ajak driver langgananmu" }).waitFor({ timeout: 15000 });
+  await r.getByRole("button", { name: "Tanya Dodi" }).waitFor({ timeout: 15000 });
   await each([r], "14-rider-nobody", { map: false });
   // The alert that a driver is near now brings the same order back; staff see where one was missing.
   await r.goto(SITE + "/?lagi");

@@ -32,6 +32,14 @@
   <body data-sveltekit-preload-data="tap">
     <!-- Shown until the app has loaded, seconds on slow data; src/routes/+layout.svelte removes it. -->
     <p id="loading" class="muted" style="position: fixed; inset: 40% 16px auto; text-align: center">Freejek: ojek dan taksi tanpa potongan.<br />Memuat…</p>
+    <noscript>
+      <style>
+        #loading { display: none; }
+      </style>
+      <h1>Freejek: ojek dan taksi online tanpa potongan</h1>
+      <p>Penumpang membayar langsung ke driver, dan seluruh ongkosnya untuk driver. Freejek nirlaba dan kodenya terbuka. Aplikasinya memerlukan JavaScript.</p>
+      <p><a href="/tarif-ojol">Tarif ojol per km</a> · <a href="/driver">Daftar jadi driver</a> · <a href="/tentang">Tentang Freejek</a> · <a href="/bantuan">Bantuan</a> · <a href="/transparansi">Transparansi</a></p>
+    </noscript>
     <div style="display: contents">%sveltekit.body%</div>
   </body>
 </html>

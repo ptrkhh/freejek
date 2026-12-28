@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -23,7 +24,7 @@ func TestWeb(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(dir, "_app", "immutable", "app.abc.js"), []byte("x"), 0o644)
 	s := serve(t, Config{PublicDir: dir})
 
-	r := s.do("GET", "/driver/history", "", nil)
+	r := s.do("GET", "/driver/pendapatan", "", nil)
 	h := r.raw.Header()
 	if r.code != 200 || !strings.Contains(r.raw.Body.String(), "__sveltekit") || h.Get("Cache-Control") != "no-cache" {
 		t.Fatalf("app route: %d %v", r.code, h)
@@ -43,7 +44,7 @@ func TestWeb(t *testing.T) {
 	if r := s.do("GET", "/_app/immutable/gone.js", "", nil); r.code != 404 || r.raw.Header().Get("Cache-Control") != "no-cache" {
 		t.Fatalf("missing hashed file: %d %v", r.code, r.raw.Header())
 	}
-	if r := s.do("GET", "/_app/", "", nil); r.code != 200 || !strings.Contains(r.raw.Body.String(), "__sveltekit") {
+	if r := s.do("GET", "/_app/", "", nil); r.code != 404 || !strings.Contains(r.raw.Body.String(), "__sveltekit") {
 		t.Fatalf("a folder: %d %s", r.code, r.raw.Body.String())
 	}
 	if r := s.do("GET", "/api/health", "", nil); r.code != 204 || r.raw.Header().Get("Content-Security-Policy") != "" {
@@ -87,6 +88,56 @@ func TestPreviews(t *testing.T) {
 		if h := r.raw.Header(); h.Get("Cache-Control") != "no-cache" || !strings.HasPrefix(h.Get("Content-Type"), "text/html") {
 			t.Errorf("%s: %v", path, h)
 		}
+	}
+}
+
+// Every page of the app is known to the server, as public or not; anything else is a 404. Public ones have their own title.
+func TestRoutes(t *testing.T) {
+	index, err := os.ReadFile("../../src/app.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "index.html"), index, 0o644)
+	s := serve(t, Config{PublicDir: dir})
+	routes, titles, listed := "../../src/routes", map[string]string{}, 0
+	err = filepath.WalkDir(routes, func(p string, _ os.DirEntry, err error) error {
+		if err != nil || filepath.Base(p) != "+page.svelte" {
+			return err
+		}
+		name, _ := filepath.Rel(routes, filepath.Dir(p))
+		name = regexp.MustCompile(`\[\w+\]`).ReplaceAllString(strings.TrimPrefix(name, "."), "abc")
+		r := s.do("GET", "/"+name, "", nil)
+		_, title, _ := strings.Cut(r.raw.Body.String(), "<title>")
+		title, _, _ = strings.Cut(title, "</title>")
+		canonical := strings.Contains(r.raw.Body.String(), `<link rel="canonical" href="https://freejek.org/`+name+`" />`)
+		_, open := public[name]
+		if r.code != 200 || canonical != open || (r.raw.Header().Get("X-Robots-Tag") == "") != open {
+			t.Errorf("/%s: %d, canonical %v, %v", name, r.code, canonical, r.raw.Header())
+		}
+		if open {
+			listed++
+			if titles[title] != "" {
+				t.Errorf("/%s has the title of /%s", name, titles[title])
+			}
+			titles[title] = name + " "
+		}
+		return nil
+	})
+	if err != nil || listed != len(public) {
+		t.Fatalf("%v; %d of the %d public pages exist", err, listed, len(public))
+	}
+	if r := s.do("GET", "/nothing-here", "", nil); r.code != 404 || !strings.Contains(r.raw.Body.String(), "sveltekit") {
+		t.Fatalf("an unknown page: %d", r.code)
+	}
+	r := s.do("GET", "/tarif-ojol", "", nil)
+	for _, want := range []string{"Rp 12.750", "Rp 14.000", "Rp 25.500", "Rp 28.000", "Rp 6.000"} { // 5 and 10 km in Jabodetabek, a car
+		if r.code != 200 || !strings.Contains(strings.ReplaceAll(r.raw.Body.String(), "\u00a0", " "), want) {
+			t.Errorf("the fare page: %d, without %s", r.code, want)
+		}
+	}
+	if b := r.raw.Body.String(); strings.Contains(b, "sveltekit") || strings.Contains(b, "<!--") {
+		t.Error("the fare page: the service worker would take it for the app, or a note was left in it")
 	}
 }
 

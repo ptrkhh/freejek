@@ -1,4 +1,7 @@
 User-agent: *
 Disallow: /api/
+# What /driver, /bantuan and /transparansi show from the server.
+Allow: /api/fj/config
+Allow: /api/fj/stats
 
 Sitemap: https://freejek.org/sitemap.xml

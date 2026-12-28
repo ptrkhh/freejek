@@ -198,9 +198,7 @@
   "Ini link pribadi Anda. Bagikan ke penumpang supaya mereka bisa menawarkan ordernya ke Anda lebih dulu. Kalau Anda offline, terlalu jauh, atau tidak mengambilnya, order itu ditawarkan ke driver lain.": "This is your personal link. Share it with riders so they can offer you their rides first. If you're offline, too far away, or don't take one, it is offered to other drivers.",
   "Izinkan notifikasi untuk Freejek dulu, supaya kami bisa mengabari Anda.": "Allow notifications for Freejek first, so we can reach you.",
   "Jabodetabek": "Jabodetabek",
-  "Jadikan langganan": "Make a favorite",
   "Jadikan {1} driver langganan": "Make {1} a favorite driver",
-  "Jadikan {1} driver langgananmu. Saat memesan, kamu bisa menawarkan ordernya kepada {1} lebih dulu.": "Make {1} your favorite driver. When you book, you can offer the ride to {1} first.",
   "Jaga kata sandimu. Freejek tidak pernah memintanya.": "Keep your password safe. Freejek never asks for it.",
   "Jangan beri kata sandi atau kode apa pun kepada siapa pun, termasuk yang mengaku dari Freejek.": "Never give your password or any code to anyone, including anyone claiming to be from Freejek.",
   "Jangan pertemukan saya dengan {1} lagi": "Don't match me with {1} again",
@@ -822,5 +820,14 @@
   "Kalau dalam 3 jam ada driver yang online di dekat titik jemputmu, kami kabari lewat notifikasi.": "If a driver comes online near your pickup within 3 hours, we'll send you a notification.",
   "Kabari saya kalau ada driver": "Tell me when there's a driver",
   "Penumpang yang tidak dapat driver": "Riders who found no driver",
-  "Dari 7 hari terakhir. Di sinilah driver dibutuhkan.": "From the last 7 days. This is where drivers are needed."
+  "Dari 7 hari terakhir. Di sinilah driver dibutuhkan.": "From the last 7 days. This is where drivers are needed.",
+  "Halo {1}, bisa antar saya dari {2} ke {3}? Ongkosnya {4} di Freejek, utuh untuk Anda. Kalau bisa, mulai menerima order di Freejek, nanti saya pesan:": "Hi {1}, could you take me from {2} to {3}? The fare on Freejek is {4}, all of it yours. If you can, start taking rides on Freejek and I'll order:",
+  "Tanya {1}": "Ask {1}",
+  "{1} sedang tidak online di dekatmu. Tanya dulu lewat WhatsApp, atau pesan saja: {1} kami kabari, dan driver lain yang dekat juga ditawari.": "{1} isn't online near you right now. Ask first on WhatsApp, or just order: we'll tell {1}, and offer it to other drivers nearby too.",
+  "lokasi saya": "my location",
+  "tujuan saya": "my destination",
+  "Pesan perjalanan ke {1}: ordermu ditawarkan kepadanya lebih dulu, dan {1} jadi driver langgananmu. Ongkosnya bisa kamu lihat dulu, tanpa akun.": "Order a ride from {1}: it's offered to them first, and {1} becomes your favorite driver. You can see the fare first, without an account.",
+  "Simpan dulu sebagai langganan": "Save as a favorite for later",
+  "Hitungan harian tanpa nama, misalnya berapa kali link driver dibuka atau ongkos dicek. Hitungan ini tidak terhubung dengan akun atau HP-mu.": "Daily counts without names, such as how often a driver's link is opened or a fare is checked. They aren't tied to your account or phone.",
+  "Lihat tabel tarif resmi": "See the official fare table (in Indonesian)"
 }

@@ -526,11 +526,12 @@ func (f *fj) stats(e *Event) error {
 	return e.JSON(http.StatusOK, out)
 }
 
-var counterNames = map[string]bool{"shown": true, "tapped": true, "snoozed": true, "never": true, "done": true}
+// How riders respond to the donation ask; then whether people who don't know Freejek get as far as a fare.
+var counterNames = map[string]bool{"link_open": true, "quote_open": true, "tarif_tap": true, "shown": true, "tapped": true, "snoozed": true, "never": true, "done": true}
 
 var wib = time.FixedZone("WIB", 7*3600)
 
-// count adds one to an anonymous daily counter of how riders respond to the donation ask.
+// count adds one to an anonymous daily counter.
 func (f *fj) count(e *Event) error {
 	var b struct {
 		Name string `json:"name"`

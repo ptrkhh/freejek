@@ -9,8 +9,8 @@
   import type { Place, Quote } from "../types";
   import { closed, session } from "../session.svelte";
   import { t } from "../i18n.svelte";
-  import { km, minutes, rupiah } from "../fmt";
-  import { inviteDriver } from "../share";
+  import { firstName, km, minutes, rupiah } from "../fmt";
+  import { askDriver, inviteDriver } from "../share";
 
   let {
     pickup,
@@ -49,6 +49,8 @@
 
   // Regular drivers who can take this ride: a car driver only where cars drive.
   const regulars = $derived(favorites.filter((f) => quote?.options.some((o) => o.service === f.service)));
+
+  const chosen = $derived(regulars.find((f) => f.driver === order.driver)?.driver_name as string | undefined);
 
   function choose(o: QuoteOption) {
     order.service = o.service;
@@ -112,6 +114,9 @@
       {#if closed()}<!-- nobody drives yet -->
       {:else if option.drivers_nearby > 0}
         {t("{1} driver di sekitar · jemput ± {2}", option.drivers_nearby, minutes(option.pickup_eta_s))}
+      {:else if chosen}
+        {t("{1} sedang tidak online di dekatmu. Tanya dulu lewat WhatsApp, atau pesan saja: {1} kami kabari, dan driver lain yang dekat juga ditawari.", firstName(chosen))}
+        <button class="why" onclick={() => askDriver(chosen, pickup.name || t("lokasi saya"), dropoff.name || t("tujuan saya"), option.fare)}>{t("Tanya {1}", firstName(chosen))}</button> ·
       {:else}
         {t("Belum ada driver online di dekatmu. Kamu tetap bisa mencoba, atau ajak driver yang biasa mengantarmu.")}
         <button class="why" onclick={inviteDriver}>{t("Ajak driver langgananmu")}</button> ·
@@ -187,7 +192,7 @@
       {t("Supaya lebih banyak driver datang, ongkosnya naik {1}, dan seluruh kenaikan itu untuk driver. Batas atas resmi untuk perjalanan ini {2}. Setelah kamu memesan, ongkosnya tidak berubah lagi.", rupiah(option.surge), rupiah(option.ceiling))}
     </p>
   {/if}
-  <p>{t("Freejek tidak mengambil potongan sama sekali. Kamu bayar langsung ke driver, dan driver menerima seluruhnya.")}</p>
+  <p>{t("Freejek tidak mengambil potongan sama sekali. Kamu bayar langsung ke driver, dan driver menerima seluruhnya.")} <a href="/tarif-ojol" data-sveltekit-reload>{t("Lihat tabel tarif resmi")}</a></p>
   <p>{t("Biaya server Freejek saat ini ditanggung pendiri, nanti dari donasi, bukan dari ongkosmu.")} <a href="/tentang">{t("Baca selengkapnya")}</a></p>
 </Dialog>
 

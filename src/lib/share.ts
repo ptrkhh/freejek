@@ -1,4 +1,5 @@
 import { origin } from "./api";
+import { firstName, rupiah } from "./fmt";
 import { t } from "./i18n.svelte";
 import { closed } from "./session.svelte";
 import { toast } from "./toast.svelte";
@@ -9,6 +10,13 @@ export async function share(text: string, url: string) {
   await navigator.clipboard?.writeText(`${text} ${url}`);
   toast(t("Tautan disalin. Tempel di WhatsApp."));
 }
+
+/** To a driver who isn't online: can they take this ride? They answer in WhatsApp, then come online. */
+export const askDriver = (driver: string, from: string, to: string, fare: number) =>
+  share(
+    t("Halo {1}, bisa antar saya dari {2} ke {3}? Ongkosnya {4} di Freejek, utuh untuk Anda. Kalau bisa, mulai menerima order di Freejek, nanti saya pesan:", firstName(driver), from, to, rupiah(fare)),
+    `${origin}/driver`,
+  );
 
 /** For a rider who finds no driver: bring the one they already ride with. */
 export const inviteDriver = () =>

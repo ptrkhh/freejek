@@ -14,6 +14,7 @@
   import DoneSheet from "#lib/rider/DoneSheet.svelte";
   import { type ApiError, errorCode, fj, q, sb, watch } from "#lib/api.ts";
   import { boot, closed, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
+  import { count } from "#lib/donate.ts";
   import { message } from "#lib/errors.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { firstName, phone as toPhone, when } from "#lib/fmt.ts";
@@ -60,10 +61,11 @@ import { toast } from "#lib/toast.svelte.ts";
   onMount(() => {
     // Drivers land on their own screen when they open the app; the menu's "Mode penumpang" link opts out.
     if (page.url.searchParams.has("rider")) localStorage.removeItem("mode");
-    else if (localStorage.getItem("mode") === "driver" && !page.url.searchParams.has("driver")) {
+    else if (localStorage.getItem("mode") === "driver" && !page.url.searchParams.has("d")) {
       goto("/driver", { replaceState: true });
       return;
     }
+    if (page.url.searchParams.has("tarif")) count("tarif_tap"); // from the fare page, server/fj/tarif.go
     if (old) follow(old); // until load has read the trips: without signal, that takes until there is one
     slow = setTimeout(() => (unread = !!session.user), 3000);
     boot().then(load).then(fromDriverLink);
@@ -146,13 +148,35 @@ import { toast } from "#lib/toast.svelte.ts";
 
   // "Pesan ke Budi" on a driver's personal link: offer this order to them first.
   function fromDriverLink() {
-    const { searchParams } = page.url;
-    const driver = searchParams.get("driver") ?? "";
-    if (favorites.some((f) => f.driver === driver)) order = { ...order, driver, service: searchParams.get("service") === "car" ? "car" : "bike" };
+    const code = page.url.searchParams.get("d");
+    if (code && ordersNow() && !order.driver) return fromLink(code);
+  }
+
+  // A driver known by their link only, among the favorites as "link:<code>": saving one takes an account, and seeing
+  // the fare must not. asked, below, saves them with the order.
+  const LINK = "link:";
+  async function fromLink(code: string) {
+    const d = await fj(`d/${encodeURIComponent(code)}`).catch(() => null);
+    const driver = !d || d.mine ? "" : (d.driver ?? LINK + code);
+    if (driver && !favorites.some((f) => f.driver === driver)) favorites = [{ id: code, driver, driver_name: d.driver_name, service: d.service }, ...favorites] as Row[];
+    order = { ...order, driver, ...(driver ? { service: d.service } : {}) };
+  }
+  /** The driver to offer the order to first. */
+  async function asked(): Promise<string> {
+    const link = order.driver;
+    if (!link.startsWith(LINK)) return link;
+    const code = link.slice(LINK.length);
+    await fromLink(code); // may be a favorite of theirs already, or they themselves
+    if (order.driver === link) {
+      await fj(`d/${encodeURIComponent(code)}`, {});
+      await fromLink(code);
+    }
+    favorites = favorites.filter((f) => f.driver !== link);
+    return order.driver;
   }
 
   // An order started while signed out continues after signing up, or after coming back without.
-  function restoreDraft() {
+  async function restoreDraft() {
     const draft = sessionStorage.getItem("draft");
     if (!draft) return;
     sessionStorage.removeItem("draft");
@@ -161,6 +185,7 @@ import { toast } from "#lib/toast.svelte.ts";
     pickupAuto = false;
     dropoff = d.dropoff;
     order = { ...order, ...d.order };
+    if (order.driver.startsWith(LINK)) await fromLink(order.driver.slice(LINK.length));
     step("quote");
     getQuote();
   }
@@ -269,6 +294,7 @@ import { toast } from "#lib/toast.svelte.ts";
   }
 
   let quoteSeq = 0;
+  let counted = false; // once a visit
   async function getQuote() {
     if (!pickup || !dropoff) return;
     const mine = ++quoteSeq;
@@ -280,6 +306,8 @@ import { toast } from "#lib/toast.svelte.ts";
       const next = await fj<Quote>("quote", { pickup: { lat: pickup.lat, lon: pickup.lon }, dropoff: { lat: dropoff.lat, lon: dropoff.lon } });
       if (mine !== quoteSeq) return;
       quote = next;
+      if (!counted) count("quote_open");
+      counted = true;
       // Until the rider picks: what a driver nearby drives, else their regular driver. With few drivers, the other has nobody.
       if (!order.picked && !order.driver) order.service = next.options.find((o) => o.drivers_nearby)?.service ?? favorites[0]?.service ?? order.service;
       if (!next.options.some((o) => o.service === order.service)) order = { ...order, service: next.options[0].service, driver: "" };
@@ -315,6 +343,7 @@ import { toast } from "#lib/toast.svelte.ts";
     // Started inside the tap, so browsers allow the permission prompt. Ordering doesn't wait for it.
     enablePush().catch(() => {});
     try {
+      const driver = await asked();
       follow(
         await fj<Trip>("trips", {
           pickup: { lat: pickup.lat, lon: pickup.lon },
@@ -324,7 +353,7 @@ import { toast } from "#lib/toast.svelte.ts";
           pickup_note: order.pickup_note.trim(),
           payment: order.payment,
           pay_with: order.payment === "cash" ? order.pay_with : 0,
-          driver: order.driver,
+          driver,
           service: order.service,
           fare: quote.options.find((o) => o.service === order.service)?.fare ?? 0,
         }),
@@ -542,7 +571,7 @@ import { toast } from "#lib/toast.svelte.ts";
     </Sheet>
   {:else if mode === "done" && trip}
     <Sheet bind:height={sheetH} label={t("Ringkasan perjalanan")}>
-      <DoneSheet {trip} {rated} onclose={closeDone} onretry={retry} />
+      <DoneSheet {trip} {rated} regular={favorites.find((f) => f.driver === trip?.preferred_driver)?.driver_name} onclose={closeDone} onretry={retry} />
     </Sheet>
   {/if}
 </main>

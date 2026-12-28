@@ -11,10 +11,10 @@
   import { dateTime, firstName, km, rupiah } from "../fmt";
   import { asked, count, mayAsk, never, snooze } from "../donate";
   import { enablePush, pushState } from "../session.svelte";
-  import { inviteDriver } from "../share";
+  import { askDriver, inviteDriver } from "../share";
   import type { Trip } from "../types";
 
-  let { trip, rated = false, onclose, onretry }: { trip: Trip; rated?: boolean; onclose: () => void; onretry: () => void } = $props();
+  let { trip, rated = false, regular = "", onclose, onretry }: { trip: Trip; rated?: boolean; /* the name of the driver they asked for */ regular?: string; onclose: () => void; onretry: () => void } = $props();
   let why = $state(false);
   let qris = $state(false);
   let push = $state(pushState());
@@ -102,9 +102,15 @@
       {#if push === "default"}
         <button class="btn block" onclick={() => enablePush().catch(() => {}).then(() => (push = pushState()))}><Icon name="bell" />{t("Kabari saya kalau ada driver")}</button>
       {/if}
-      <button class="btn block" onclick={inviteDriver}>
-        <Icon name="share" />{t("Ajak driver langgananmu")}
-      </button>
+      {#if regular}
+        <button class="btn block" onclick={() => askDriver(regular, trip.pickup_address.split(", ")[0], trip.dropoff_address.split(", ")[0], trip.fare)}>
+          <Icon name="share" />{t("Tanya {1}", firstName(regular))}
+        </button>
+      {:else}
+        <button class="btn block" onclick={inviteDriver}>
+          <Icon name="share" />{t("Ajak driver langgananmu")}
+        </button>
+      {/if}
     {/if}
     <button class="btn block" onclick={onclose}>{t("Tutup")}</button>
   </div>

@@ -7,8 +7,8 @@ type State = { never?: boolean; snoozedUntil?: number; t1?: string; t3?: number 
 const read = (): State => JSON.parse(localStorage.getItem(KEY) || "{}");
 const write = (s: State) => localStorage.setItem(KEY, JSON.stringify(s));
 
-/** Anonymous counts (no account, no trip) so we can see whether asking annoys people. */
-export const count = (name: "shown" | "tapped" | "snoozed" | "never" | "done") => fj("count", { name }).catch(() => {});
+/** Anonymous daily counts (no account, no trip): whether asking annoys people, and whether newcomers get to a fare. */
+export const count = (name: "shown" | "tapped" | "snoozed" | "never" | "done" | "link_open" | "quote_open" | "tarif_tap") => fj("count", { name }).catch(() => {});
 
 /** Whether a receipt may show the ask now: at most once a month (and once more in January), from the 3rd trip of the month. */
 export function mayAsk(tripsThisMonth: number, now = new Date()): boolean {

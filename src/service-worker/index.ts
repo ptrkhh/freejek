@@ -22,7 +22,8 @@ async function load(request: Request): Promise<Response> {
   const fresh = fetch(request).catch(() => undefined);
   const res = await (saved ? Promise.race([fresh, new Promise<undefined>((r) => setTimeout(r, SLOW_MS))]) : fresh);
   if (saved && (!res || res.status >= 500)) return saved;
-  if (res?.ok && res.headers.get("content-type")?.startsWith("text/html")) await cache.put("/", res.clone());
+  // Not the fare page, which the server writes without the app (server/fj/tarif.go).
+  if (res?.ok && (await res.clone().text()).includes("sveltekit")) await cache.put("/", res.clone());
   return res ?? Response.error();
 }
 
