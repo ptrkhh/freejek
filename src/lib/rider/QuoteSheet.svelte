@@ -180,9 +180,9 @@
 
 <Dialog bind:open={why} title={t("Kenapa ongkosnya segini?")}>
   {#if option?.service === "car" && tariff}
-    <p>{t("Kementerian Perhubungan membolehkan taksi online memungut {1} sampai {2} per km di wilayah ini. Freejek memakai yang terendah, {1} per km. Perjalanan di bawah {3} km dikenai minimal {4}, tapi tidak pernah lebih dari {2} per km. Dibulatkan ke Rp 500.", rupiah(tariff.per_km), rupiah(tariff.max_per_km), tariff.min_km, rupiah(tariff.min))}</p>
+    <p>{t("Batas tarif taksi online dari Kementerian Perhubungan di wilayah ini {1} sampai {2} per km. Freejek memakai yang terendah, {1} per km. Perjalanan di bawah {3} km dikenai minimal {4}, tapi tidak pernah lebih dari {2} per km. Dibulatkan ke Rp 500.", rupiah(tariff.per_km), rupiah(tariff.max_per_km), tariff.min_km, rupiah(tariff.min))}</p>
   {:else if quote && tariff}
-    <p>{t("Kementerian Perhubungan membolehkan ojek online memungut {1} sampai {2} untuk 4 km pertama di wilayah ini, lalu {3} sampai {4} per km. Freejek memakai yang terendah, dibulatkan ke atas ke Rp 500.", rupiah(tariff.min), rupiah(tariff.max_min ?? tariff.min), rupiah(tariff.per_km), rupiah(tariff.max_per_km))}</p>
+    <p>{t("Tarif resmi Kementerian Perhubungan untuk ojek online di wilayah ini {1} sampai {2} untuk 4 km pertama, lalu {3} sampai {4} per km. Freejek memakai yang terendah, dibulatkan ke atas ke Rp 500.", rupiah(tariff.min), rupiah(tariff.max_min ?? tariff.min), rupiah(tariff.per_km), rupiah(tariff.max_per_km))}</p>
   {/if}
   {#if option?.surge}
     <p>

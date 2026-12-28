@@ -28,7 +28,7 @@ var tariffs = map[string]map[string]tariff{
 		"III": {Min: 9200, MinKm: 4, PerKm: 2300, MaxMin: 11000, MaxPerKm: 2750},  // Kalimantan, Sulawesi, Nusa Tenggara, Maluku, Papua
 	},
 	// Taksi online: the Kemenhub bounds for Wilayah I (Sumatra, Java, Bali), Rp 3,500-6,000 per km, unchanged since 2017;
-	// the Minister sets them for areas across provinces, such as Jabodetabek (PM 118/2018). They set no minimum fare, so
+	// the Minister sets them for areas across provinces, such as Jabodetabek (PM 118/2018, which holds no amounts itself). They set no minimum fare, so
 	// Freejek charges the floor for at least 4 km, as KP 667/2022 does for motorbikes, but never above the ceiling.
 	// Jabodetabek only: provinces set their own car tariffs (Jawa Tengah and Jawa Timur higher, Sulawesi Tengah lower).
 	// shortcut: the Jabodetabek bounds come from news reports, not the decree itself; a lawyer checks them before launch.
