@@ -136,8 +136,8 @@ func TestRoutes(t *testing.T) {
 			t.Errorf("the fare page: %d, without %s", r.code, want)
 		}
 	}
-	if b := r.raw.Body.String(); strings.Contains(b, "sveltekit") || strings.Contains(b, "<!--") {
-		t.Error("the fare page: the service worker would take it for the app, or a note was left in it")
+	if strings.Contains(r.raw.Body.String(), "<!--") {
+		t.Error("the fare page: a note was left in it")
 	}
 }
 

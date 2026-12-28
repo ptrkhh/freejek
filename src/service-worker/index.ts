@@ -1,29 +1,49 @@
-// Push notifications: new offers for drivers, trip updates for riders. And the page itself for a phone without signal,
-// so that a reload during a ride still shows the plate and 112 (src/lib/kept.ts has the trip). Only the page: its scripts
-// sit in the HTTP cache for a year. With signal, every load still gets the current version.
+// Push notifications: new offers for drivers, trip updates for riders. And the app itself for a phone without signal, so
+// that a reload during a ride still shows the plate and 112 (src/lib/kept.ts has the trip). With signal, every load still
+// gets the current version.
+import { version } from "$app/env";
+import { immutable } from "$app/manifest";
+
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const SLOW_MS = 8000; // a phone with one bar can wait for minutes
+const files = new Set(immutable.map((f) => new URL(f.path, sw.location.origin).pathname));
 
 sw.addEventListener("install", (e) => {
   sw.skipWaiting();
-  // Never over a saved one: every deploy installs this again, and the open page's scripts are of the version before.
-  // Failing is no reason to do without pushes.
-  e.waitUntil(caches.open("page").then(async (c) => (await c.match("/")) || c.add("/")).catch(() => {}));
+  e.waitUntil(save());
 });
 sw.addEventListener("activate", (e) => e.waitUntil(sw.clients.claim()));
 
 sw.addEventListener("fetch", (e) => {
-  if (e.request.mode === "navigate") e.respondWith(load(e.request));
+  if (e.request.mode === "navigate") {
+    e.respondWith(load(e.request));
+    e.waitUntil(save()); // if the signal went during the install
+  } else if (files.has(new URL(e.request.url).pathname)) {
+    e.respondWith(caches.match(e.request, { ignoreVary: true }).then((saved) => saved ?? fetch(e.request)));
+  }
 });
 
+// This version's page with all its scripts. Safari doesn't keep what a first visit loaded, so the browser's own cache isn't
+// enough. The page goes last and the version before goes after it: a page is never there without its scripts. One file at
+// a time, to leave the signal to the app. Failing is no reason to do without pushes.
+async function save() {
+  try {
+    const cache = await caches.open(version);
+    if (await cache.match("/")) return;
+    for (const f of files) {
+      const saved = await caches.match(f, { ignoreVary: true });
+      await (saved ? cache.put(f, saved) : cache.add(f));
+    }
+    await cache.add("/");
+    for (const name of await caches.keys()) if (name !== version) await caches.delete(name);
+  } catch {}
+}
+
 async function load(request: Request): Promise<Response> {
-  const cache = await caches.open("page");
-  const saved = await cache.match("/");
+  const saved = await caches.match("/", { ignoreVary: true });
   const fresh = fetch(request).catch(() => undefined);
   const res = await (saved ? Promise.race([fresh, new Promise<undefined>((r) => setTimeout(r, SLOW_MS))]) : fresh);
   if (saved && (!res || res.status >= 500)) return saved;
-  // Not the fare page, which the server writes without the app (server/fj/tarif.go).
-  if (res?.ok && (await res.clone().text()).includes("sveltekit")) await cache.put("/", res.clone());
   return res ?? Response.error();
 }
 

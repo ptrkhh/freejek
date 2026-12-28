@@ -1,11 +1,14 @@
 package fj
 
 import (
+	"bytes"
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/textproto"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -244,5 +247,29 @@ func TestSuspendedDriverComesBack(t *testing.T) {
 	}
 	if n, err := s.as(first["user_id"].(string), "select * from banned"); err == nil && n > 0 {
 		t.Fatal("drivers can read the suspended list")
+	}
+}
+
+// Riders see the photo and the QRIS, and many phones can't show HEIC; a document may be one.
+func TestHEIC(t *testing.T) {
+	s := serve(t, Config{})
+	u, _ := s.user("Budi", "")
+	send := func(field string) error {
+		var body bytes.Buffer
+		w := multipart.NewWriter(&body)
+		part, _ := w.CreatePart(textproto.MIMEHeader{"Content-Disposition": {`form-data; name="` + field + `"; filename="a.heic"`}, "Content-Type": {"image/heic"}})
+		_, _ = part.Write([]byte("\x00\x00\x00\x24ftypheic\x00\x00\x00\x00"))
+		_ = w.Close()
+		form, err := multipart.NewReader(&body, w.Boundary()).ReadForm(1 << 20)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = s.f.putFile(u.Id, field, form.File[field][0])
+		return err
+	}
+	for field, ok := range map[string]bool{"photo": false, "qris": false, "sim": true, "selfie": true} {
+		if err := send(field); (err == nil) != ok {
+			t.Errorf("a HEIC as %s: %v", field, err)
+		}
 	}
 }

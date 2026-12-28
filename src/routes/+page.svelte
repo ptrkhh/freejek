@@ -59,9 +59,10 @@ import { toast } from "#lib/toast.svelte.ts";
   const kinds: Record<string, string> = { home: "Rumah", work: "Kantor", other: "Tersimpan" };
 
   onMount(() => {
-    // Drivers land on their own screen when they open the app; the menu's "Mode penumpang" link opts out.
+    // Drivers land on their own screen when they open the app, unless they are riding as a passenger; the menu's
+    // "Mode penumpang" link opts out.
     if (page.url.searchParams.has("rider")) localStorage.removeItem("mode");
-    else if (localStorage.getItem("mode") === "driver" && !page.url.searchParams.has("d")) {
+    else if (localStorage.getItem("mode") === "driver" && !old && !page.url.searchParams.has("d")) {
       goto("/driver", { replaceState: true });
       return;
     }

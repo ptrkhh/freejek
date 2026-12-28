@@ -251,7 +251,7 @@ import { toast } from "#lib/toast.svelte.ts";
     busy = true;
     try {
       const at = online ? await position(10000) : me;
-      if (online && !at) return toast(t("Nyalakan lokasi (GPS) untuk mulai menerima order."));
+      if (online && !at) return toast(t("Lokasi Anda tidak terbaca, jadi order tidak ditawarkan ke Anda. Nyalakan GPS dan izinkan lokasi untuk Freejek di pengaturan browser."));
       if (at) me = at;
       driver = await fj<Row>("driver/online", { online, ...(at ?? { lat: 0, lon: 0 }) });
       if (online) {
@@ -274,6 +274,7 @@ import { toast } from "#lib/toast.svelte.ts";
   async function setWake(box: HTMLInputElement) {
     busy = true;
     try {
+      if (box.checked && push === "unsupported") return toast(t("Browser ini tidak bisa menerima notifikasi. Pasang Freejek di layar utama, buka dari sana, lalu nyalakan lagi."));
       if (box.checked && !(await enablePush().catch(() => false))) return toast(t("Izinkan notifikasi untuk Freejek dulu, supaya kami bisa mengabari Anda."));
       push = pushState();
       driver = await q<Row>(sb.from("drivers").update({ wake: box.checked }).eq("id", driver!.id).select().single());
@@ -346,14 +347,14 @@ import { toast } from "#lib/toast.svelte.ts";
     lock = await navigator.wakeLock?.request("screen").catch(() => null);
   }
 
-  // Browsers only allow sound after the person has touched the page once.
+  // Browsers only allow sound after the person has touched the page once, and an iPhone stops it for a call.
   let sound = $state(false);
   function unlockAudio() {
     if (!audio) {
       audio = new AudioContext();
       audio.onstatechange = () => (sound = audio?.state === "running");
     }
-    if (audio.state === "suspended") audio.resume().catch(() => {});
+    if (audio.state !== "running") audio.resume().catch(() => {});
   }
 
   function ring() {
@@ -390,7 +391,7 @@ import { toast } from "#lib/toast.svelte.ts";
     <MapView pickup={shown.pickup} dropoff={shown.dropoff} route={shown.route} {me} bottom={wide ? 0 : sheetH} left={wide ? 416 : 0} />
     <div class="top" class:wide>
       <button class="icon-btn" aria-label={t("Menu")} onclick={() => (menu = true)}><Icon name="menu" /></button>
-      {#if driver?.online}<span class="status on"><span class="pulse" aria-hidden="true"></span>{t("Online")}</span>{:else}<span class="status">{t("Offline")}</span>{/if}
+      {#if driver?.online}<span class="status on"><span class="pulse" aria-hidden="true"></span>{t("Online")}</span>{:else if driver}<span class="status">{t("Offline")}</span>{/if}
     </div>
     <div class="bell"><Bell /></div>
 
@@ -410,7 +411,9 @@ import { toast } from "#lib/toast.svelte.ts";
               <p class="small muted">
                 {push === "granted"
                   ? t("Order baru akan berbunyi. Kalau Anda pindah ke aplikasi lain, order masih dikirim lewat notifikasi selama 15 menit, tapi driver yang membuka Freejek ditawari lebih dulu.")
-                  : t("Biarkan aplikasi ini terbuka. Order baru akan berbunyi.")}
+                  : push === "unsupported" && !android
+                    ? t("Order baru akan berbunyi, tapi hanya selama Freejek terbuka di layar. Begitu layar mati atau Anda membuka aplikasi lain, order berhenti masuk.")
+                    : t("Biarkan aplikasi ini terbuka. Order baru akan berbunyi.")}
               </p>
             </div>
           </div>
@@ -421,6 +424,7 @@ import { toast } from "#lib/toast.svelte.ts";
             </div>
           {/if}
           {#if !sound}<p class="card small">{t("Ketuk layar sekali supaya order baru bisa berbunyi.")}</p>{/if}
+          {#if push === "unsupported"}<GetApp />{/if}
           {#if push === "default" || push === "denied"}
             <div class="card hint small">
               <p>{push === "denied" ? t("Notifikasi diblokir. Izinkan notifikasi untuk Freejek di pengaturan browser supaya order tetap masuk saat layar mati.") : t("Nyalakan notifikasi supaya order tetap masuk saat layar mati.")}</p>
@@ -466,7 +470,7 @@ import { toast } from "#lib/toast.svelte.ts";
       <section class="stack">
         <h1>{driver.status === "pending" ? t("Pendaftaran sedang ditinjau") : driver.status === "rejected" ? t("Pendaftaran belum diterima") : t("Akun driver dibekukan")}</h1>
         {#if driver.status === "pending"}
-          <p>{t("Tim Freejek memeriksa dokumen Anda. Hasilnya muncul di halaman ini, dan lewat notifikasi kalau Anda mengizinkannya.")}</p>
+          <p>{push === "unsupported" ? t("Tim Freejek memeriksa dokumen Anda. Hasilnya muncul di halaman ini.") : t("Tim Freejek memeriksa dokumen Anda. Hasilnya muncul di halaman ini, dan lewat notifikasi kalau Anda mengizinkannya.")}</p>
         {/if}
         {#if driver.note}<p class="card">{driver.note}</p>{/if}
         {#if driver.status === "pending"}<GetApp />{/if}

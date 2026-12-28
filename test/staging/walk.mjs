@@ -194,6 +194,7 @@ try {
   // Both phones lose signal and reload, as when the phone drops a background page: the ride and 112 are still there.
   dark = true;
   for (const [pg, text, who] of [[r, "B 1234 UJI", "rider"], [d, "Sampai, selesaikan", "driver"]]) {
+    await (await pg.context().newCDPSession(pg)).send("Network.clearBrowserCache"); // as Safari does after a first visit
     await pg.context().setOffline(true);
     await pg.goto(SITE);
     await pg.getByText(text).first().waitFor({ timeout: 15000 });

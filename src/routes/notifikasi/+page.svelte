@@ -4,7 +4,8 @@
   import { goto } from "$app/navigation";
   import AppBar from "#lib/AppBar.svelte";
   import Icon from "#lib/Icon.svelte";
-  import { q, sb } from "#lib/api.ts";
+  import Install from "#lib/Install.svelte";
+  import { inTauri, q, sb } from "#lib/api.ts";
   import { boot, enablePush, pushState, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
@@ -46,6 +47,10 @@
         <p class="small">{t("Izinkan notifikasi untuk Freejek di pengaturan browser.")}</p>
       {/if}
     </section>
+  {/if}
+  {#if session.user && push === "unsupported" && !inTauri}
+    <p class="card">{t("Browser ini tidak bisa menerima notifikasi, jadi kabar baru hanya muncul di sini.")}</p>
+    <Install why={t("Dari layar utama, notifikasi bisa dinyalakan, juga di iPhone.")} />
   {/if}
   {#if session.user?.staff}<p class="small"><a href="/tim">{t("Kabar untuk tim ada di halaman Tim Freejek.")}</a></p>{/if}
   {#if error}

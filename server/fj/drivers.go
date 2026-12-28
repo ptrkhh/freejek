@@ -25,8 +25,8 @@ var verified = []string{"vehicle_type", "vehicle_brand", "vehicle_model", "vehic
 var driverFiles = map[string]string{"photo": "photos", "qris": "photos", "ktp": "docs", "sim": "docs", "stnk": "docs", "selfie": "docs"}
 var bucketLimit = map[string]int{"photos": 5 << 20, "docs": 10 << 20}
 
-// fileTypes are what phones send: photos, and scans as PDF (documents only). Go can't recognise HEIC, so that
-// one is taken as the phone declares it.
+// fileTypes are what phones send: photos, and for documents PDF and HEIC too, which many riders' phones can't show. Go
+// can't recognise HEIC, so that one is taken as the phone declares it.
 var fileTypes = map[string]string{"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf"}
 
 const codeAlphabet = "abcdefghijkmnpqrstuvwxyz23456789" // no l, o, 0 or 1 to misread
@@ -78,7 +78,7 @@ func (f *fj) putFile(user, field string, fh *multipart.FileHeader) (stored, erro
 		typ = "image/heic"
 	}
 	ext, ok := fileTypes[typ]
-	if !ok || len(body) > bucketLimit[s.bucket] || ext == "pdf" && s.bucket != "docs" {
+	if !ok || len(body) > bucketLimit[s.bucket] || s.bucket != "docs" && (ext == "pdf" || ext == "heic") {
 		return s, invalid(field)
 	}
 	s.path = user + "/" + field + "-" + randomString(12, codeAlphabet) + "." + ext

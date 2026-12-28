@@ -3,6 +3,7 @@ import { createClient, isAuthError, type PostgrestSingleResponse } from "@supaba
 
 // The desktop app runs from tauri://localhost, so it talks to the public server. The Android app opens the site itself,
 // so a fix reaches every phone without an update.
+export const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
 export const inTauri = !!android || "__TAURI_INTERNALS__" in window;
 export const origin = inTauri && !android ? "https://freejek.org" : location.origin;
 

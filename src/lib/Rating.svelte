@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import Icon from "./Icon.svelte";
   import { errorCode, fj } from "./api";
   import { message } from "./errors";
@@ -35,6 +36,9 @@
     favorite = block = false;
   }
   const toggle = (tag: string) => (tags = tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag]);
+
+  // Closing the receipt after a tap on a thumb sends the rating too.
+  onDestroy(() => good !== null && !done && !busy && submit());
 
   async function submit() {
     busy = true;

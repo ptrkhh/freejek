@@ -9,11 +9,10 @@
 
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  import { inTauri } from "./api";
+  import { inTauri, ios } from "./api";
   import { t } from "./i18n.svelte";
 
   let { why }: { why: string } = $props();
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   const installed = inTauri || matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
   let hidden = $state(installed || localStorage.getItem("install") === "no");
   // iPhones have no install button for a site to press, so they get the steps straight away.
@@ -38,7 +37,7 @@
     {#if steps}
       <p class="small">
         {ios
-          ? t("Ketuk tombol Bagikan (kotak dengan panah ke atas), lalu pilih “Tambah ke Layar Utama”.")
+          ? t("Ketuk tombol Bagikan (kotak dengan panah ke atas; kalau tidak terlihat, ketuk ⋯ dulu), lalu pilih “Tambah ke Layar Utama”.")
           : t("Buka menu browser (⋮), lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”.")}
       </p>
     {/if}

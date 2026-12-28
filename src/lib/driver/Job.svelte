@@ -6,6 +6,7 @@
   import Chat from "../Chat.svelte";
   import Sos from "../Sos.svelte";
   import Rating from "../Rating.svelte";
+  import { android } from "../android";
   import { fj, openExternal } from "../api";
   import { message } from "../errors";
   import { t } from "../i18n.svelte";
@@ -109,7 +110,7 @@
       <p class="addr">{(trip.status === "ongoing" ? trip.dropoff_address : trip.pickup_address) || t("Titik di peta")}</p>
       {#if trip.status !== "ongoing" && trip.pickup_note}<p class="small">{t("Patokan: {1}", trip.pickup_note)}</p>{/if}
       <button class="btn small" onclick={() => openExternal(navigateUrl(target))}><Icon name="nav" size={18} />{t("Navigasi")}</button>
-      {#if trip.status === "accepted"}<p class="small muted">{t("Sesekali buka lagi Freejek: selama Anda di aplikasi peta, penumpang tidak melihat posisi Anda.")}</p>{/if}
+      {#if trip.status === "accepted" && !android}<p class="small muted">{t("Sesekali buka lagi Freejek: selama Anda di aplikasi peta, penumpang tidak melihat posisi Anda. Kalau terlalu lama, order dialihkan ke driver lain.")}</p>{/if}
     </div>
 
     <div class="rider row">

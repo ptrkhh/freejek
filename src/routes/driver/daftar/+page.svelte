@@ -64,12 +64,13 @@
   }
 
   // Phone photos are 3–8 MB; documents stay readable at 1600 px, which keeps uploads quick on 3G.
+  // An iPhone's HEIC becomes a JPEG where the browser can read it.
+  const web = (file: File) => /^image\/(jpeg|png|webp)$/.test(file.type);
   async function shrink(file: File, max: number): Promise<File> {
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file; // HEIC and PDF go up as they are
     try {
       const img = await createImageBitmap(file);
       const scale = Math.min(1, max / Math.max(img.width, img.height));
-      if (scale === 1 && file.size < 1.5e6) return file;
+      if (scale === 1 && file.size < 1.5e6 && web(file)) return file;
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
@@ -77,7 +78,7 @@
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
       return blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
     } catch {
-      return file;
+      return file; // a PDF
     }
   }
 
@@ -85,7 +86,10 @@
     if (!file) return;
     if (["photo", "selfie", "qris"].includes(key) && file.type && !file.type.startsWith("image/")) return toast(t("{1} harus berupa foto, misalnya JPG atau PNG.", labels[key]));
     // A QR code must stay sharp, so it is only shrunk when it would not fit the upload limit.
-    files[key] = key === "qris" && file.size < 4.5e6 ? file : await shrink(file, key === "photo" ? 640 : 1600);
+    const sent = key === "qris" && file.size < 4.5e6 && web(file) ? file : await shrink(file, key === "photo" ? 640 : 1600);
+    // Riders see these two, on any phone; staff can open the others.
+    if ((key === "photo" || key === "qris") && !web(sent)) return toast(t("Foto ini tidak bisa dibaca browser. Kirim sebagai JPG, misalnya tangkapan layar dari fotonya."));
+    files[key] = sent;
     if (previews[key]) URL.revokeObjectURL(previews[key]!);
     previews[key] = file.type.startsWith("image/") ? URL.createObjectURL(files[key]!) : "";
   }
