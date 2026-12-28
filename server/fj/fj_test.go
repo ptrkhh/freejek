@@ -433,6 +433,9 @@ func TestCountsAndConfig(t *testing.T) {
 	if err := s.app.QueryRow("select count from counters where day = $1 and name = $2", time.Now().In(wib).Format("2006-01-02"), "shown").Scan(&count); err != nil || count != 2 {
 		t.Fatalf("counter: %d %v", count, err)
 	}
+	if err := s.app.QueryRow("select count from counters where name = 'crash'").Scan(&count); err != nil || count != 1 {
+		t.Fatalf("crashes: %d %v", count, err)
+	}
 	r := s.do("GET", "/api/fj/config", "", nil)
 	if r.code != 200 || r.body["push_key"] == "" || r.body["donation"] != nil {
 		t.Fatalf("config: %v", r.body)

@@ -539,15 +539,20 @@ func (f *fj) count(e *Event) error {
 	if err := e.BindBody(&b); err != nil || !counterNames[b.Name] {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
-	_, err := f.app.Exec("insert into counters (day, name, count) values ($1, $2, 1) on conflict (day, name) do update set count = counters.count + 1",
-		time.Now().In(wib).Format("2006-01-02"), b.Name)
-	if err != nil {
+	if err := f.tally(b.Name); err != nil {
 		return err
 	}
 	return e.NoContent(http.StatusNoContent)
 }
 
-// A crash in someone's browser, logged with its stack (docker compose logs app) so it can be found and fixed.
+func (f *fj) tally(name string) error {
+	_, err := f.app.Exec("insert into counters (day, name, count) values ($1, $2, 1) on conflict (day, name) do update set count = counters.count + 1",
+		time.Now().In(wib).Format("2006-01-02"), name)
+	return err
+}
+
+// A crash in someone's browser, logged with its stack (docker compose logs app) so it can be found and fixed. A deploy
+// clears the log; the daily count stays.
 func (f *fj) clientError(e *Event) error {
 	var b struct {
 		Message string `json:"message"`
@@ -560,5 +565,8 @@ func (f *fj) clientError(e *Event) error {
 	}
 	f.app.Logger().Warn("client error", "message", cut(b.Message, 500), "stack", cut(b.Stack, 4000),
 		"path", cut(b.Path, 200), "version", cut(b.Version, 40), "userAgent", cut(e.Request.UserAgent(), 300))
+	if err := f.tally("crash"); err != nil {
+		return err
+	}
 	return e.NoContent(http.StatusNoContent)
 }
