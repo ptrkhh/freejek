@@ -5,8 +5,10 @@
   let { open = $bindable(false), title, children, actions }: { open?: boolean; title: string; children: Snippet; actions?: Snippet } = $props();
   let el: HTMLDialogElement;
   $effect(() => {
-    if (open && !el.open) el.showModal();
-    else if (!open && el.open) el.close();
+    if (open && !el.open) {
+      el.showModal();
+      el.scrollTop = 0; // it focuses the first button, which on a small phone can be below a QRIS code
+    } else if (!open && el.open) el.close();
   });
 </script>
 

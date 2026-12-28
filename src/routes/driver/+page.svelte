@@ -274,7 +274,7 @@ import { toast } from "#lib/toast.svelte.ts";
   async function setWake(box: HTMLInputElement) {
     busy = true;
     try {
-      if (box.checked && push === "unsupported") return toast(t("Browser ini tidak bisa menerima notifikasi. Pasang Freejek di layar utama, buka dari sana, lalu nyalakan lagi."));
+      if (box.checked && push === "unsupported") return toast(t("Browser ini tidak bisa menerima notifikasi. Tambahkan Freejek ke layar utama lewat tombol Bagikan atau menu browser, buka dari sana, lalu nyalakan lagi."));
       if (box.checked && !(await enablePush().catch(() => false))) return toast(t("Izinkan notifikasi untuk Freejek dulu, supaya kami bisa mengabari Anda."));
       push = pushState();
       driver = await q<Row>(sb.from("drivers").update({ wake: box.checked }).eq("id", driver!.id).select().single());
@@ -424,7 +424,6 @@ import { toast } from "#lib/toast.svelte.ts";
             </div>
           {/if}
           {#if !sound}<p class="card small">{t("Ketuk layar sekali supaya order baru bisa berbunyi.")}</p>{/if}
-          {#if push === "unsupported"}<GetApp />{/if}
           {#if push === "default" || push === "denied"}
             <div class="card hint small">
               <p>{push === "denied" ? t("Notifikasi diblokir. Izinkan notifikasi untuk Freejek di pengaturan browser supaya order tetap masuk saat layar mati.") : t("Nyalakan notifikasi supaya order tetap masuk saat layar mati.")}</p>
@@ -437,6 +436,7 @@ import { toast } from "#lib/toast.svelte.ts";
           </a>
           {@render mine()}
           <button class="btn block" disabled={busy} onclick={() => setOnline(false)}><Icon name="power" />{t("Berhenti menerima order")}</button>
+          {#if push === "unsupported"}<GetApp />{/if}
         </div>
       {:else}
         <div class="stack">

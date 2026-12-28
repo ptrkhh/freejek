@@ -6,5 +6,5 @@ export function toast(text: string) {
   setTimeout(() => {
     const i = toasts.findIndex((x) => x.id === id);
     if (i >= 0) toasts.splice(i, 1);
-  }, 4500);
+  }, Math.max(4500, text.length * 60)); // time to read it
 }
