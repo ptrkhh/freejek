@@ -206,7 +206,7 @@ try {
   await each([d], "11-driver-done", { map: false });
   // The rider's phone gets its signal back after the ride has ended.
   await r.context().setOffline(false);
-  await r.getByText("Sampai tujuan").first().waitFor({ timeout: 30000 });
+  await r.getByText("Sampai di tujuan").waitFor({ timeout: 30000 });
   dark = false;
   if (await r.evaluate(() => localStorage.getItem("fj.trip-rider"))) throw new Error("the ended trip is still kept on the rider's phone");
   console.log("a reload without signal keeps the ride");
