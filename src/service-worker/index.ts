@@ -6,8 +6,9 @@ const SLOW_MS = 8000; // a phone with one bar can wait for minutes
 
 sw.addEventListener("install", (e) => {
   sw.skipWaiting();
-  // Not a reason to fail: pushes matter more.
-  e.waitUntil(caches.open("page").then((c) => c.add("/")).catch(() => {}));
+  // Never over a saved one: every deploy installs this again, and the open page's scripts are of the version before.
+  // Failing is no reason to do without pushes.
+  e.waitUntil(caches.open("page").then(async (c) => (await c.match("/")) || c.add("/")).catch(() => {}));
 });
 sw.addEventListener("activate", (e) => e.waitUntil(sw.clients.claim()));
 
