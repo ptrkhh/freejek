@@ -396,6 +396,7 @@
   "Order baru": "New order",
   "Order baru akan berbunyi. Kalau Anda pindah ke aplikasi lain, order masih dikirim lewat notifikasi selama 15 menit, tapi driver yang membuka Freejek ditawari lebih dulu.": "New rides ring here. If you switch to another app, rides still come by notification for 15 minutes, but drivers with Freejek open are offered first.",
   "Order dibatalkan. Penumpang dicarikan driver lain.": "Order canceled. The rider is being matched with another driver.",
+  "Order itu sudah lewat. Kalau belum ada yang mengambil, kami tawarkan lagi.": "That order has passed. If nobody has taken it yet, we'll offer it again.",
   "Order mobil baru ada di Jabodetabek.": "Car orders are available only in Jabodetabek for now.",
   "Order sudah diambil driver lain atau waktunya habis.": "Another driver already took the order, or time ran out.",
   "Otomatis": "Auto",

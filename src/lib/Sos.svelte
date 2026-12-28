@@ -24,7 +24,10 @@
     if (reported || !session.user) return;
     reported = true;
     const where = at ?? located(trip.driver_location);
-    await fj("reports", { trip: trip.id, kind: "sos", text: "SOS", ...(where ? { location: where } : {}) }).catch(() => (reported = false));
+    await fj("reports", { trip: trip.id, kind: "sos", text: "SOS", ...(where ? { location: where } : {}) }).catch(() => {
+      reported = false;
+      addEventListener("online", report, { once: true }); // no signal: once there is one again
+    });
   }
 
   function call() {

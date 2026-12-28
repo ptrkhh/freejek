@@ -18,6 +18,7 @@ const sql = (s) => {
 const tag = randomBytes(4).toString("hex"), password = randomBytes(12).toString("base64url");
 const monas = { lat: -6.1754, lon: 106.8272 };
 const people = [], trips = [], errors = [];
+let dark = false; // no signal: failed requests are expected
 const CAR = process.env.SERVICE === "car", order1 = new RegExp(`^Pesan ${CAR ? "Mobil" : "Motor"}`);
 
 async function account(role, name, phone) {
@@ -65,7 +66,7 @@ async function context(where, who) {
   await ctx.addInitScript(() => localStorage.setItem("theme", "auto"));
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${who} pageerror: ${e.message.slice(0, 200)}`));
-  page.on("console", (m) => m.type() === "error" && errors.push(`${who} console: ${m.text().slice(0, 200)}`));
+  page.on("console", (m) => m.type() === "error" && !dark && errors.push(`${who} console: ${m.text().slice(0, 200)}`));
   return page;
 }
 async function signIn(page, p) {
@@ -184,6 +185,18 @@ try {
   await d.getByRole("button", { name: "Penumpang sudah naik, mulai" }).click();
   await d.getByRole("button", { name: "Sampai, selesaikan" }).waitFor({ timeout: 15000 });
   await each([d], "8-driver-ongoing");
+  // Both phones lose signal and reload, as when the phone drops a background page: the ride and 112 are still there.
+  dark = true;
+  for (const [pg, text, who] of [[r, "B 1234 UJI", "rider"], [d, "Sampai, selesaikan", "driver"]]) {
+    await pg.context().setOffline(true);
+    await pg.goto(SITE);
+    await pg.getByText(text).first().waitFor({ timeout: 15000 });
+    await pg.getByRole("button", { name: "Darurat" }).click();
+    await pg.getByRole("button", { name: "Telepon 112" }).waitFor({ timeout: 5000 });
+    await pg.getByRole("button", { name: "Tutup" }).click();
+    await each([pg], `8b-${who}-no-signal`, { map: false });
+  }
+  await d.context().setOffline(false);
   await s.reload();
   await each([s], "9-share-ongoing");
   await d.getByRole("button", { name: "Sampai, selesaikan" }).click();
@@ -191,6 +204,12 @@ try {
   await d.getByRole("button", { name: "Ya, sudah dibayar" }).click();
   await d.getByRole("button", { name: "Cari order lagi" }).first().waitFor({ timeout: 15000 });
   await each([d], "11-driver-done", { map: false });
+  // The rider's phone gets its signal back after the ride has ended.
+  await r.context().setOffline(false);
+  await r.getByText("Sampai tujuan").first().waitFor({ timeout: 30000 });
+  dark = false;
+  if (await r.evaluate(() => localStorage.getItem("fj.trip-rider"))) throw new Error("the ended trip is still kept on the rider's phone");
+  console.log("a reload without signal keeps the ride");
   await each([r], "12-rider-done", { map: false });
   await s.reload();
   await each([s], "13-share-done", { map: false });
@@ -217,6 +236,9 @@ try {
   await d.getByText("Penumpang ini tidak akan ditawarkan lagi").waitFor({ timeout: 10000 });
   if (!sql(`select 1 from ${SCHEMA}.ratings where trip = '${again.id}' and author = '${driver.id}' and block`).length) throw new Error("the block wasn't saved");
   console.log("blocked from the order");
+  // An order alert tapped too late.
+  await d.goto(SITE + "/driver#order");
+  await d.getByText("Order itu sudah lewat").waitFor({ timeout: 15000 });
   // What came as a push can be read later; the dot is gone once it was.
   await d.goto(SITE + "/driver");
   await d.getByRole("link", { name: "Notifikasi, ada yang baru" }).click({ timeout: 20000 });

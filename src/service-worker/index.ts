@@ -1,9 +1,29 @@
-// No offline cache on purpose: every load gets the current version, and hashed assets sit in the HTTP cache anyway.
-// The worker exists for push notifications: new offers for drivers, trip updates for riders.
+// Push notifications: new offers for drivers, trip updates for riders. And the page itself for a phone without signal,
+// so that a reload during a ride still shows the plate and 112 (src/lib/kept.ts has the trip). Only the page: its scripts
+// sit in the HTTP cache for a year. With signal, every load still gets the current version.
 const sw = self as unknown as ServiceWorkerGlobalScope;
+const SLOW_MS = 8000; // a phone with one bar can wait for minutes
 
-sw.addEventListener("install", () => sw.skipWaiting());
+sw.addEventListener("install", (e) => {
+  sw.skipWaiting();
+  // Not a reason to fail: pushes matter more.
+  e.waitUntil(caches.open("page").then((c) => c.add("/")).catch(() => {}));
+});
 sw.addEventListener("activate", (e) => e.waitUntil(sw.clients.claim()));
+
+sw.addEventListener("fetch", (e) => {
+  if (e.request.mode === "navigate") e.respondWith(load(e.request));
+});
+
+async function load(request: Request): Promise<Response> {
+  const cache = await caches.open("page");
+  const saved = await cache.match("/");
+  const fresh = fetch(request).catch(() => undefined);
+  const res = await (saved ? Promise.race([fresh, new Promise<undefined>((r) => setTimeout(r, SLOW_MS))]) : fresh);
+  if (saved && (!res || res.status >= 500)) return saved;
+  if (res?.ok && res.headers.get("content-type")?.startsWith("text/html")) await cache.put("/", res.clone());
+  return res ?? Response.error();
+}
 
 sw.addEventListener("push", (e) => {
   const data = (e.data?.json() ?? {}) as { title?: string; body?: string; url?: string; tag?: string };
@@ -26,7 +46,8 @@ sw.addEventListener("push", (e) => {
 
 sw.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = new URL(e.notification.data?.url || "/", sw.location.origin).href;
+  // An offer lasts seconds: #order lets the page say so when it is gone by now.
+  const url = new URL((e.notification.data?.url || "/") + (e.notification.tag === "offer" ? "#order" : ""), sw.location.origin).href;
   e.waitUntil(
     (async () => {
       const windows = await sw.clients.matchAll({ type: "window", includeUncontrolled: true });

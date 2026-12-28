@@ -1,6 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 import { fj, q, sb } from "./api";
 import { setLocale } from "./i18n.svelte";
+import { keep } from "./kept";
 import type { Row } from "./types";
 
 export type Config = {
@@ -37,6 +38,8 @@ function show(user: Row | null) {
   else {
     localStorage.removeItem("fj.user");
     sessionStorage.removeItem("fj.driver-draft"); // a half-filled driver form
+    keep("rider", null);
+    keep("driver", null);
   }
   if (arrived) renewPush();
 }

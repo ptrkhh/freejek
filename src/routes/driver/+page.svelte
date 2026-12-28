@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { goto } from "$app/navigation";
   import MapView, { type Point } from "#lib/Map.svelte";
   import Sheet from "#lib/Sheet.svelte";
   import Icon from "#lib/Icon.svelte";
@@ -18,7 +19,8 @@
   import { rupiah, whatsapp } from "#lib/fmt.ts";
   import { haversine, position } from "#lib/geo.ts";
   import { share } from "#lib/share.ts";
-  import { toast } from "#lib/toast.svelte.ts";
+  import { keep, kept } from "#lib/kept.ts";
+import { toast } from "#lib/toast.svelte.ts";
   import { live, type Offer, type Row, type Trip } from "#lib/types.ts";
 
   const PING_MS = 15000; // the server stops offering to a driver it hasn't heard from in 2 minutes
@@ -55,6 +57,11 @@
   let left = false;
 
   onMount(() => {
+    const old = kept("driver", session.user?.id);
+    if (old) {
+      follow(old); // until start has read what is going on: without signal, that takes until there is one
+      view = "work";
+    }
     start();
     android?.watching(true);
     const onVisible = () => {
@@ -95,8 +102,20 @@
     if (left) return;
     view = "work";
     listen();
+    missed();
     me = await position(8000);
     if (driver.online && !left) startTracking();
+  }
+
+  $effect(() => {
+    if (view === "work") keep("driver", job && live(job.status) ? job : null);
+  });
+
+  // They tapped an order alert (see the service worker), but it is gone: without a word it looks like a fault.
+  async function missed() {
+    if (location.hash !== "#order") return;
+    await goto("/driver", { replaceState: true });
+    if (!job && !offers.length) toast(t("Order itu sudah lewat. Kalau belum ada yang mengambil, kami tawarkan lagi."));
   }
 
   // Shows how a review ended, or a suspension, while this page is open: the push stays silent then.
@@ -364,7 +383,7 @@
 </script>
 
 <svelte:head><title>{t("Driver")} · Freejek</title></svelte:head>
-<svelte:window bind:innerWidth={width} onpointerdown={() => driver?.online && unlockAudio()} />
+<svelte:window bind:innerWidth={width} onhashchange={() => refresh().then(missed)} onpointerdown={() => driver?.online && unlockAudio()} />
 
 {#if view === "work"}
   <main>

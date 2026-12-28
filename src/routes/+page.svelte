@@ -18,7 +18,8 @@
   import { t } from "#lib/i18n.svelte.ts";
   import { firstName, phone as toPhone, when } from "#lib/fmt.ts";
   import { haversine, position } from "#lib/geo.ts";
-  import { toast } from "#lib/toast.svelte.ts";
+  import { keep, kept } from "#lib/kept.ts";
+import { toast } from "#lib/toast.svelte.ts";
   import { active, located, type Place, type Quote, type Row, type Trip } from "#lib/types.ts";
 
   type Mode = "home" | "search" | "pin" | "quote" | "trip" | "done";
@@ -63,6 +64,7 @@
       goto("/driver", { replaceState: true });
       return;
     }
+    if (old) follow(old); // until load has read the trips: without signal, that takes until there is one
     slow = setTimeout(() => (unread = !!session.user), 3000);
     boot().then(load).then(fromDriverLink);
     locate(false);
@@ -77,6 +79,8 @@
       unwatch();
     };
   });
+
+  const old = kept("rider", session.user?.id);
 
   // The rider's latest trips. A failed read doesn't mean there are none, so it tries until it works.
   let left = false;
@@ -99,6 +103,13 @@
     const latest = last[0];
     const running = latest && active(latest.status);
     if (running) follow(latest); // at once: the rest is for the next order
+    else if (old && trip?.id === old.id) {
+      // It ended while the app was closed: what follows says how, if that is news.
+      unwatch();
+      keep("rider", null);
+      trip = null;
+      mode = "home";
+    }
     [saved, favorites] = await Promise.all([
       q<Row[]>(sb.from("places").select().order("kind").order("created")).catch(() => []),
       q<Row[]>(sb.from("favorites").select().order("created", { ascending: false })).catch(() => []),
@@ -362,6 +373,7 @@
     if (trip?.id === next.id && when(next.updated) < when(trip.updated)) return; // a read that a live update overtook
     const before = trip?.id === next.id ? trip.status : null;
     trip = next;
+    keep("rider", active(next.status) ? next : null);
     if (before && before !== next.status) {
       if (next.status === "accepted" && before === "requested") navigator.vibrate?.([120, 80, 120]);
       if (next.status === "requested") toast(t("Driver membatalkan. Kami carikan driver lain. Kalau tadi kamu membagikan perjalanan ini, bagikan lagi nanti: tautannya berganti."));
