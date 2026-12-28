@@ -54,6 +54,7 @@ async function overlaps(page) {
 }
 async function shot(page, name, { map = true } = {}) {
   await page.waitForTimeout(map ? 2500 : 800); // map tiles and transitions
+  if (await page.getByText("Maaf, ada yang error").count()) throw new Error(`the app crashed at ${name}`);
   await page.screenshot({ path: `${DIR}${name}.png` });
   console.log(`shot ${name}.png${map ? " — " + (await overlaps(page)) : ""}`);
 }
@@ -66,7 +67,7 @@ async function context(where, who) {
   await ctx.addInitScript(() => localStorage.setItem("theme", "auto"));
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${who} pageerror: ${e.message.slice(0, 200)}`));
-  page.on("console", (m) => m.type() === "error" && !dark && errors.push(`${who} console: ${m.text().slice(0, 200)}`));
+  page.on("console", (m) => m.type() === "error" && !dark && errors.push(`${who} console: ${m.text().slice(0, 200)} ${m.location().url.split("?")[0]}`));
   return page;
 }
 async function signIn(page, p) {

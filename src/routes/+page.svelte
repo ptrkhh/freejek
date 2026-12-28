@@ -158,7 +158,8 @@ import { toast } from "#lib/toast.svelte.ts";
   async function fromLink(code: string) {
     const d = await fj(`d/${encodeURIComponent(code)}`).catch(() => null);
     const driver = !d || d.mine ? "" : (d.driver ?? LINK + code);
-    if (driver && !favorites.some((f) => f.driver === driver)) favorites = [{ id: code, driver, driver_name: d.driver_name, service: d.service }, ...favorites] as Row[];
+    const rest = favorites.filter((f) => f.id !== code); // the one entry with this id: the list on screen is keyed by it
+    favorites = (driver && !rest.some((f) => f.driver === driver) ? [{ id: code, driver, driver_name: d.driver_name, service: d.service }, ...rest] : rest) as Row[];
     order = { ...order, driver, ...(driver ? { service: d.service } : {}) };
   }
   /** The driver to offer the order to first. */
@@ -171,7 +172,6 @@ import { toast } from "#lib/toast.svelte.ts";
       await fj(`d/${encodeURIComponent(code)}`, {});
       await fromLink(code);
     }
-    favorites = favorites.filter((f) => f.driver !== link);
     return order.driver;
   }
 

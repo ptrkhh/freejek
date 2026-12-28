@@ -95,7 +95,7 @@ func (f *fj) preview(index []byte, page string) []byte {
 			title, about = "Narik tanpa potongan di Freejek", "Perjalanan belum dibuka. Nanti seluruh ongkos untuk Anda, tanpa iuran dan tanpa saldo yang ditahan."
 		}
 	}
-	if (title == "" || page == "") && closed {
+	if _, ok := public[page]; closed && (title == "" || ok && page != "driver") {
 		title, about = "Freejek: ojek online tanpa potongan", "Perjalanan belum dibuka. Nanti ongkos yang kamu bayar 100% untuk driver."
 	}
 	if title == "" {
