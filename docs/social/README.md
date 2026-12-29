@@ -7,7 +7,7 @@ One name everywhere: **freejek.org**, which is also the address of the app. Inst
 | [Instagram](https://www.instagram.com/freejek/) | Riders and student drivers at the first campus | Live since 25 Dec 2026 as @freejek |
 | TikTok | The same people | Post |
 | [Facebook page](https://www.facebook.com/1518477141347397) | Drivers, who meet in groups there | Live since 25 Dec 2026 |
-| [Threads](https://www.threads.com/@freejek) | Conversations: questions, not announcements | Live since 25 Dec 2026 as @freejek, joined through Instagram; bio and link set, [first post](https://www.threads.com/@freejek/post/DhXOCr5o1F8) out. connected in Composio, see [Threads](#threads) |
+| [Threads](https://www.threads.com/@freejek) | Conversations: questions, not announcements | Live since 25 Dec 2026 as @freejek, joined through Instagram; bio and link set; connected in Composio, see [Threads](#threads) |
 | YouTube, X | Nobody yet | Reserve the name |
 
 Every account is registered to a freejek.org mailbox, never a private one. A person creates it: Instagram and X forbid automated sign-ups and browser automation. Posts then go out through the official APIs (Composio), which need an Instagram professional account and a Facebook page; Instagram takes only JPEG. Two-step sign-in on. Posts don't need the founder's OK (25 Dec 2026); messages to people do.
@@ -77,13 +77,13 @@ This renders every entry, checks that the text fits and each caption has 30 to 9
 
 ## Threads
 
-Two short questions a week, Sunday and Wednesday at 19:00 WIB, 500 bytes at most. Eight are scheduled from 27 Dec 2026 to 20 Jan 2027; texts and times are in [threads.json](threads.json).
+Two short questions a week, Sunday and Wednesday at 19:00 WIB, 500 bytes at most. Seven are scheduled from 30 Dec 2026 to 20 Jan 2027; texts and times are in [threads.json](threads.json).
 
 - **Where they wait:** in Threads itself, so they go out without a computer of ours. Change or delete one there: new thread, the drafts icon, Scheduled posts. The ones for 10 and 17 Jan still have their old text there, from before drivers could sign up; the new texts are in the file.
 - **How to schedule more:** the clock in the composer on threads.com, up to 75 days ahead according to press reports. Its times follow the computer's clock: 19:00 WIB is 12:00 on ours, which runs on UTC. The API can't schedule.
 - **Posting at once:** Composio posts as `freejek` through the Meta app "Freejek Poster" (unpublished, under the founder's Facebook account, @freejek is its only tester). It may read our profile and posts, and publish; it can't read replies, so look at those in the Threads app. Meta's access lasts 60 days unless it is renewed: if posting fails after 23 Feb 2027, connect it again in Composio.
 
-Out: 26 Dec, drivers can sign up. The [first one](https://www.threads.com/@freejek/post/DhXOCr5o1F8) (25 Dec) says that rides aren't open; the API may not delete it, so that is done in the app. The [question of 27 Dec](https://www.threads.com/@freejek/post/Dhc4MokjOuE) went out with its old text, which says the same: delete it in the app too, and only then post the one in the file.
+Out: [26 Dec](https://www.threads.com/@freejek/post/DhaY0MPoejl), drivers can sign up; [29 Dec](https://www.threads.com/@freejek/post/DhiECdloaFR), how much of Rp 20.000 reaches the driver. Two older posts said that rides weren't open, and are deleted. The API may not delete posts; that is done in the app.
 
 ## Facebook queue, January 2027
 
