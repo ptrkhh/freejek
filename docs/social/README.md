@@ -59,7 +59,7 @@ Made on 25 Dec 2026 as one set, to be sent in this order; the times are planned,
 | `ig-9`, `ig-5` | Published again 26 Dec | How to order; how drivers are checked. The first versions said that rides weren't open |
 | `ig-12` | [Published 26 Dec](https://www.instagram.com/p/DhaYvevoUx5/) | Drivers can sign up |
 | `ig-6`, `ig-8` | Published again 27 Dec ([ig-6](https://www.instagram.com/p/Dhb65NIjYDF/), [ig-8](https://www.instagram.com/p/Dhb65NojVjM/)) | What reaches the driver: the union SPAI's example, 29% gone; an example fare in Jakarta. The first versions said that rides weren't open |
-| `ig-10-1` to `ig-10-5` | 29 Dec, 19:00 | Carousel: how to sign up as a driver. Pin it |
+| `ig-10-1` to `ig-10-5` | [Published 29 Dec](https://www.instagram.com/p/DhiCR6TIGOP/) | Carousel: how to sign up as a driver. Pin it in the app |
 | `ig-11` | 31 Dec, 12:00 | How do you get home on New Year's Eve? |
 
 To be done in the app, because the API can neither delete nor edit:
