@@ -40,8 +40,10 @@ type server struct {
 }
 
 // serve starts the API on a database of its own, with a stand-in for Supabase's signing keys and Storage.
-func serve(t *testing.T, cfg Config) *server {
-	s := &server{t: t, app: storetest.DB(t), files: map[string]string{}}
+func serve(t *testing.T, cfg Config) *server { return serveOn(t, storetest.DB(t), cfg) }
+
+func serveOn(t *testing.T, db *store.DB, cfg Config) *server {
+	s := &server{t: t, app: db, files: map[string]string{}}
 	supa := httptest.NewServer(http.HandlerFunc(s.supabase))
 	t.Cleanup(supa.Close)
 	cfg.SupabaseURL, cfg.SecretKey, cfg.NoRateLimits = supa.URL, "secret", true

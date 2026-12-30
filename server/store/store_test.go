@@ -144,6 +144,19 @@ func TestRecords(t *testing.T) {
 		t.Fatalf("read back: %s", b)
 	}
 
+	var few []struct {
+		Fare   int
+		Pickup store.GeoPoint
+		Driver string
+	}
+	if err := db.Select(&few, "select fare, pickup, driver from trips where rider = {:u} order by fare limit 5", store.Params{"u": u.Id}); err != nil ||
+		len(few) != 1 || few[0].Fare != 12000 || few[0].Pickup.Lat != -6.2 || few[0].Driver != "" {
+		t.Fatalf("select: %v %v", few, err)
+	}
+	if err := db.Select(&few, "select fare from trips where fare < 0", nil); err != nil || len(few) != 0 {
+		t.Fatalf("select nothing: %v %v", few, err)
+	}
+
 	// '' compares as null, and a malformed id is simply not found, even inside a transaction.
 	err = db.RunInTransaction(func(tx *store.DB) error {
 		if _, err := tx.FindRecordById("trips", "nope"); !errors.Is(err, sql.ErrNoRows) {

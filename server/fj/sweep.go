@@ -99,6 +99,7 @@ func (f *fj) sweep() {
 func (f *fj) handBack(id string) {
 	var rider, driver, name, plate string
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
+		driver = ""
 		t, err := tx.FindRecordById("trips", id)
 		if err != nil || t.GetString("status") != "accepted" || time.Since(heard(t)) < patience(t) {
 			return err
@@ -134,6 +135,7 @@ func (f *fj) handBack(id string) {
 func (f *fj) closeStuck(id, status string) {
 	var name, plate string
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
+		name, plate = "", ""
 		t, err := tx.FindRecordById("trips", id)
 		if err != nil || t.GetString("status") != status {
 			return err

@@ -87,6 +87,8 @@ type fj struct {
 	warned   map[string]string // trip id -> what its driver was already warned about
 	reminded string            // the day staff were last reminded of what waits
 
+	unserved time.Time // when staff last heard of an order nobody took; under mu
+
 	inboxMu sync.Mutex
 	inbox   map[string]*inbox // user id -> notices for their Android app's next ping
 }

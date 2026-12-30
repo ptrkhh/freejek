@@ -314,7 +314,7 @@ func TestBookingBlockAndLimits(t *testing.T) {
 	}
 	trip := store.NewRecord("trips")
 	trip.Load(map[string]any{"rider": rider})
-	if !s.f.unavailable(trip, false)[driver] {
+	if !s.f.unavailable(trip)[driver] {
 		t.Fatal("the block doesn't hold for orders")
 	}
 

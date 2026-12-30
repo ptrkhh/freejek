@@ -171,7 +171,8 @@ func (db *DB) loadColumns() error {
 }
 
 // RunInTransaction runs fn in a serializable transaction, and again (up to 10 times) when it lost a race with
-// another one, so fn must not act outside the database. Called inside fn, it joins the transaction running.
+// another one, so fn must not act outside the database, and must start with a clean slate: what it left in variables
+// outside it is still there the second time. Called inside fn, it joins the transaction running.
 func (db *DB) RunInTransaction(fn func(tx *DB) error) error {
 	if db.tx != nil {
 		return fn(db)
@@ -296,6 +297,16 @@ func (db *DB) FindRecordsByFilter(table, filter, sort string, limit, offset int,
 		q += " offset " + strconv.Itoa(offset)
 	}
 	return db.records(table, q, args...)
+}
+
+// Select reads the rows of a query with {:name} parameters into out, a pointer to a slice of structs that name its
+// columns as JSON fields: for when whole records would be far more than is needed.
+func (db *DB) Select(out any, query string, params Params) error {
+	q, args, err := bind(query, []Params{params})
+	if err != nil {
+		return err
+	}
+	return db.QueryRow("select coalesce(jsonb_agg(x), '[]') from "+q+" x", args...).Scan(out)
 }
 
 func (db *DB) CountRecords(table, filter string, params ...Params) (int, error) {

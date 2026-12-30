@@ -247,6 +247,16 @@ func TestNobodyTookIt(t *testing.T) {
 	if got := s.hears(rider.Id, time.Second); got != "expired /" {
 		t.Fatalf("the rider heard %q", got)
 	}
+	// On a busy day one alert per order would bury an SOS.
+	other, ot := s.user("Rudi", "+6281234567891")
+	s.f.collect(other.Id)
+	s.want(s.post("/api/fj/trips", ot, order), 200, "a second order")
+	if got := s.hears(other.Id, 2*time.Second); got != "expired /" {
+		t.Fatalf("the second rider heard %q", got)
+	}
+	if got := s.hears(staff.Id, 300*time.Millisecond); got != "" {
+		t.Fatalf("staff heard %q again at once", got)
+	}
 	r := s.do("GET", "/api/fj/staff", st, nil)
 	if list := r.raw.Body.String(); !strings.Contains(list, `"area":"Menteng, Jakarta Pusat"`) || strings.Contains(list, "Rahasia") {
 		t.Fatalf("staff read %s", list)

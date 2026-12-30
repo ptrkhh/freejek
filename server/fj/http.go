@@ -27,7 +27,7 @@ import (
 type Event struct {
 	Request  *http.Request
 	Response http.ResponseWriter
-	Auth     *store.Record // the signed-in person's users row; nil for a guest
+	Auth     *store.Record // the signed-in person's users row; nil on public routes
 	wrote    bool
 }
 
@@ -178,14 +178,16 @@ func (f *fj) handle(mux *http.ServeMux, pattern string, auth bool, maxBody int64
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
-		if tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
-			e.Auth = f.signedIn(tok) // a bad token on a public route is a guest: the app may hold an old one
+		var err error
+		if auth {
+			if e.Auth, err = f.signedIn(r); err == nil && e.Auth == nil {
+				err = fail(http.StatusUnauthorized, "unauthorized")
+			}
 		}
-		if auth && e.Auth == nil {
-			_ = reply(e, fail(http.StatusUnauthorized, "unauthorized"))
-			return
+		if err == nil {
+			err = h(e)
 		}
-		if err := h(e); err != nil && !e.wrote {
+		if err != nil && !e.wrote {
 			f.send(e, err)
 		}
 	})
@@ -253,8 +255,10 @@ func (f *fj) https(next http.Handler) http.Handler {
 	})
 }
 
-// signedIn checks a Supabase access token and returns the person's users row, or nil.
-func (f *fj) signedIn(token string) *store.Record {
+// signedIn checks the request's Supabase access token and returns the person's users row, or nil for a guest or a token
+// that is no good. An error says nothing about the person: the database didn't answer.
+func (f *fj) signedIn(r *http.Request) (*store.Record, error) {
+	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	var c struct {
 		jwt.RegisteredClaims
 		Role string `json:"role"`
@@ -262,13 +266,13 @@ func (f *fj) signedIn(token string) *store.Record {
 	_, err := jwt.ParseWithClaims(token, &c, f.keys.key, jwt.WithValidMethods([]string{"ES256"}),
 		jwt.WithAudience("authenticated"), jwt.WithIssuer(f.cfg.SupabaseURL+"/auth/v1"), jwt.WithExpirationRequired())
 	if err != nil || c.Role != "authenticated" {
-		return nil
+		return nil, nil
 	}
 	u, err := f.app.FindRecordById("users", c.Subject)
-	if err != nil {
-		return nil
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
 	}
-	return u
+	return u, err
 }
 
 // keySet holds the project's public signing keys, fetched again when a token names one it doesn't know.
