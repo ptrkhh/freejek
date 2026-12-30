@@ -319,16 +319,16 @@ func coarse(p store.GeoPoint) store.GeoPoint {
 // nearby counts free drivers of a service within 3 km of p and estimates when the nearest could arrive, on the coarse grid.
 func (f *fj) nearby(p store.GeoPoint, service string) (n int, etaS int) {
 	p = coarse(p)
-	drivers, err := f.app.FindRecordsByFilter("drivers", available+" and vehicle_type = {:service} and geo_km(location, {:p}) <= 4",
-		"", 200, 0, store.Params{"since": fresh(), "service": service, "p": p})
+	var drivers []struct{ Location store.GeoPoint }
+	err := f.app.Select(&drivers, "select location from drivers where "+available+" and vehicle_type = {:service} and geo_km(location, {:p}) <= 4 and "+
+		"user_id not in (select driver from trips where driver is not null and "+liveStatuses+") limit 200", store.Params{"since": fresh(), "service": service, "p": p})
 	if err != nil {
 		return 0, 0
 	}
-	busy := f.busyDrivers()
 	best := math.Inf(1)
 	for _, d := range drivers {
-		away := haversine(coarse(d.GetGeoPoint("location")), p)
-		if away > 3000 || busy[d.GetString("user_id")] {
+		away := haversine(coarse(d.Location), p)
+		if away > 3000 {
 			continue
 		}
 		n++
@@ -342,17 +342,17 @@ func (f *fj) nearby(p store.GeoPoint, service string) (n int, etaS int) {
 
 // waitingRiders counts riders still waiting for a driver of a service within 3 km of p, on the coarse grid. Only those
 // who have taken a ride that counts (see complete): new accounts are free, and their orders alone mustn't raise a fare.
-// shortcut: loads whole trips to count them; use a COUNT query once requested trips nearby number in the hundreds.
 func (f *fj) waitingRiders(p store.GeoPoint, service string) (n int) {
 	p = coarse(p)
-	trips, err := f.app.FindRecordsByFilter("trips", "status = 'requested' and service = {:service} and geo_km(pickup, {:p}) <= 4 and "+
-		"exists (select 1 from trips ride where ride.rider = trips.rider and ride.status = 'completed' and ride.counted)",
-		"", 500, 0, store.Params{"service": service, "p": p})
+	var trips []struct{ Pickup store.GeoPoint }
+	err := f.app.Select(&trips, "select pickup from trips where status = 'requested' and service = {:service} and geo_km(pickup, {:p}) <= 4 and "+
+		"exists (select 1 from trips ride where ride.rider = trips.rider and ride.status = 'completed' and ride.counted) limit 500",
+		store.Params{"service": service, "p": p})
 	if err != nil {
 		return 0
 	}
 	for _, t := range trips {
-		if haversine(coarse(t.GetGeoPoint("pickup")), p) <= 3000 {
+		if haversine(coarse(t.Pickup), p) <= 3000 {
 			n++
 		}
 	}

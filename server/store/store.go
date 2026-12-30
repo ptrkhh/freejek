@@ -299,6 +299,16 @@ func (db *DB) FindRecordsByFilter(table, filter, sort string, limit, offset int,
 	return db.records(table, q, args...)
 }
 
+// Select reads the rows of a query with {:name} parameters into out, a pointer to a slice of structs that name its
+// columns as JSON fields: for when whole records would be far more than is needed.
+func (db *DB) Select(out any, query string, params Params) error {
+	q, args, err := bind(query, []Params{params})
+	if err != nil {
+		return err
+	}
+	return db.QueryRow("select coalesce(jsonb_agg(x), '[]') from "+q+" x", args...).Scan(out)
+}
+
 func (db *DB) CountRecords(table, filter string, params ...Params) (int, error) {
 	where, args, err := bind(filter, params)
 	if err != nil {

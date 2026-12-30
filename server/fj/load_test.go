@@ -676,6 +676,38 @@ func TestCost(t *testing.T) {
 	}
 }
 
+// What a quote or a look for drivers takes from the database must not grow with every ride going on: 5 GB a month is all
+// Supabase's free plan sends. With whole trips it was 5 kB for each ride, per quote.
+func TestLookupsStaySmall(t *testing.T) {
+	d := newDay(t, Config{Wave: time.Minute, SearchTimeout: time.Minute})
+	drivers, riders := d.drivers(40), d.people(41, "rider")
+	for i := range drivers {
+		d.riding(drivers[i], riders[i])
+	}
+	trip := store.NewRecord("trips")
+	trip.Load(map[string]any{"rider": riders[40].id, "service": "bike", "status": "expired", "pickup": A, "dropoff": B, "fare": 8000, "payment": "cash"})
+	if err := d.app.Save(trip); err != nil {
+		t.Fatal(err)
+	}
+	for what, do := range map[string]func(){
+		"a quote": func() {
+			d.call("quote", riders[40], "POST", "/api/fj/quote", map[string]any{"pickup": A, "dropoff": B})
+		},
+		"a look for drivers": func() { d.f.offer(trip, 10, "", false, false) },
+	} {
+		do() // so statements are prepared
+		before := d.link.in.Load()
+		do()
+		time.Sleep(50 * time.Millisecond)
+		if n := d.link.in.Load() - before; n == 0 || n > 10_000 {
+			t.Errorf("%s took %d bytes from the database", what, n)
+		}
+	}
+	if len(d.codes) > 0 {
+		t.Error(d.codes)
+	}
+}
+
 // report lists how long each kind of request took, and what went wrong.
 func (d *day) report(title string) {
 	d.mu.Lock()

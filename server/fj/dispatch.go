@@ -2,6 +2,7 @@ package fj
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -217,9 +218,9 @@ func (f *fj) waiting(id string, offers []string) bool {
 // again, drivers who missed it before count too.
 func (f *fj) offer(trip *store.Record, km float64, only string, standby, again bool) []string {
 	pickup := trip.GetGeoPoint("pickup")
-	filter := available + " and vehicle_type = {:service} and user_id != {:rider} and geo_km(location, {:p}) <= {:km}"
-	params := store.Params{"since": fresh(), "service": trip.GetString("service"), "rider": trip.GetString("rider"),
-		"p": pickup, "km": km, "only": only}
+	filter := available + " and vehicle_type = {:service} and user_id != {:rider} and geo_km(location, {:p}) <= {:km} and user_id not in (" + taken("{:trip}", "{:rider}") + ")"
+	params := store.Params{"trip": trip.Id, "rider": trip.GetString("rider"), "again": again, "paused": f.paused(),
+		"since": fresh(), "service": trip.GetString("service"), "p": pickup, "km": km, "only": only}
 	if only != "" {
 		filter += " and user_id = {:only}"
 	}
@@ -228,21 +229,21 @@ func (f *fj) offer(trip *store.Record, km float64, only string, standby, again b
 	}
 	span := f.cfg.Wave
 	if standby {
-		filter += " and location_at <= {:fresh}"
+		filter += " and location_at <= {:fresh} and exists (select 1 from devices where devices.user_id = drivers.user_id)" // a background app hears only of pushes
 		params["since"], params["fresh"] = store.NowDateTime().Add(-standbyFor), fresh()
 		span *= 2
 	}
-	drivers, err := f.app.FindRecordsByFilter("drivers", filter, "", 500, 0, params)
+	var drivers []struct {
+		User     string `json:"user_id"`
+		Location store.GeoPoint
+	}
+	err := f.app.Select(&drivers, "select user_id, location from drivers where "+filter+" order by geo_km(location, {:p}) limit "+strconv.Itoa(perWave), params)
 	if err != nil {
 		f.app.Logger().Error("dispatch: finding drivers failed", "trip", trip.Id, "error", err)
 	}
 	if err != nil || len(drivers) == 0 {
 		return nil
 	}
-	skip := f.unavailable(trip, again)
-	sort.Slice(drivers, func(i, j int) bool {
-		return haversine(drivers[i].GetGeoPoint("location"), pickup) < haversine(drivers[j].GetGeoPoint("location"), pickup)
-	})
 	rider, _ := f.app.FindRecordById("users", trip.GetString("rider"))
 	var ids, notify []string
 	var pickups []int
@@ -253,19 +254,12 @@ func (f *fj) offer(trip *store.Record, km float64, only string, standby, again b
 			return err
 		}
 		for _, d := range drivers {
-			if len(ids) == perWave {
-				break
-			}
-			user := d.GetString("user_id")
-			if skip[user] || standby && !reachable(tx, user) {
-				continue
-			}
 			o := store.NewRecord("offers")
 			o.Set("trip", t.Id)
-			o.Set("driver", user)
+			o.Set("driver", d.User)
 			o.Set("status", "pending")
 			o.Set("expires_at", store.NowDateTime().Add(span))
-			o.Set("pickup_m", int(haversine(d.GetGeoPoint("location"), pickup)))
+			o.Set("pickup_m", int(haversine(d.Location, pickup)))
 			o.Set("favorite", only != "")
 			for _, k := range []string{"service", "pickup", "pickup_address", "pickup_note", "dropoff", "dropoff_address", "route", "distance_m", "fare", "surge", "payment", "pay_with"} {
 				o.Set(k, t.Get(k))
@@ -278,11 +272,8 @@ func (f *fj) offer(trip *store.Record, km float64, only string, standby, again b
 				return err
 			}
 			ids = append(ids, o.Id)
-			notify = append(notify, user)
+			notify = append(notify, d.User)
 			pickups = append(pickups, o.GetInt("pickup_m"))
-		}
-		if len(ids) == 0 {
-			return nil
 		}
 		if again {
 			return nil
@@ -316,7 +307,7 @@ func (f *fj) call(trip *store.Record) bool {
 		filter += hasQRIS
 	}
 	d, err := f.app.FindFirstRecordByFilter("drivers", filter, store.Params{"u": driver, "service": trip.GetString("service")})
-	if driver == "" || err != nil || f.unavailable(trip, false)[driver] {
+	if driver == "" || err != nil || f.unavailable(trip)[driver] {
 		return false
 	}
 	_, _ = f.app.Exec("update drivers set woken_at = now() where id = $1", d.Id) // so that wake doesn't push them as well
@@ -341,7 +332,7 @@ func (f *fj) wake(trip *store.Record) int {
 	if err != nil {
 		return 0
 	}
-	skip := f.unavailable(trip, false)
+	skip := f.unavailable(trip)
 	sort.Slice(drivers, func(i, j int) bool {
 		return haversine(drivers[i].GetGeoPoint("location"), pickup) < haversine(drivers[j].GetGeoPoint("location"), pickup)
 	})
@@ -371,32 +362,28 @@ func (f *fj) wake(trip *store.Record) int {
 	return woke
 }
 
-// unavailable lists drivers who must not get this trip: asked already (unless their offer was withdrawn, or, with again,
-// ran out missedPause waves ago), answering another offer, on a trip, or blocked by or blocking the rider.
-// shortcut: loads every pending offer and live trip; index or cache them once there are thousands of drivers.
-func (f *fj) unavailable(trip *store.Record, again bool) map[string]bool {
-	skip := f.busyDrivers()
-	offers, _ := f.app.FindRecordsByFilter("offers", "(trip = {:t} and status != 'withdrawn') or status = 'pending'", "", 0, 0, store.Params{"t": trip.Id})
-	for _, o := range offers {
-		if again && o.GetString("status") == "expired" && time.Since(o.GetDateTime("updated").Time()) >= missedPause*f.cfg.Wave {
-			continue
-		}
-		skip[o.GetString("driver")] = true
-	}
-	blocks, _ := f.app.FindRecordsByFilter("ratings", "block = true and (author = {:r} or subject = {:r})", "", 0, 0, store.Params{"r": trip.GetString("rider")})
-	for _, b := range blocks {
-		skip[b.GetString("author")], skip[b.GetString("subject")] = true, true
-	}
-	return skip
+// taken selects the drivers who must not get a trip: asked already (unless their offer was withdrawn, or, with {:again},
+// ran out by {:paused}), answering another offer, on a trip, or blocked by or blocking the rider.
+func taken(trip, rider string) string {
+	return "select driver from trips where driver is not null and " + liveStatuses +
+		" union all select driver from offers where status = 'pending'" +
+		" union all select driver from offers where trip = " + trip + " and status <> 'withdrawn' and not ({:again} and status = 'expired' and updated <= {:paused})" +
+		" union all select unnest(array_remove(array[author, subject], null)) from ratings where block and (author = " + rider + " or subject = " + rider + ")"
 }
 
-func (f *fj) busyDrivers() map[string]bool {
-	busy := map[string]bool{}
-	trips, _ := f.app.FindRecordsByFilter("trips", liveStatuses, "", 0, 0)
-	for _, t := range trips {
-		busy[t.GetString("driver")] = true
+// paused is when an offer must have run out for its driver to be asked again.
+func (f *fj) paused() store.DateTime { return store.NowDateTime().Add(-missedPause * f.cfg.Wave) }
+
+func (f *fj) unavailable(trip *store.Record) map[string]bool {
+	var drivers []struct{ Driver string }
+	if err := f.app.Select(&drivers, taken("{:trip}", "{:rider}"), store.Params{"trip": trip.Id, "rider": trip.GetString("rider"), "again": false, "paused": f.paused()}); err != nil {
+		f.app.Logger().Error("dispatch: finding busy drivers failed", "trip", trip.Id, "error", err)
 	}
-	return busy
+	skip := map[string]bool{}
+	for _, d := range drivers {
+		skip[d.Driver] = true
+	}
+	return skip
 }
 
 // expire gives up on a trip nobody accepted in time.
@@ -442,23 +429,22 @@ const missedFor = 3 * time.Hour
 
 // tellMissed tells riders who lately found no driver that one has come online within reach. Once per order.
 func (f *fj) tellMissed(d *store.Record) {
-	trips, err := f.app.FindRecordsByFilter("trips", "status = 'expired' and cancelled_at > {:t} and service = {:service} and rider != {:driver} and "+
-		"geo_km(pickup, {:p}) <= {:km} and not exists (select 1 from trips later where later.rider = trips.rider and later.created > trips.created)",
-		"", 100, 0, store.Params{"t": store.NowDateTime().Add(-missedFor), "service": d.GetString("vehicle_type"),
-			"driver": d.GetString("user_id"), "p": d.GetGeoPoint("location"), "km": radii[len(radii)-1]})
+	var trips []struct{ ID, Rider string }
+	err := f.app.Select(&trips, "select id, rider from trips where status = 'expired' and cancelled_at > {:t} and service = {:service} and rider != {:driver} and "+
+		"geo_km(pickup, {:p}) <= {:km} and not exists (select 1 from trips later where later.rider = trips.rider and later.created > trips.created) and "+
+		"{:driver} not in ("+taken("trips.id", "trips.rider")+") limit 100",
+		store.Params{"t": store.NowDateTime().Add(-missedFor), "service": d.GetString("vehicle_type"), "driver": d.GetString("user_id"),
+			"p": d.GetGeoPoint("location"), "km": radii[len(radii)-1], "again": true, "paused": f.paused()})
 	if err != nil {
 		f.app.Logger().Error("telling riders of a driver", "error", err)
 	}
 	for _, t := range trips {
-		if f.unavailable(t, true)[d.GetString("user_id")] {
-			continue
-		}
 		f.mu.Lock()
-		told := f.missed[t.Id] // shortcut: in memory, so after a restart a rider may hear it twice
-		f.missed[t.Id] = true
+		told := f.missed[t.ID] // shortcut: in memory, so after a restart a rider may hear it twice
+		f.missed[t.ID] = true
 		f.mu.Unlock()
 		if !told {
-			f.notify(t.GetString("rider"), "driver_near", "/?lagi", 30*time.Minute)
+			f.notify(t.Rider, "driver_near", "/?lagi", 30*time.Minute)
 		}
 	}
 }
