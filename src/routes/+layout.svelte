@@ -11,6 +11,7 @@
 
   let { children } = $props();
   let online = $state(navigator.onLine);
+  let bar = $state(0); // the offline bar's height
   document.getElementById("loading")?.remove(); // app.html's text; the first screen is drawn in this same task
   boot();
   // After a deploy, the next navigation loads the new version instead of mixing old and new code.
@@ -27,11 +28,17 @@
   $effect(() => {
     document.documentElement.lang = lang.locale;
   });
+  // Every screen leaves --safe-top free, for a phone's status bar; so they all make room for the offline bar too.
+  $effect(() => {
+    const { style } = document.documentElement;
+    if (online) style.removeProperty("--safe-top");
+    else style.setProperty("--safe-top", bar + "px");
+  });
 </script>
 
 <svelte:window onclick={outside} ononline={() => (online = true)} onoffline={() => (online = false)} />
 {#if schema !== "public"}<p class="staging">STAGING</p>{/if}
-{#if !online}<p class="offline" role="alert">{t("Kamu sedang offline. Kami coba sambungkan lagi…")}</p>{/if}
+{#if !online}<p class="offline" role="alert" bind:offsetHeight={bar}>{t("Kamu sedang offline. Kami coba sambungkan lagi…")}</p>{/if}
 {@render children()}
 <Toasts />
 
@@ -59,7 +66,7 @@
     left: 0;
     right: 0;
     z-index: 90;
-    padding: calc(6px + var(--safe-top)) 16px 6px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px;
     background: var(--ink);
     color: var(--bg);
     text-align: center;

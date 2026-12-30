@@ -14,15 +14,15 @@
   import { renderSVG } from "uqr";
   import { android } from "#lib/android.ts";
   import { fj, openExternal, origin, q, sb, watch } from "#lib/api.ts";
-  import { due, followBookings } from "#lib/bookings.ts";
+  import { LATE_MS, due, followBookings } from "#lib/bookings.ts";
   import { boot, closed, enablePush, pushState, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
-  import { pickupTime, rupiah, whatsapp } from "#lib/fmt.ts";
+  import { pickupTime, rupiah, whatsapp, when } from "#lib/fmt.ts";
   import { haversine, position } from "#lib/geo.ts";
   import { share } from "#lib/share.ts";
-  import { keep, kept } from "#lib/kept.ts";
-import { toast } from "#lib/toast.svelte.ts";
+  import { keep, kept, keptBookings } from "#lib/kept.ts";
+  import { toast } from "#lib/toast.svelte.ts";
   import { live, open as openBooking, type Booking, type Offer, type Row, type Trip } from "#lib/types.ts";
 
   const PING_MS = 15000; // the server stops offering to a driver it hasn't heard from in 2 minutes
@@ -34,7 +34,11 @@ import { toast } from "#lib/toast.svelte.ts";
   let noGps = $state(false); // online, but the phone gives no position: the server then offers nothing
   let offers = $state<Offer[]>([]);
   let job = $state<Trip | null>(null);
-  let booked = $state<Booking[]>([]); // rides their regulars asked for later
+  let booked = $state<Booking[]>(keptBookings(session.user?.id).filter((b) => b.driver === session.user?.id)); // rides their regulars asked for later
+  // The server offers no order that would make them late for this one, and from half an hour before, none at all: see
+  // booked in server/fj/dispatch.go. The list is read twice a minute, and this with it.
+  const next = $derived(booked.find((b) => due(b, "driver")));
+  const paused = $derived(!!next && when(next.pickup_at).getTime() - Date.now() < LATE_MS);
   let earned = $state<{ id: string; fare: number }[]>([]); // today's trips
   const today = $derived({ fare: earned.reduce((s, x) => s + x.fare, 0), trips: earned.length });
   let busy = $state(false);
@@ -415,10 +419,10 @@ import { toast } from "#lib/toast.svelte.ts";
 
     <Sheet bind:height={sheetH} label={t("Order")}>
       {#if job}
-        {@const next = booked.filter((b) => due(b, "driver"))}
+        {@const soon = booked.filter((b) => due(b, "driver"))}
         <div class="stack">
-          {#if next.length}<p class="small muted">{t("Setelah perjalanan ini:")}</p>{/if}
-          <Booked list={next} as="driver" />
+          {#if soon.length}<p class="small muted">{t("Setelah perjalanan ini:")}</p>{/if}
+          <Booked list={soon} as="driver" />
           <Job trip={job} {me} {locate} onupdate={update} onclose={close} />
         </div>
       {:else if offer}
@@ -428,16 +432,19 @@ import { toast } from "#lib/toast.svelte.ts";
       {:else if driver?.online}
         <div class="stack">
           <div class="row waiting">
-            <span class="radar" aria-hidden="true"><span></span><Icon name={driver.vehicle_type} /></span>
+            <span class="radar" aria-hidden="true">{#if !paused}<span></span>{/if}<Icon name={paused ? "calendar" : driver.vehicle_type} /></span>
             <div class="grow">
-              <h2>{t("Mencari order di sekitar Anda")}</h2>
+              <h2>{paused ? t("Order dijeda sampai Anda menjemput {1}", next!.rider_name || t("Penumpang")) : t("Mencari order di sekitar Anda")}</h2>
               <p class="small muted">
-                {push === "granted"
+                {paused
+                  ? t("Supaya Anda tidak terlambat untuk pesanan {1}, order lain baru ditawarkan lagi setelahnya.", pickupTime(next!))
+                  : push === "granted"
                   ? t("Order baru akan berbunyi. Kalau Anda pindah ke aplikasi lain, order masih dikirim lewat notifikasi selama 15 menit, tapi driver yang membuka Freejek ditawari lebih dulu.")
                   : push === "unsupported" && !android
                     ? t("Order baru akan berbunyi, tapi hanya selama Freejek terbuka di layar. Begitu layar mati atau Anda membuka aplikasi lain, order berhenti masuk.")
                     : t("Biarkan aplikasi ini terbuka. Order baru akan berbunyi.")}
               </p>
+              {#if next && !paused}<p class="small">{t("Order yang membuat Anda terlambat untuk pesanan {1} tidak ditawarkan.", pickupTime(next))}</p>{/if}
             </div>
           </div>
           {#if noGps}
@@ -491,6 +498,7 @@ import { toast } from "#lib/toast.svelte.ts";
     <div class="row"><button class="icon-btn flat" aria-label={t("Menu")} onclick={() => (menu = true)}><Icon name="menu" /></button><span class="grow"></span><Bell /></div>
     {#if view === "loading"}
       <p class="muted" aria-busy="true">{failed ? t("Belum tersambung. Kami coba lagi…") : t("Memuat…")}</p>
+      <Booked list={booked} as="driver" />
     {:else if view === "review" && driver}
       <section class="stack">
         <h1>{driver.status === "pending" ? t("Pendaftaran sedang ditinjau") : driver.status === "rejected" ? t("Pendaftaran belum diterima") : t("Akun driver dibekukan")}</h1>
@@ -562,6 +570,9 @@ import { toast } from "#lib/toast.svelte.ts";
 </Dialog>
 
 <style>
+  .plain {
+    padding-top: calc(8px + var(--safe-top));
+  }
   main:not(.plain) {
     position: fixed;
     inset: 0;

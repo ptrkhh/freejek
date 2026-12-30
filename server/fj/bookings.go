@@ -403,6 +403,20 @@ func reminder(now, at time.Time) int {
 	return 0
 }
 
+// askAgain is when a request without an answer rings the driver once more, and the rider hears that it isn't certain: at
+// seven the evening before, or halfway to the deadline if it was made later than that.
+func askAgain(asked, answerBy, at time.Time) time.Time {
+	y, m, d := at.Date()
+	if evening := time.Date(y, m, d-1, 19, 0, 0, 0, at.Location()); evening.Sub(asked) > time.Hour {
+		return evening
+	}
+	wait := answerBy.Sub(asked) / 2
+	if asked.In(at.Location()).Day() != d {
+		wait = min(wait, time.Hour) // asked in the evening for the next day: halfway is in the middle of the night
+	}
+	return asked.Add(wait)
+}
+
 // sweepBookings reminds, ends what can't happen any more, and keeps fares legal.
 func (f *fj) sweepBookings() {
 	open, err := f.app.FindRecordsByFilter("bookings", openBooking, "", 0, 0)
@@ -454,6 +468,7 @@ func (f *fj) tend(id string) error {
 		case st == "accepted" && now.After(at.Add(missedAfter)):
 			endBooking(b, "missed", "")
 			missed = true
+			tell = []news{{"rider", "booking_missed"}, {"driver", "booking_missed_driver"}}
 		default:
 			// The zones may change with the fares. One without a tariff leaves the booking as it is, not at Rp 0.
 			zone := zoneOf(b.GetGeoPoint("pickup"))
@@ -478,6 +493,10 @@ func (f *fj) tend(id string) error {
 					}
 				}
 			}
+			if st == "asked" && b.GetInt("reminded") == 0 && !now.Before(askAgain(b.GetDateTime("created").Time(), b.GetDateTime("answer_by").Time(), at)) {
+				b.Set("reminded", 1) // a yes sets it anew, for the reminders below
+				tell = append(tell, news{"driver", "booking_again"}, news{"rider", "booking_silent"})
+			}
 			if n := reminder(now, at); st == "accepted" && n > b.GetInt("reminded") {
 				b.Set("reminded", n)
 				switch n {
@@ -495,8 +514,14 @@ func (f *fj) tend(id string) error {
 	if err != nil {
 		return err
 	}
+	ttl := time.Until(b.GetDateTime("pickup_at").Time())
+	if missed {
+		ttl = time.Hour
+	} else if b.GetString("status") == "asked" {
+		ttl = time.Until(b.GetDateTime("answer_by").Time())
+	}
 	for _, n := range tell {
-		f.notifyBooking(b, n.to, n.key, time.Until(b.GetDateTime("pickup_at").Time()))
+		f.notifyBooking(b, n.to, n.key, ttl)
 	}
 	if missed {
 		f.app.Logger().Warn("a booked driver never left", "booking", id, "driver", b.GetString("driver"))

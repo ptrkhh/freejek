@@ -8,7 +8,7 @@
   import { t } from "#lib/i18n.svelte.ts";
   import { time, when } from "#lib/fmt.ts";
   import { active, located, type Service, type TripStatus } from "#lib/types.ts";
-  import { STALE_MS } from "#lib/geo.ts";
+  import { STALE_MS, minutesLeft } from "#lib/geo.ts";
 
   // What GET /api/fj/share/{token} returns: just the status once the link has expired, more while it is live.
   type Shared = {
@@ -19,6 +19,7 @@
     dropoff?: Point;
     dropoff_address?: string;
     route?: string;
+    duration_s?: number;
     service?: Service;
     vehicle?: string;
     plate?: string;
@@ -47,7 +48,9 @@
       case "arrived":
         return t("{1} sudah di titik jemput", name);
       case "ongoing":
-        return t("Dalam perjalanan ke tujuan");
+        return driver && s.dropoff
+          ? t("Menuju tujuan · tiba sekitar {1}", time(new Date(Date.now() + minutesLeft({ ...s, pickup: s.pickup, dropoff: s.dropoff }, driver) * 60000)))
+          : t("Dalam perjalanan ke tujuan");
       case "completed":
         return s.completed_at ? t("Sudah sampai pukul {1}", time(s.completed_at)) : t("Sudah sampai");
       case "expired":

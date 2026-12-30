@@ -210,7 +210,7 @@ func TestRide(t *testing.T) {
 	// Anyone with the link can follow the trip for an hour after it ends; they see the driver's first name only.
 	sh := s.do("GET", "/api/fj/share/"+s.record("trips", trip).GetString("share_token"), "", nil)
 	s.want(sh, 200, "share link")
-	if sh.body["status"] != "completed" || sh.body["rider_phone"] != nil || (sh.body["driver_name"] != "Budi" && sh.body["driver_name"] != "Agus") {
+	if sh.body["status"] != "completed" || sh.body["rider_phone"] != nil || sh.body["duration_s"] != r.body["duration_s"] || (sh.body["driver_name"] != "Budi" && sh.body["driver_name"] != "Agus") {
 		t.Fatalf("share page: %v", sh.body)
 	}
 	s.want(s.do("GET", "/api/fj/share/not-a-real-token-at-all", "", nil), 404, "unknown share link")
