@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
-import androidx.core.content.ContextCompat
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,10 +23,22 @@ class MainActivity : TauriActivity() {
 
   /** What src/lib/android.ts calls. */
   inner class Bridge(private val webView: WebView) {
-    private var online = false
+    private var origin: String? = null // set while online
+    private var key = ""
     private var watching = false
 
     private fun service() = Intent(this@MainActivity, DriverService::class.java)
+
+    // Not startForegroundService: that crashes the app if the driver has just left it, and the service if it is stopped
+    // before it has begun.
+    private fun start() {
+      if (origin == null) return
+      try {
+        startService(service().putExtra("origin", origin).putExtra("key", key).putExtra("watching", watching))
+      } catch (e: IllegalStateException) { // in the background; the page asks again once it is back in front
+      }
+    }
+
     private fun may(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     @JavascriptInterface
@@ -36,15 +47,16 @@ class MainActivity : TauriActivity() {
       if (!may(Manifest.permission.ACCESS_FINE_LOCATION) && !may(Manifest.permission.ACCESS_COARSE_LOCATION)) return@runOnUiThread
       if (Build.VERSION.SDK_INT >= 33 && !may(Manifest.permission.POST_NOTIFICATIONS))
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) {}
-      ContextCompat.startForegroundService(this@MainActivity, service().putExtra("origin", origin).putExtra("key", key).putExtra("watching", watching))
-      online = true
+      this.origin = origin
+      this.key = key
+      start()
     }
 
     @JavascriptInterface
     fun offline() = runOnUiThread {
       webView.keepScreenOn = false
       stopService(service())
-      online = false
+      origin = null
     }
 
     @JavascriptInterface
@@ -61,7 +73,7 @@ class MainActivity : TauriActivity() {
     fun watching(on: Boolean) = runOnUiThread {
       watching = on
       if (!on) webView.keepScreenOn = false
-      if (online) ContextCompat.startForegroundService(this@MainActivity, service().putExtra("watching", on))
+      start()
     }
   }
 }
