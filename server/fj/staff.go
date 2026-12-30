@@ -70,11 +70,16 @@ func (f *fj) staffList(e *Event) error {
 		out["photo"], out["person"] = f.driverFile(d, "photo"), person(d.GetString("user_id"))
 		drivers = append(drivers, out)
 	}
-	rs, err := f.app.FindRecordsByFilter("reports", toAnswer, "created", 50, 0)
+	// An SOS comes first, the newest on top: a pile of complaints must not push it off the list.
+	sos, err := f.app.FindRecordsByFilter("reports", "kind = 'sos' and "+toAnswer, "-created", 50, 0)
 	if err != nil {
 		return err
 	}
-	for _, r := range rs {
+	rs, err := f.app.FindRecordsByFilter("reports", "kind <> 'sos' and "+toAnswer, "created", 50, 0)
+	if err != nil {
+		return err
+	}
+	for _, r := range append(sos, rs...) {
 		out := pick(r, "id", "kind", "text", "location", "created")
 		out["person"] = person(r.GetString("user_id"))
 		if id := r.GetString("trip"); id != "" {

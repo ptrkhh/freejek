@@ -60,7 +60,7 @@ sw.addEventListener("push", (e) => {
         data: { url: data.url || "/" },
         icon: "/icons/192x192.png",
         renotify: true,
-        vibrate: data.tag === "offer" ? [300, 150, 300, 150, 300] : [200],
+        vibrate: data.tag === "offer" || data.tag === "staff_sos" ? [300, 150, 300, 150, 300] : [200],
       } as NotificationOptions);
     })(),
   );

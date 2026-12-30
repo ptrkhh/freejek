@@ -82,6 +82,25 @@ func TestStaffReview(t *testing.T) {
 }
 
 // Every morning while something waits, staff hear of it again.
+// Fifty complaints older than an SOS neither push it off the list nor stand above it.
+func TestStaffSOSFirst(t *testing.T) {
+	s := serve(t, Config{})
+	staff, st := s.user("Sari", "")
+	if _, err := s.app.Exec("update users set staff = true where id = $1", staff.Id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.app.Exec("insert into reports (user_id, kind, text) select $1, 'other', 'x' from generate_series(1, 50)", staff.Id); err != nil {
+		t.Fatal(err)
+	}
+	_, at := s.user("Agus", "")
+	s.want(s.post("/api/fj/reports", at, map[string]any{"kind": "sos", "text": "tolong", "location": A}), 200, "an SOS")
+	r := s.do("GET", "/api/fj/staff", st, nil)
+	s.want(r, 200, "the staff list")
+	if rs := r.body["reports"].([]any); rs[0].(map[string]any)["kind"] != "sos" || len(rs) != 51 {
+		t.Fatalf("%d reports, first: %v", len(rs), rs[0])
+	}
+}
+
 func TestStaffReminder(t *testing.T) {
 	s := serve(t, Config{})
 	staff, _ := s.user("Sari", "")
