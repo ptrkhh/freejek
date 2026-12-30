@@ -273,3 +273,47 @@ func TestHEIC(t *testing.T) {
 		}
 	}
 }
+
+// Pings come all the time, from everyone. One that arrives while a driver takes an order must not make them lose their
+// turn: with 50 drivers online, one tap in eight on "accept" used to end in an error.
+func TestPingsDisturbNobody(t *testing.T) {
+	s := serve(t, Config{Wave: time.Minute, SearchTimeout: time.Minute})
+	rider, _ := s.user("Rina", "")
+	riding, tok := s.driver("Agus", nil)
+	free, _ := s.driver("Budi", nil)
+	trip := func(driver, status string) *store.Record {
+		r := store.NewRecord("trips")
+		r.Load(map[string]any{"rider": rider.Id, "driver": driver, "service": "bike", "status": status, "pickup": A, "dropoff": B, "fare": 8000, "payment": "cash"})
+		if err := s.app.Save(r); err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	ride, order := trip(riding.GetString("user_id"), "ongoing"), trip("", "expired")
+	// Now Postgres knows how small the tables are and reads them whole, and then any write to them counts as a conflict.
+	if _, err := s.app.Exec("analyze"); err != nil {
+		t.Fatal(err)
+	}
+	tries := 0
+	err := s.app.RunInTransaction(func(tx *store.DB) error { // as offerAction does
+		tries++
+		if _, err := tx.FindFirstRecordByFilter("trips", "driver = {:u} and "+liveStatuses, store.Params{"u": free.GetString("user_id")}); err == nil {
+			t.Error("the free driver has a trip")
+		}
+		if tries == 1 {
+			s.want(s.post("/api/fj/driver/ping", tok, A), 200, "ping")
+		}
+		o, err := tx.FindRecordById("trips", order.Id)
+		if err != nil {
+			return err
+		}
+		o.Set("driver", free.GetString("user_id"))
+		return tx.Save(o)
+	})
+	if err != nil || tries != 1 {
+		t.Errorf("it took %d tries: %v", tries, err)
+	}
+	if at := s.record("trips", ride.Id).GetGeoPoint("driver_location"); at.Lat != A["lat"] {
+		t.Error("the ping didn't move the driver on the rider's map:", at)
+	}
+}

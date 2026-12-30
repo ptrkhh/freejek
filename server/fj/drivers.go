@@ -288,8 +288,9 @@ func (f *fj) driverOnline(e *Event) error {
 	return e.JSON(http.StatusOK, d)
 }
 
-// driverPing records where a driver is (the app sends it every 10 s while online) and moves their marker on
-// the rider's map during a trip.
+// driverPing records where a driver is (the app sends it every 15 s while online, the Android app's service every 5) and
+// moves their marker on the rider's map during a trip. Not in a transaction: the pings of 50 drivers were enough to make
+// those of others, such as accepting an order, lose their races time after time.
 // shortcut: two writes per ping; keep positions in memory once thousands of drivers are online.
 func (f *fj) driverPing(e *Event) error {
 	background := false // the Android app's service, not the app itself
@@ -305,33 +306,15 @@ func (f *fj) driverPing(e *Event) error {
 		return reply(e, fail(http.StatusBadRequest, "outside_area"))
 	}
 	online := false
-	var trip *store.Record
-	err := f.app.RunInTransaction(func(tx *store.DB) error {
-		trip = nil
-		d, err := tx.FindFirstRecordByFilter("drivers", "user_id = {:u}", store.Params{"u": e.Auth.Id})
-		if err != nil {
-			return fail(http.StatusNotFound, "not_a_driver")
-		}
-		now := store.NowDateTime()
-		d.Set("location", p)
-		d.Set("location_at", now)
-		online = d.GetBool("online")
-		if err := tx.Save(d); err != nil {
-			return err
-		}
-		t, err := tx.FindFirstRecordByFilter("trips", "driver = {:u} and "+liveStatuses, store.Params{"u": e.Auth.Id})
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil
-		} else if err != nil {
-			return err // not "no trip": the app would believe it
-		}
-		t.Set("driver_location", p)
-		t.Set("driver_location_at", now)
-		trip = t
-		return tx.Save(t)
-	})
+	err := f.app.QueryRow("update drivers set location = $2, location_at = now() where user_id = $1 returning online", e.Auth.Id, p).Scan(&online)
+	if errors.Is(err, sql.ErrNoRows) {
+		return reply(e, fail(http.StatusNotFound, "not_a_driver"))
+	} else if err != nil {
+		return err
+	}
+	riding, err := f.app.Exec("update trips set driver_location = $2, driver_location_at = now() where driver = $1 and "+liveStatuses, e.Auth.Id, p)
 	if err != nil {
-		return reply(e, err)
+		return err // not "no trip": the app would believe it
 	}
 	out := map[string]any{"online": online}
 	if background {
@@ -339,6 +322,13 @@ func (f *fj) driverPing(e *Event) error {
 		return e.JSON(http.StatusOK, out)
 	}
 	// Supabase Realtime can miss a change, and a phone the reply to its own: the app shows the trip and the offer it has.
+	var trip *store.Record
+	if riding > 0 {
+		trip, err = f.app.FindFirstRecordByFilter("trips", "driver = {:u} and "+liveStatuses, store.Params{"u": e.Auth.Id})
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+	}
 	out["trip"] = trip
 	if o, err := f.app.FindFirstRecordByFilter("offers", "driver = {:u} and status = 'pending'", store.Params{"u": e.Auth.Id}); err == nil {
 		out["offer"] = o
@@ -371,11 +361,7 @@ func (f *fj) pinger(key string) *store.Record {
 	if err != nil || time.Now().Unix() > at || !hmac.Equal([]byte(key), []byte(f.pingKey(user, time.Unix(at, 0)))) {
 		return nil
 	}
-	u, err := f.app.FindRecordById("users", user)
-	if err != nil {
-		return nil
-	}
-	return u
+	return &store.Record{Id: user} // all a ping needs; one from a deleted account finds no driver
 }
 
 // driverLink shows who is behind a driver's personal link (freejek.org/d/<code>), which riders open to make
