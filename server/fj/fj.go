@@ -157,6 +157,8 @@ func (f *fj) routes(mux *http.ServeMux) {
 	auth("POST /api/fj/trips/{id}/message", f.sendMessage)
 	auth("POST /api/fj/trips/{id}/{action}", f.tripAction)
 	auth("POST /api/fj/offers/{id}/{action}", f.offerAction)
+	auth("POST /api/fj/bookings", f.createBooking)
+	auth("POST /api/fj/bookings/{id}/{action}", f.bookingAction)
 	f.handle(mux, "POST /api/fj/driver", true, 40<<20, f.saveDriver) // six photos or scans
 	auth("POST /api/fj/driver/online", f.driverOnline)
 	public("POST /api/fj/driver/ping", f.driverPing) // signed in, or with a ping key

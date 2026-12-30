@@ -178,7 +178,7 @@
       </label>
       <label class="check">
         <input type="checkbox" bind:checked={sharePhone} />
-        <span>{t("Boleh ditelepon driver atau penumpang selama perjalanan. Nomormu disembunyikan lagi setelah perjalanan selesai.")}</span>
+        <span>{t("Boleh ditelepon driver atau penumpang selama perjalanan, juga untuk pesanan nanti yang sudah diterima. Nomormu disembunyikan lagi setelah selesai.")}</span>
       </label>
       <label class="field">
         <span>{t("Kontak darurat")}</span>

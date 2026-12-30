@@ -36,27 +36,8 @@ func (f *fj) createTrip(e *Event) error {
 	if err := e.BindBody(&r); err != nil {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
 	}
-	if f.cfg.closed(r.Service) {
-		return reply(e, fail(http.StatusForbidden, "not_open"))
-	}
 	me := e.Auth
-	if me.GetString("phone") == "" {
-		return reply(e, fail(http.StatusBadRequest, "phone_required"))
-	}
-	if until, err := f.mayOrderFrom(me.Id); err != nil {
-		return err
-	} else if !until.IsZero() {
-		p := fail(http.StatusTooManyRequests, "too_many_cancels")
-		p.data = map[string]any{"until": until}
-		return reply(e, p)
-	}
-	if r.Payment == "" {
-		r.Payment = "cash"
-	}
-	if r.Payment != "cash" && r.Payment != "qris" {
-		return reply(e, fail(http.StatusBadRequest, "bad_payment"))
-	}
-	q, err := f.price(e.Request.Context(), r)
+	q, err := f.orderable(e, &r)
 	if err != nil {
 		return reply(e, err)
 	}
@@ -75,16 +56,8 @@ func (f *fj) createTrip(e *Event) error {
 		return reply(e, fail(http.StatusBadRequest, "bad_pay_with"))
 	}
 	if r.Driver != "" {
-		if _, err := f.app.FindFirstRecordByFilter("favorites", "user_id = {:u} and driver = {:d}", store.Params{"u": me.Id, "d": r.Driver}); err != nil {
-			return reply(e, fail(http.StatusBadRequest, "not_favorite"))
-		}
-		// They would never hear of it: a QRIS order goes only to drivers who have one.
-		if r.Payment == "qris" {
-			if n, err := f.app.CountRecords("drivers", "user_id = {:d}"+hasQRIS, store.Params{"d": r.Driver}); err != nil {
-				return err
-			} else if n == 0 {
-				return reply(e, fail(http.StatusBadRequest, "driver_no_qris"))
-			}
+		if err := f.regular(me.Id, r.Driver, r.Payment); err != nil {
+			return reply(e, err)
 		}
 	}
 	var trip *store.Record
@@ -107,6 +80,46 @@ func (f *fj) createTrip(e *Event) error {
 	}
 	f.dispatch(trip.Id)
 	return e.JSON(http.StatusOK, trip)
+}
+
+// orderable checks that the signed-in rider may order this ride, for now or for later, and prices it.
+func (f *fj) orderable(e *Event, r *tripReq) (*priced, error) {
+	if f.cfg.closed(r.Service) {
+		return nil, fail(http.StatusForbidden, "not_open")
+	}
+	if e.Auth.GetString("phone") == "" {
+		return nil, fail(http.StatusBadRequest, "phone_required")
+	}
+	if until, err := f.mayOrderFrom(e.Auth.Id); err != nil {
+		return nil, err
+	} else if !until.IsZero() {
+		p := fail(http.StatusTooManyRequests, "too_many_cancels")
+		p.data = map[string]any{"until": until}
+		return nil, p
+	}
+	if r.Payment == "" {
+		r.Payment = "cash"
+	}
+	if r.Payment != "cash" && r.Payment != "qris" {
+		return nil, fail(http.StatusBadRequest, "bad_payment")
+	}
+	return f.price(e.Request.Context(), *r)
+}
+
+// regular checks that a rider may ask for this driver by name: one of their favorites, whom they can pay that way.
+func (f *fj) regular(rider, driver, payment string) error {
+	if _, err := f.app.FindFirstRecordByFilter("favorites", "user_id = {:u} and driver = {:d}", store.Params{"u": rider, "d": driver}); err != nil {
+		return fail(http.StatusBadRequest, "not_favorite")
+	}
+	// They would never hear of it: a QRIS order goes only to drivers who have one.
+	if payment == "qris" {
+		if n, err := f.app.CountRecords("drivers", "user_id = {:d}"+hasQRIS, store.Params{"d": driver}); err != nil {
+			return err
+		} else if n == 0 {
+			return fail(http.StatusBadRequest, "driver_no_qris")
+		}
+	}
+	return nil
 }
 
 // mayOrderFrom is when a rider past cancelCap may order again, or zero if they may now. A no-show counts as a cancel:
@@ -188,7 +201,7 @@ func (f *fj) tripAction(e *Event) error {
 				f.notify(rider, "requeued", "/", 10*time.Minute)
 			}
 		case action == "cancel" && role == "driver" && st == "arrived":
-			if now.Time().Sub(t.GetDateTime("arrived_at").Time()) < noShowWait {
+			if now.Time().Sub(waitingSince(t)) < noShowWait {
 				return fail(http.StatusConflict, "too_early")
 			}
 			t.Load(map[string]any{"status": "cancelled", "cancelled_at": now, "cancelled_by": "driver", "cancel_reason": cut(body.Reason, 200)})
@@ -235,6 +248,15 @@ func (f *fj) tripAction(e *Event) error {
 	return e.JSON(http.StatusOK, trip)
 }
 
+// waitingSince is when the driver's wait at the pickup began: not before the time a rider booked, however early they came.
+func waitingSince(t *store.Record) time.Time {
+	arrived, booked := t.GetDateTime("arrived_at").Time(), t.GetDateTime("pickup_at").Time()
+	if booked.After(arrived) {
+		return booked
+	}
+	return arrived
+}
+
 // near says whether the driver's phone was at one end of the trip ("pickup" or "dropoff") within the last 2 minutes, by
 // its own account. On a trip under 1,250 m it has to be nearer, within 0.4 of the distance: the two ends then stay a
 // fifth of it apart (60 m on the shortest trip), so a phone that stays put, give or take its GPS, is never at both.
@@ -260,9 +282,10 @@ func complete(tx *store.DB, t *store.Record, by string) error {
 	return tx.Save(d)
 }
 
-// clearDriver undoes an accept: the trip goes back to the search without the driver's or rider's details.
+// clearDriver undoes an accept: the trip goes back to the search without the driver's or rider's details, nor the time it
+// was booked for, as the next driver leaves at once.
 func clearDriver(t *store.Record) {
-	for _, k := range []string{"driver", "accepted_at", "driver_location", "driver_location_at", "rider_name", "rider_phone",
+	for _, k := range []string{"driver", "pickup_at", "accepted_at", "driver_location", "driver_location_at", "rider_name", "rider_phone",
 		"rider_rating", "rider_rating_count", "driver_name", "driver_phone", "driver_photo", "driver_rating",
 		"driver_rating_count", "driver_trips", "vehicle", "plate", "driver_qris"} {
 		t.Set(k, nil)
@@ -279,6 +302,7 @@ func (f *fj) offerAction(e *Event) error {
 	}
 	me := e.Auth
 	var trip *store.Record
+	var booked []*store.Record
 	var tripID string
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
 		o, err := tx.FindRecordById("offers", id)
@@ -325,12 +349,18 @@ func (f *fj) offerAction(e *Event) error {
 			return err
 		}
 		trip = t
+		if booked, err = replaced(tx, t); err != nil {
+			return err
+		}
 		return withdrawOffers(tx, tripID)
 	})
 	if err != nil {
 		return reply(e, err)
 	}
 	f.kick(tripID)
+	for _, b := range booked {
+		f.notifyBooking(b, "driver", "booking_off_driver", time.Hour)
+	}
 	if trip == nil {
 		return e.JSON(http.StatusOK, map[string]any{"status": "declined"})
 	}
@@ -357,17 +387,11 @@ func blockRider(tx *store.DB, trip, driver string) error {
 
 // snapshot copies what each side needs to find the other. Phone numbers only with their owner's consent.
 func (f *fj) snapshot(t, rider, user, d *store.Record) {
-	phone := func(u *store.Record) string {
-		if u.GetBool("share_phone") {
-			return u.GetString("phone")
-		}
-		return ""
-	}
 	t.Load(f.card(user, d))
 	t.Load(map[string]any{
-		"rider_name": firstName(rider), "rider_phone": phone(rider),
+		"rider_name": firstName(rider), "rider_phone": sharedPhone(rider),
 		"rider_rating": percent(rider.GetInt("rating_up"), rider.GetInt("rating_count")), "rider_rating_count": rider.GetInt("rating_count"),
-		"driver_phone":  phone(user),
+		"driver_phone":  sharedPhone(user),
 		"driver_rating": percent(d.GetInt("rating_up"), d.GetInt("rating_count")), "driver_rating_count": d.GetInt("rating_count"),
 		"driver_trips": d.GetInt("trip_count"), "driver_qris": f.driverFile(d, "qris"),
 		"driver_location":    d.GetGeoPoint("location"),
@@ -375,10 +399,19 @@ func (f *fj) snapshot(t, rider, user, d *store.Record) {
 	})
 }
 
+func sharedPhone(user *store.Record) string {
+	if user.GetBool("share_phone") {
+		return user.GetString("phone")
+	}
+	return ""
+}
+
 // firstName is all a driver sees of a rider's name, as sign-up promises.
-func firstName(user *store.Record) string {
-	name, _, _ := strings.Cut(strings.TrimSpace(user.GetString("name")), " ")
-	return name
+func firstName(user *store.Record) string { return firstWord(user.GetString("name")) }
+
+func firstWord(s string) string {
+	s, _, _ = strings.Cut(strings.TrimSpace(s), " ")
+	return s
 }
 
 // card is how a rider recognises a driver, on a trip and in their favorites.

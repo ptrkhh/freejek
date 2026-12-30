@@ -1,15 +1,16 @@
 <script lang="ts" module>
   import type { QuoteOption, Row, Service } from "../types";
-  export type Order = { service: Service; picked?: boolean; /* the rider chose the vehicle */ payment: "cash" | "qris"; pay_with: number; pickup_note: string; driver: string };
+  export type Order = { service: Service; picked?: boolean; /* the rider chose the vehicle */ payment: "cash" | "qris"; pay_with: number; pickup_note: string; driver: string; at?: string /* for later: "2026-12-31T06:00" by the clock at the pickup, "2026-12-31T" until a time is chosen */ };
 </script>
 
 <script lang="ts">
+  import { tick } from "svelte";
   import Icon from "../Icon.svelte";
   import Dialog from "../Dialog.svelte";
   import type { Place, Quote } from "../types";
   import { closed, session } from "../session.svelte";
-  import { t } from "../i18n.svelte";
-  import { firstName, km, minutes, rupiah } from "../fmt";
+  import { lang, t } from "../i18n.svelte";
+  import { firstName, km, minutes, pickupTime, rupiah } from "../fmt";
   import { askDriver, inviteDriver } from "../share";
 
   let {
@@ -59,6 +60,31 @@
     if (order.pay_with && order.pay_with <= o.fare) order.pay_with = 0;
   }
 
+  // For later: one regular driver, by name. The days are those at the pickup, which may be a time zone away.
+  const HOUR = 3600e3;
+  const offset = $derived(quote?.utc_offset ?? 7);
+  const days = $derived(Array.from({ length: 8 }, (_, i) => new Date(Date.now() + offset * HOUR + i * 24 * HOUR)));
+  const later = $derived(order.at !== undefined);
+  const at = $derived(order.at?.length === 16 ? Date.parse(order.at + "Z") - offset * HOUR : 0);
+  const early = $derived(!!at && at < Date.now() + HOUR);
+  const far = $derived(at > Date.now() + 7 * 24 * HOUR);
+  const fare = (o: QuoteOption) => (later ? o.fare - o.surge : o.fare); // how busy it is now says nothing about then
+  $effect(() => {
+    if (!order.driver) delete order.at;
+  });
+
+  let times: HTMLElement | undefined = $state();
+  async function plan() {
+    if (!chosen) {
+      order.driver = (regulars.find((f) => f.service === order.service) ?? regulars[0]).driver;
+      regular();
+    }
+    order.pay_with = 0;
+    order.at ??= days[1].toISOString().slice(0, 11);
+    await tick();
+    times?.scrollIntoView({ block: "center" }); // it may be below the order button
+  }
+
   // An order for a regular driver is for what they drive.
   function regular() {
     const o = quote?.options.find((o) => o.service === favorites.find((f) => f.driver === order.driver)?.service);
@@ -103,20 +129,23 @@
           <span class="grow">
             <strong>{t(label[o.service])}</strong>
             <span class="muted small num">{km(o.distance_m)}{o.estimated ? "*" : ""} · ± {minutes(o.duration_s)}</span>
-            {#if o.surge}<span class="small surge">{t("Ramai: +{1} untuk driver", rupiah(o.surge))}</span>{/if}
+            {#if o.surge && !later}<span class="small surge">{t("Ramai: +{1} untuk driver", rupiah(o.surge))}</span>{/if}
           </span>
-          <strong class="num price">{rupiah(o.fare)}</strong>
+          <strong class="num price">{rupiah(fare(o))}</strong>
         </button>
       {/each}
     </div>
     <p class="small muted">
       <strong class="free">{t("Tanpa biaya aplikasi.")}</strong>
       {#if closed()}<!-- nobody drives yet -->
+      {:else if later}
+        {t("Ongkosnya tetap, kecuali tarif resminya berubah sebelum hari itu. Kalau begitu kami kabari, dan kamu bisa batal.")}
       {:else if option.drivers_nearby > 0}
         {t("{1} driver di sekitar · jemput ± {2}", option.drivers_nearby, minutes(option.pickup_eta_s))}
       {:else if chosen}
         {t("{1} sedang tidak online di dekatmu. Tanya dulu lewat WhatsApp, atau pesan saja: {1} kami kabari, dan driver lain yang dekat juga ditawari.", firstName(chosen))}
         <button class="why" onclick={() => askDriver(chosen, pickup.name || t("lokasi saya"), dropoff.name || t("tujuan saya"), option.fare)}>{t("Tanya {1}", firstName(chosen))}</button> ·
+        <button class="why" onclick={plan}>{t("Pesan untuk nanti")}</button> ·
       {:else}
         {t("Belum ada driver online di dekatmu. Kamu tetap bisa mencoba, atau ajak driver yang biasa mengantarmu.")}
         <button class="why" onclick={inviteDriver}>{t("Ajak driver langgananmu")}</button> ·
@@ -135,13 +164,53 @@
         <button class="btn primary block" onclick={inviteDriver}><Icon name="share" />{t("Ajak driver langgananmu")}</button>
       </div>
     {:else}
+      {#if regulars.length}
+        <label class="field">
+          <span>{t("Driver langganan")}</span>
+          <select bind:value={order.driver} onchange={regular}>
+            {#if !later}<option value="">{t("Siapa saja yang terdekat")}</option>{/if}
+            {#each regulars as f (f.id)}<option value={f.driver}>{later ? f.driver_name : t("Tawarkan dulu ke {1}", f.driver_name)}</option>{/each}
+          </select>
+        </label>
+        <fieldset class="stack">
+          <legend class="small"><strong>{t("Kapan dijemput")}</strong></legend>
+          <div class="row wrap">
+            <button class="chip" aria-pressed={!later} onclick={() => delete order.at}><Icon name="clock" size={18} />{t("Sekarang")}</button>
+            <button class="chip" aria-pressed={later} onclick={plan}><Icon name="calendar" size={18} />{t("Nanti")}</button>
+          </div>
+          {#if order.at !== undefined}
+            <div class="row" bind:this={times}>
+              <label class="field grow">
+                <span>{t("Hari")}</span>
+                <select bind:value={() => order.at!.slice(0, 10), (d) => (order.at = `${d}T${order.at!.slice(11)}`)}>
+                  {#each days as d, i (i)}
+                    {@const name = d.toLocaleDateString(lang.locale === "id" ? "id-ID" : "en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}
+                    <option value={d.toISOString().slice(0, 10)}>{i === 0 ? t("Hari ini") : i === 1 ? t("Besok") : name}</option>
+                  {/each}
+                </select>
+              </label>
+              <label class="field">
+                <span>{t("Jam ({1})", { 7: "WIB", 8: "WITA", 9: "WIT" }[offset] ?? "")}</span>
+                <input type="time" bind:value={() => order.at!.slice(11), (c) => (order.at = `${order.at!.slice(0, 10)}T${c}`)} />
+              </label>
+            </div>
+            {#if early || far}
+              <p class="error" role="alert">{early ? t("Pilih waktu paling cepat 1 jam dari sekarang.") : t("Pilih waktu paling lama 7 hari dari sekarang.")}</p>
+            {/if}
+            <p class="small muted">{t("Hanya {1} yang ditanya, dan belum pasti sampai dia menjawab. Untuk kereta atau pesawat, pilih waktu yang longgar.", firstName(chosen ?? ""))}</p>
+          {/if}
+        </fieldset>
+      {/if}
+
       <fieldset class="stack">
         <legend class="small"><strong>{t("Bayar ke driver")}</strong></legend>
         <div class="row wrap">
           <button class="chip" aria-pressed={order.payment === "cash"} onclick={() => (order.payment = "cash")}><Icon name="cash" size={18} />{t("Tunai")}</button>
           <button class="chip" aria-pressed={order.payment === "qris"} onclick={() => ((order.payment = "qris"), (order.pay_with = 0))}><Icon name="qr" size={18} />{t("QRIS driver")}</button>
         </div>
-        {#if order.payment === "cash"}
+        {#if order.payment === "cash" && later}
+          <p class="small muted">{t("Siapkan uang pas {1}.", rupiah(fare(option)))}</p>
+        {:else if order.payment === "cash"}
           <p class="small muted">{t("Uang yang kamu siapkan, supaya driver membawa kembalian:")}</p>
           <div class="row wrap">
             <button class="chip" aria-pressed={order.pay_with === 0} onclick={() => (order.pay_with = 0)}>{t("Uang pas")}</button>
@@ -149,6 +218,8 @@
               <button class="chip num" aria-pressed={order.pay_with === n} onclick={() => (order.pay_with = n)}>{rupiah(n)}</button>
             {/each}
           </div>
+        {:else if later}
+          <p class="small muted">{t("Kamu scan QRIS milik driver di akhir perjalanan. Uangnya langsung masuk ke rekening driver.")}</p>
         {:else}
           <p class="small muted">{t("Kamu scan QRIS milik driver di akhir perjalanan. Uangnya langsung masuk ke rekening driver. Order ini hanya ditawarkan ke driver yang punya QRIS.")}</p>
         {/if}
@@ -159,19 +230,12 @@
         <input bind:value={order.pickup_note} maxlength="140" placeholder={t("Contoh: depan Indomaret, pagar hijau")} />
       </label>
 
-      {#if regulars.length}
-        <label class="field">
-          <span>{t("Driver langganan")}</span>
-          <select bind:value={order.driver} onchange={regular}>
-            <option value="">{t("Siapa saja yang terdekat")}</option>
-            {#each regulars as f (f.id)}<option value={f.driver}>{t("Tawarkan dulu ke {1}", f.driver_name)}</option>{/each}
-          </select>
-        </label>
-      {/if}
-
       <div class="order">
-        <button class="btn primary block" disabled={busy} onclick={onorder}>
-          {busy ? t("Memesan…") : t("Pesan {1} · {2}", t(label[option.service]), rupiah(option.fare))}
+        <button class="btn primary block" disabled={busy || (later && (!at || early || far))} onclick={onorder}>
+          {#if busy}{t("Memesan…")}
+          {:else if !later}{t("Pesan {1} · {2}", t(label[option.service]), rupiah(option.fare))}
+          {:else if at}{t("Minta dijemput {1}", pickupTime({ pickup_at: new Date(at).toISOString(), utc_offset: offset }))}
+          {:else}{t("Pilih jam jemputnya")}{/if}
         </button>
       </div>
     {/if}
@@ -205,6 +269,9 @@
     padding: 10px 16px calc(16px + var(--safe-bottom));
     background: var(--bg);
     box-shadow: 0 -1px 0 var(--line);
+  }
+  .order .btn {
+    text-wrap: balance;
   }
   .route {
     padding: 4px 12px;

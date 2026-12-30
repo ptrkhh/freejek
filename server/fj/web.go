@@ -71,7 +71,7 @@ var public = map[string][2]string{
 }
 
 // appRoute says whether the app has a page there that isn't public: about one person, one driver or one trip.
-var appRoute = regexp.MustCompile(`^(akun|masuk|notifikasi|sandi|tim|riwayat(/[^/]+)?|driver/(daftar|pendapatan)|[ds]/[^/]+)$`).MatchString
+var appRoute = regexp.MustCompile(`^(akun|masuk|notifikasi|pesanan|sandi|tim|riwayat(/[^/]+)?|driver/(daftar|pendapatan)|[ds]/[^/]+)$`).MatchString
 
 // preview is index.html as search engines, WhatsApp and others should show a link to a page: they don't run the app, or
 // not at once, so they see what the server writes.

@@ -1,0 +1,415 @@
+package fj
+
+import (
+	"testing"
+	"time"
+
+	"github.com/ptrkhh/freejek/server/store"
+)
+
+// at is a booking's wall-clock time that long from now, in Jakarta.
+func at(d time.Duration) string { return time.Now().Add(d).In(wib).Format(clockLayout) }
+
+func booking(driver, when string) map[string]any {
+	return map[string]any{"pickup": A, "dropoff": B, "pickup_address": "Jl. Mawar 5", "dropoff_address": "Stasiun Gambir",
+		"pickup_note": "pagar hijau", "fare": 38000, "driver": driver, "at": when}
+}
+
+// regulars adds a rider with a regular driver, who is offline.
+func (s *server) regulars() (rider, rt, driver, dt string) {
+	r, rt := s.user("Rina Kartika", "+6281234567890")
+	d, dt := s.driver("Budi Santoso", nil)
+	s.want(s.post("/api/fj/d/"+d.GetString("code"), rt, map[string]any{}), 204, "saving the driver")
+	return r.Id, rt, d.GetString("user_id"), dt
+}
+
+func (s *server) exec(query string, args ...any) {
+	s.t.Helper()
+	if _, err := s.app.Exec(query, args...); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+// told waits until someone has n notices whose title or body holds text.
+func (s *server) told(user, text string, n int) {
+	s.t.Helper()
+	got := 0
+	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		got, _ = s.app.CountRecords("notices", "user_id = {:u} and position({:t} in title || ' ' || body) > 0", store.Params{"u": user, "t": text})
+		if got == n && n > 0 {
+			return
+		}
+	}
+	if got != n {
+		s.t.Fatalf("%d notices with %q, want %d", got, text, n)
+	}
+}
+
+// A booking from the rider's question to a normal trip.
+func TestBooking(t *testing.T) {
+	s := serve(t, Config{Wave: time.Second, SearchTimeout: time.Minute})
+	rider, rt, driver, dt := s.regulars()
+	other, _ := s.driver("Agus", nil)
+	const url = "/api/fj/bookings"
+
+	s.want(s.post(url, "", booking(driver, at(8*time.Hour))), 401, "booking without an account")
+	for what, c := range map[string]struct {
+		body map[string]any
+		code string
+	}{
+		"a driver who isn't a regular": {booking(other.GetString("user_id"), at(8*time.Hour)), "not_favorite"},
+		"nobody":                       {booking("", at(8*time.Hour)), "not_favorite"},
+		"half an hour ahead":           {booking(driver, at(30*time.Minute)), "too_soon"},
+		"nine days ahead":              {booking(driver, at(9*24*time.Hour)), "too_far_ahead"},
+		"no time":                      {booking(driver, "besok"), "bad_request"},
+	} {
+		if r := s.post(url, rt, c.body); r.code < 400 || r.body["code"] != c.code {
+			t.Errorf("booking %s: %d %v, want %s", what, r.code, r.body["code"], c.code)
+		}
+	}
+	low := booking(driver, at(8*time.Hour))
+	low["fare"] = 20000
+	if r := s.post(url, rt, low); r.body["code"] != "fare_changed" {
+		t.Fatalf("booking below the fare: %v", r.body)
+	}
+
+	when := at(8 * time.Hour)
+	r := s.post(url, rt, booking(driver, when))
+	s.want(r, 200, "booking")
+	id := r.body["id"].(string)
+	if r.body["fare"] != 38000.0 || r.body["status"] != "asked" || r.body["utc_offset"] != 7.0 || r.body["driver_phone"] != "" {
+		t.Fatalf("the booking: %v", r.body)
+	}
+	if again := s.post(url, rt, booking(driver, when)); again.body["id"] != id {
+		t.Fatal("asking twice, e.g. after a lost reply, makes two bookings")
+	}
+	s.told(driver, "38.000", 1)
+
+	// Who reads it: its two people, and the driver no longer than an offer.
+	const read = "select id from bookings where id = $1"
+	stranger, st := s.user("Sinta", "+6281234567899")
+	for user, want := range map[string]int64{rider: 1, driver: 1, stranger.Id: 0} {
+		if n, err := s.as(user, read, id); n != want || err != nil {
+			t.Errorf("%d rows read, want %d (%v)", n, want, err)
+		}
+	}
+	if _, err := s.as(rider, "update bookings set fare = 1 where id = $1", id); err == nil {
+		t.Error("a rider can change the booking directly")
+	}
+	b := s.record("bookings", id)
+	if b.GetString("rider_name") != "Rina" || b.GetString("rider_phone") != "" {
+		t.Errorf("before the yes the driver sees %q, %q", b.GetString("rider_name"), b.GetString("rider_phone"))
+	}
+
+	s.want(s.post(url+"/"+id+"/accept", st, nil), 404, "a stranger accepting")
+	s.want(s.post(url+"/"+id+"/accept", rt, nil), 403, "the rider accepting")
+	s.want(s.post(url+"/"+id+"/depart", dt, nil), 409, "leaving before saying yes")
+	s.want(s.post(url+"/"+id+"/accept", dt, nil), 200, "accepting")
+	s.told(rider, "bisa menjemput", 1)
+	if b = s.record("bookings", id); b.GetString("rider_phone") != "+6281234567890" {
+		t.Error("the driver can't call a rider who shares their number")
+	}
+	if r := s.post(url+"/"+id+"/depart", dt, nil); r.body["code"] != "not_yet" {
+		t.Fatalf("leaving 8 hours early: %d %v", r.code, r.body)
+	}
+
+	// An hour before, the driver sets out: from here it is a trip like any other.
+	s.exec("update bookings set pickup_at = now() + interval '60 minutes' where id = $1", id)
+	if r := s.post(url+"/"+id+"/depart", dt, nil); r.body["code"] != "go_online" {
+		t.Fatalf("leaving while offline: %d %v", r.code, r.body)
+	}
+	s.want(s.post("/api/fj/driver/online", dt, map[string]any{"online": true, "lat": -6.2, "lon": 106.821}), 200, "going online")
+	r = s.post(url+"/"+id+"/depart", dt, nil)
+	s.want(r, 200, "leaving")
+	trip := r.body["id"].(string)
+	if r.body["status"] != "accepted" || r.body["driver"] != driver || r.body["fare"] != 38000.0 || r.body["plate"] != "B 1234 XYZ" ||
+		r.body["pickup_note"] != "pagar hijau" || r.body["share_token"] == "" || r.body["rider_name"] != "Rina" {
+		t.Fatalf("the trip: %v", r.body)
+	}
+	if b = s.record("bookings", id); b.GetString("status") != "departed" || b.GetString("trip") != trip || b.GetString("rider_phone") != "" {
+		t.Fatalf("the booking after leaving: %s, trip %s", b.GetString("status"), b.GetString("trip"))
+	}
+	s.want(s.post(url+"/"+id+"/depart", dt, nil), 409, "leaving twice")
+
+	// Early at the pickup: the rider isn't late before the time they asked for.
+	s.want(s.post("/api/fj/trips/"+trip+"/arrive", dt, nil), 200, "arriving")
+	s.exec("update trips set arrived_at = now() - interval '61 minutes' where id = $1", trip)
+	s.want(s.post("/api/fj/trips/"+trip+"/cancel", dt, nil), 409, "a no-show before the agreed time")
+	s.f.sweep()
+	if st := s.record("trips", trip).GetString("status"); st != "arrived" {
+		t.Fatalf("closed before the agreed time: %s", st)
+	}
+	s.exec("update trips set pickup_at = now() - interval '5 minutes' where id = $1", trip)
+	s.want(s.post("/api/fj/trips/"+trip+"/cancel", dt, map[string]any{"reason": "x"}), 200, "a no-show after it")
+}
+
+// A driver who hands a booked trip back: the search goes on for the rider, without them and without the old time.
+func TestBookingHandedBack(t *testing.T) {
+	s := serve(t, Config{Wave: time.Second, SearchTimeout: time.Minute})
+	_, rt, driver, dt := s.regulars()
+	id := s.post("/api/fj/bookings", rt, booking(driver, at(2*time.Hour))).body["id"].(string)
+	s.want(s.post("/api/fj/bookings/"+id+"/accept", dt, nil), 200, "accepting")
+	s.exec("update bookings set pickup_at = now() + interval '50 minutes'")
+	s.want(s.post("/api/fj/driver/online", dt, map[string]any{"online": true, "lat": -6.2, "lon": 106.821}), 200, "going online")
+	trip := s.post("/api/fj/bookings/"+id+"/depart", dt, nil).body["id"].(string)
+	agus, _ := s.driver("Agus", map[string]any{"online": true, "location_at": ago(0)})
+	s.want(s.post("/api/fj/trips/"+trip+"/cancel", dt, map[string]any{"reason": "x"}), 200, "handing it back")
+	if s.pending(agus.GetString("user_id"), 3*time.Second) == "" {
+		t.Fatal("no other driver was asked")
+	}
+	if n, _ := s.app.CountRecords("offers", "driver = {:d} and status = 'pending'", store.Params{"d": driver}); n != 0 {
+		t.Fatal("offered again to the driver who gave it back")
+	}
+	if !s.record("trips", trip).GetDateTime("pickup_at").IsZero() {
+		t.Fatal("the next driver, on the way now, would have to wait for the old time")
+	}
+}
+
+// What the minute sweep does with open bookings.
+func TestBookingSweep(t *testing.T) {
+	s := serve(t, Config{Wave: time.Second, SearchTimeout: time.Minute})
+	rider, rt, driver, dt := s.regulars()
+	staff, _ := s.user("Sari", "")
+	s.exec("update users set staff = true where id = $1", staff.Id)
+	s.device(staff.Id)
+	book := func(yes bool) string {
+		t.Helper()
+		s.exec("delete from bookings")
+		s.exec("delete from notices")
+		r := s.post("/api/fj/bookings", rt, booking(driver, at(30*time.Hour)))
+		s.want(r, 200, "booking")
+		id := r.body["id"].(string)
+		if yes {
+			s.want(s.post("/api/fj/bookings/"+id+"/accept", dt, nil), 200, "accepting")
+			s.told(rider, "bisa menjemput", 1)
+		}
+		return id
+	}
+	status := func(id string) string { t.Helper(); return s.record("bookings", id).GetString("status") }
+
+	// No answer in time.
+	id := book(false)
+	s.f.sweep()
+	if status(id) != "asked" {
+		t.Fatal("ended before the driver had their time to answer")
+	}
+	s.exec("update bookings set answer_by = now() - interval '1 second'")
+	s.f.sweep()
+	if status(id) != "unanswered" {
+		t.Fatalf("no answer: %s", status(id))
+	}
+	s.told(rider, "belum dijawab", 1)
+
+	// Reminders, each once: an hour before, then half an hour before to the rider as well.
+	id = book(true)
+	s.exec("update bookings set reminded = 1, pickup_at = now() + interval '59 minutes'")
+	s.f.sweep()
+	s.f.sweep()
+	s.told(driver, "ketuk Berangkat", 1)
+	s.told(rider, "belum berangkat", 0)
+	s.exec("update bookings set pickup_at = now() + interval '29 minutes'")
+	s.f.sweep()
+	s.f.sweep()
+	s.told(driver, "ketuk Berangkat", 2)
+	s.told(rider, "belum berangkat", 1)
+	s.exec("update bookings set pickup_at = now() - interval '31 minutes'")
+	s.f.sweep()
+	if status(id) != "missed" {
+		t.Fatalf("nobody came: %s", status(id))
+	}
+	s.want(s.post("/api/fj/bookings/"+id+"/depart", dt, nil), 409, "leaving after it was given up")
+
+	// The official fare rises before the day; a fare inside the new band stays.
+	id = book(true)
+	s.f.sweep()
+	if f := s.record("bookings", id).GetInt("fare"); f != 38000 {
+		t.Fatalf("the fare moved by itself: %d", f)
+	}
+	old := tariffs["bike"]["II"]
+	tariffs["bike"]["II"] = tariff{Min: 12000, MinKm: 4, PerKm: 3000, MaxMin: 14000, MaxPerKm: 3300}
+	s.f.sweep()
+	tariffs["bike"]["II"] = old
+	if f := s.record("bookings", id).GetInt("fare"); f != 45000 {
+		t.Fatalf("after the tariff changed: %d", f)
+	}
+	s.told(rider, "45.000", 1)
+	s.told(driver, "45.000", 1)
+
+	// A driver who may not drive any more. Being checked again costs nothing until the last hour.
+	s.exec("update drivers set status = 'pending' where user_id = $1", driver)
+	s.f.sweep()
+	if status(id) != "accepted" {
+		t.Fatal("cancelled while there was still time to be checked")
+	}
+	s.exec("update drivers set status = 'suspended' where user_id = $1", driver)
+	s.f.sweep()
+	if status(id) != "cancelled" {
+		t.Fatalf("with a suspended driver: %s", status(id))
+	}
+	s.told(rider, "tidak jadi", 1)
+	s.exec("update drivers set status = 'approved' where user_id = $1", driver)
+
+	// Gone a week after the pickup, open ones never.
+	s.exec("update bookings set pickup_at = now() - interval '8 days'")
+	s.f.sweep()
+	if n, _ := s.app.CountRecords("bookings", ""); n != 0 {
+		t.Fatal("an old booking is kept, with where the rider lives")
+	}
+}
+
+// Two bookings a driver can't both do, and orders that would make them late for one.
+func TestBookingsThatClash(t *testing.T) {
+	s := serve(t, Config{Wave: 300 * time.Millisecond, SearchTimeout: time.Minute})
+	_, rt, driver, dt := s.regulars()
+	book := func(d time.Duration) string {
+		t.Helper()
+		r := s.post("/api/fj/bookings", rt, booking(driver, at(d)))
+		s.want(r, 200, "booking")
+		return r.body["id"].(string)
+	}
+	first, close, later := book(5*time.Hour), book(5*time.Hour+30*time.Minute), book(8*time.Hour)
+	s.want(s.post("/api/fj/bookings/"+first+"/accept", dt, nil), 200, "the first")
+	if r := s.post("/api/fj/bookings/"+close+"/accept", dt, nil); r.body["code"] != "overlap" {
+		t.Fatalf("half an hour later, 15 km away: %d %v", r.code, r.body)
+	}
+	s.want(s.post("/api/fj/bookings/"+later+"/accept", dt, nil), 200, "three hours later")
+	if r := s.post("/api/fj/bookings", rt, booking(driver, at(20*time.Hour))); r.body["code"] != "too_many_bookings" {
+		t.Fatalf("a fourth open booking: %d %v", r.code, r.body)
+	}
+
+	s.want(s.post("/api/fj/driver/online", dt, map[string]any{"online": true, "lat": -6.2, "lon": 106.821}), 200, "going online")
+	_, ot := s.user("Sinta", "+6281234567899")
+	order := func() string {
+		t.Helper()
+		r := s.post("/api/fj/trips", ot, map[string]any{"pickup": A, "dropoff": B, "fare": 99999})
+		s.want(r, 200, "ordering")
+		return r.body["id"].(string)
+	}
+	trip := order()
+	if s.pending(driver, 2*time.Second) == "" {
+		t.Fatal("no order although the booking is hours away")
+	}
+	s.want(s.post("/api/fj/trips/"+trip+"/cancel", ot, nil), 200, "cancelling")
+	s.exec("update bookings set pickup_at = now() + interval '70 minutes' where id = $1", first)
+	order()
+	if s.pending(driver, time.Second) != "" {
+		t.Fatal("offered a ride that makes them late for their regular")
+	}
+}
+
+func TestBookingBlockAndLimits(t *testing.T) {
+	s := serve(t, Config{Wave: time.Second, SearchTimeout: time.Minute})
+	rider, rt, driver, dt := s.regulars()
+	const url = "/api/fj/bookings"
+	id := s.post(url, rt, booking(driver, at(5*time.Hour))).body["id"].(string)
+	if r := s.do("DELETE", "/api/fj/account", dt, nil); r.body["code"] != "open_booking" {
+		t.Fatalf("a driver leaving with a booking open: %d %v", r.code, r.body)
+	}
+	s.want(s.post(url+"/"+id+"/block", rt, nil), 403, "the rider blocking")
+	s.want(s.post(url+"/"+id+"/block", dt, nil), 200, "blocking")
+	s.told(rider, "tidak bisa", 1)
+	if r := s.post(url, rt, booking(driver, at(6*time.Hour))); r.body["code"] != "driver_unavailable" {
+		t.Fatalf("asking a driver who blocked them: %d %v", r.code, r.body)
+	}
+	trip := store.NewRecord("trips")
+	trip.Load(map[string]any{"rider": rider})
+	if !s.f.unavailable(trip, false)[driver] {
+		t.Fatal("the block doesn't hold for orders")
+	}
+
+	// Asking and cancelling without end.
+	s.exec("delete from ratings")
+	s.exec("delete from bookings")
+	for i := range 10 {
+		r := s.post(url, rt, booking(driver, at(time.Duration(i+3)*time.Hour)))
+		s.want(r, 200, "booking")
+		s.want(s.post(url+"/"+r.body["id"].(string)+"/cancel", rt, nil), 200, "cancelling")
+	}
+	if r := s.post(url, rt, booking(driver, at(20*time.Hour))); r.body["code"] != "too_many_bookings" {
+		t.Fatalf("the eleventh in a day: %d %v", r.code, r.body)
+	}
+	s.want(s.do("DELETE", "/api/fj/account", rt, nil), 204, "leaving with none open")
+
+	s.f.cfg.Closed = "all"
+	if r := s.post(url, dt, booking(driver, at(5*time.Hour))); r.body["code"] != "not_open" {
+		t.Fatalf("booking while closed: %v", r.body)
+	}
+}
+
+func TestPickupClock(t *testing.T) {
+	for name, c := range map[string]struct {
+		lat, lon float64
+		want     int
+	}{"Jakarta": {-6.2, 106.8, 7}, "Banyuwangi": {-8.21, 114.37, 7}, "Palangkaraya": {-2.21, 113.92, 7}, "Denpasar": {-8.65, 115.22, 8},
+		"Banjarmasin": {-3.32, 114.59, 8}, "Makassar": {-5.15, 119.43, 8}, "Kupang": {-10.17, 123.6, 8}, "Manado": {1.49, 124.84, 8}, "Ambon": {-3.7, 128.18, 9}} {
+		if got := utcOffset(store.GeoPoint{Lat: c.lat, Lon: c.lon}); got != c.want {
+			t.Errorf("%s: UTC+%d, want +%d", name, got, c.want)
+		}
+	}
+	six := time.Date(2026, 12, 31, 6, 0, 0, 0, wib)
+	for now, want := range map[time.Time]int{
+		time.Date(2026, 12, 30, 18, 59, 0, 0, wib): 0,
+		time.Date(2026, 12, 30, 19, 0, 0, 0, wib):  1,
+		time.Date(2026, 12, 31, 4, 59, 0, 0, wib):  1,
+		time.Date(2026, 12, 31, 5, 0, 0, 0, wib):   2,
+		time.Date(2026, 12, 31, 5, 30, 0, 0, wib):  3,
+	} {
+		if got := reminder(now, six); got != want {
+			t.Errorf("at %s: reminder %d, want %d", now.Format("2 Jan 15:04"), got, want)
+		}
+	}
+}
+
+// The booked driver hasn't left, so the rider looks for another: the booking holds until one accepts, and whoever comes
+// first has the ride.
+func TestBookingReplaced(t *testing.T) {
+	s := serve(t, Config{Wave: 300 * time.Millisecond, SearchTimeout: time.Minute})
+	_, rt, driver, dt := s.regulars()
+	book := func() string {
+		t.Helper()
+		id := s.post("/api/fj/bookings", rt, booking(driver, at(2*time.Hour))).body["id"].(string)
+		s.want(s.post("/api/fj/bookings/"+id+"/accept", dt, nil), 200, "accepting")
+		s.exec("update bookings set pickup_at = now() + interval '25 minutes' where id = $1", id)
+		return id
+	}
+	order := func(to map[string]float64) string {
+		t.Helper()
+		r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": to, "fare": 99999, "pay_with": 100000})
+		s.want(r, 200, "ordering")
+		return r.body["id"].(string)
+	}
+	online := func(tok string) {
+		t.Helper()
+		s.want(s.post("/api/fj/driver/online", tok, map[string]any{"online": true, "lat": -6.2, "lon": 106.821}), 200, "going online")
+	}
+
+	// The booked driver leaves after all, while the rider is still searching.
+	id := book()
+	elsewhere := order(map[string]float64{"lat": -6.25, "lon": 106.8})
+	online(dt)
+	if r := s.post("/api/fj/bookings/"+id+"/depart", dt, nil); r.body["code"] != "rider_busy" {
+		t.Fatalf("leaving for a rider who is on their way elsewhere: %d %v", r.code, r.body)
+	}
+	s.want(s.post("/api/fj/trips/"+elsewhere+"/cancel", rt, nil), 200, "cancelling")
+	trip := order(B)
+	r := s.post("/api/fj/bookings/"+id+"/depart", dt, nil)
+	s.want(r, 200, "leaving")
+	if r.body["id"] != trip || r.body["driver"] != driver || r.body["fare"] != 38000.0 || r.body["pay_with"] != 0.0 {
+		t.Fatalf("the search didn't become the booked ride: %v", r.body)
+	}
+	s.want(s.post("/api/fj/trips/"+trip+"/cancel", rt, nil), 200, "cancelling")
+
+	// Another driver takes it first.
+	id = book()
+	agus, at := s.driver("Agus", map[string]any{"online": true, "location_at": ago(0)})
+	order(B)
+	if st := s.record("bookings", id).GetString("status"); st != "accepted" {
+		t.Fatalf("the booking ended before anyone else said yes: %s", st)
+	}
+	offer := s.pending(agus.GetString("user_id"), 3*time.Second)
+	s.want(s.post("/api/fj/offers/"+offer+"/accept", at, nil), 200, "Agus accepting")
+	if b := s.record("bookings", id); b.GetString("status") != "cancelled" || b.GetString("cancelled_by") != "rider" {
+		t.Fatalf("two drivers on their way to one rider: %s", b.GetString("status"))
+	}
+	s.told(driver, "Penumpang membatalkannya", 1)
+}

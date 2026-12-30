@@ -14,6 +14,14 @@ export const time = (d: string | Date) => when(d).toLocaleTimeString(loc(), { ho
 export const date = (d: string | Date) => when(d).toLocaleDateString(loc(), { day: "numeric", month: "short", year: "numeric" });
 export const dateTime = (d: string | Date) => `${date(d)}, ${time(d)}`;
 
+const zones: Record<number, string> = { 7: "WIB", 8: "WITA", 9: "WIT" };
+/** "Kam, 31 Des, 06.00 WIB": a booking's time by the clock at the pickup, wherever this phone is. */
+export function pickupTime(b: { pickup_at: string; utc_offset: number }): string {
+  const d = new Date(when(b.pickup_at).getTime() + b.utc_offset * 3600e3);
+  const day = d.toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  return `${day}, ${d.toLocaleTimeString(loc(), { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} ${zones[b.utc_offset]}`;
+}
+
 /** "+6281234567890" from "0812-3456-7890", "62812…" or "+62 812…"; "" when it isn't an Indonesian mobile number. */
 export function phone(input: string): string {
   const d = input.replace(/[^\d+]/g, "").replace(/^\+?62/, "0");

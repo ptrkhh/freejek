@@ -10,7 +10,7 @@
   import { fj, openExternal } from "../api";
   import { message } from "../errors";
   import { t } from "../i18n.svelte";
-  import { firstName, km, rupiah, when } from "../fmt";
+  import { firstName, km, rupiah, time, when } from "../fmt";
   import { haversine, navigateUrl } from "../geo";
   import { toast } from "../toast.svelte";
   import type { Point } from "../Map.svelte";
@@ -35,7 +35,9 @@
   const name = $derived(firstName(trip.rider_name) || t("Penumpang"));
   const target = $derived(trip.status === "ongoing" ? trip.dropoff : trip.pickup);
   const away = $derived(me ? haversine(me, target) : 0);
-  const waited = $derived(trip.arrived_at ? Math.max(0, now - when(trip.arrived_at).getTime()) : 0);
+  // Coming early to a booked ride doesn't make the rider late: as waitingSince in server/fj/trips.go.
+  const booked = $derived(trip.pickup_at ? when(trip.pickup_at).getTime() : 0);
+  const waited = $derived(trip.arrived_at ? Math.max(0, now - Math.max(booked, when(trip.arrived_at).getTime())) : 0);
   const reasons = ["Kendaraan bermasalah", "Penumpang minta dibatalkan", "Titik jemput terlalu jauh", "Lainnya"];
 
   onMount(() => {
@@ -140,14 +142,17 @@
       {/if}
     </p>
 
+    {#if booked && (trip.status === "accepted" || trip.status === "arrived")}
+      <p class="small"><strong>{t("Penumpang minta dijemput pukul {1}.", time(trip.pickup_at!))}</strong></p>
+    {/if}
     {#if trip.status === "accepted"}
       <button class="btn primary block big" disabled={busy} onclick={() => act("arrive")}>{t("Saya sudah sampai")}</button>
       <button class="btn ghost block" onclick={() => ((reason = ""), (cancelling = true))}>{t("Batalkan order")}</button>
     {:else if trip.status === "arrived"}
-      <p class="small muted">{t("Sudah menunggu {1}", clock(waited))}</p>
+      {#if now >= booked}<p class="small muted">{t("Sudah menunggu {1}", clock(waited))}</p>{/if}
       <button class="btn primary block big" disabled={busy || settling} onclick={() => act("start")}>{busy ? t("Mengirim…") : t("Penumpang sudah naik, mulai")}</button>
       <button class="btn ghost block" disabled={busy || waited < NO_SHOW_MS} onclick={() => ((reason = "Penumpang tidak datang"), (cancelling = true))}>
-        {waited < NO_SHOW_MS ? t("Penumpang tidak datang (bisa dalam {1})", clock(NO_SHOW_MS - waited)) : t("Penumpang tidak datang")}
+        {waited < NO_SHOW_MS ? t("Penumpang tidak datang (bisa dalam {1})", clock(NO_SHOW_MS - waited + Math.max(0, booked - now))) : t("Penumpang tidak datang")}
       </button>
     {:else}
       <button class="btn primary block big" disabled={busy} onclick={() => (finishing = true)}>{t("Sampai, selesaikan")}</button>

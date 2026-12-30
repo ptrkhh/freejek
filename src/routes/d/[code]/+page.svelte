@@ -99,6 +99,7 @@
       {:else}
         <p>{t("Pesan perjalanan ke {1}: ordermu ditawarkan kepadanya lebih dulu, dan {1} jadi driver langgananmu. Ongkosnya bisa kamu lihat dulu, tanpa akun.", name)}</p>
       {/if}
+      <p class="small">{t("Untuk nanti juga bisa, misalnya besok pagi: isi tujuan, lalu pilih “Nanti”.")}</p>
       <a class="btn primary block" href="/?d={encodeURIComponent(code)}">{t("Pesan ke {1}", name)}</a>
       {#if !d.favorite}
         <button class="btn block" disabled={busy} onclick={save}><Icon name="heart" />{t("Simpan dulu sebagai langganan")}</button>

@@ -2,7 +2,7 @@
 # Checks on the test site, staging.freejek.org, from a checkout with .env (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and
 # SUPABASE_DB_URL), Go, and for the browser ones Playwright with Chromium (PLAYWRIGHT: the folder holding it, by
 # default a global install of playwright or @playwright/mcp). Screenshots go to $OUT.
-#   test/staging/run.sh e2e [car]         two rides through the API, with database checks
+#   test/staging/run.sh e2e [car]         three rides through the API, with database checks
 #   test/staging/run.sh walk light dark   one ride in the browser, a screenshot of every screen in each theme (SERVICE=car: by car)
 #   test/staging/run.sh theme             the theme switch, signed out (SITE=https://freejek.org checks the live site)
 #   test/staging/run.sh push              which notices show while a Freejek page is on screen (SITE=… too)

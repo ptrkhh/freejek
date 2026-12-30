@@ -1,4 +1,4 @@
-// End-to-end check of the test site, staging.freejek.org: a rider and a driver through two rides, on the test site's
+// End-to-end check of the test site, staging.freejek.org: a rider and a driver through three rides, on the test site's
 // own tables (the "staging" schema of the live Supabase project). Never point it at the live site: the live server's
 // sweeps would meet test rows, and real riders could get test offers. Prints PASS/FAIL lines only (no emails, keys
 // or tokens). Run through run.sh.
@@ -262,6 +262,33 @@ try {
   const cancel = await call(A.sb, `trips/${t2.json?.id}/cancel`, { reason: "smoke test" });
   ok("rider cancels", cancel.status === 200, brief(cancel));
   ok("cancel arrives live", !!(await t2w.next((t) => t.status === "cancelled")));
+
+  // Ride 3: booked ahead with the driver who is now a favorite; it becomes a trip when they set out
+  const at = new Date(Date.now() + (7 * 60 + 80) * 60000).toISOString().slice(0, 16); // in 80 minutes, by Jakarta's clock
+  const bookedA = watch(A.sb, "bookings", `rider=eq.${A.id}`);
+  const bookedB = watch(B.sb, "bookings", `driver=eq.${B.id}`);
+  channels.push(bookedA, bookedB);
+  await Promise.all([bookedA.ready, bookedB.ready]);
+  const bk = await call(A.sb, "bookings", { pickup, dropoff, pickup_address: "Monas", dropoff_address: "Grand Indonesia", payment: "cash", service: SERVICE, fare: ride?.fare, driver: B.id, at });
+  ok("booking asked", bk.status === 200 && bk.json?.status === "asked" && bk.json?.utc_offset === 7, brief(bk));
+  ok("booking reaches the driver live", !!(await bookedB.next((b, ev) => ev === "INSERT" && b.id === bk.json?.id)));
+  ok("bookings not writable from the app", !!(await A.sb.from("bookings").update({ fare: 1 }).eq("id", bk.json?.id)).error);
+  ok("an account with an open booking stays", (await call(A.sb, "account", undefined, "DELETE")).json?.code === "open_booking");
+  const yes = await call(B.sb, `bookings/${bk.json?.id}/accept`, {});
+  ok("driver says yes", yes.status === 200 && yes.json?.status === "accepted", brief(yes));
+  ok("rider sees the yes live, with the driver's number", (await bookedA.next((b) => b.status === "accepted"))?.driver_phone === "+6281200000102");
+  const left = await call(B.sb, `bookings/${bk.json?.id}/depart`, {});
+  if (uuid.test(left.json?.id ?? "")) trips.push(left.json.id);
+  ok("driver sets out: a trip that is theirs", left.status === 200 && left.json?.status === "accepted" && left.json?.driver === B.id && !!left.json?.pickup_at, brief(left));
+  ok("rider reads that trip", ((await A.sb.from("trips").select("id").eq("id", left.json?.id)).data ?? []).length === 1);
+  ok("the numbers are gone from the booking", (await bookedA.next((b) => b.status === "departed"))?.driver_phone === "");
+  const arrived = await call(B.sb, `trips/${left.json?.id}/arrive`, {});
+  ok("driver arrives early", arrived.status === 200, brief(arrived));
+  const noShow = await call(B.sb, `trips/${left.json?.id}/cancel`, { reason: "smoke test" });
+  ok("no no-show before the agreed time", noShow.status === 409, brief(noShow));
+  const off = await call(A.sb, `trips/${left.json?.id}/cancel`, { reason: "smoke test" });
+  ok("rider cancels the booked ride", off.status === 200, brief(off));
+
   const stats1 = await call(null, "stats");
   // The driver never left the pickup, so the ride above completed but doesn't count.
   ok("a ride that never moved isn't counted", sql(`select 1 from ${SCHEMA}.trips where id = '${t1.json?.id}' and not counted`).rows.length === 1);
@@ -282,6 +309,8 @@ try {
   for (const c of channels) await step("stop live updates", () => c.stop());
   // First, as a driver's account is held for a week after a trip.
   if (trips.length) await step("delete trips", () => console.log("cleanup:", sql(`delete from ${SCHEMA}.trips where id in (${trips.map((t) => `'${t}'`).join(",")})`).tag));
+  // An open booking holds an account too.
+  if (people.length) await step("delete bookings", () => sql(`delete from ${SCHEMA}.bookings where rider in (${people.map((p) => `'${p.id}'`).join(",")})`));
   // Accounts go through the app's own route, which also removes a driver's files; SQL is the fallback.
   for (const p of people.filter((p) => !p.deleted))
     await step(`delete account ${p.name}`, async () => {

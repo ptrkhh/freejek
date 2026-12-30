@@ -562,6 +562,12 @@ func (f *fj) deleteAccount(e *Event) error {
 				return err
 			}
 		}
+		// The other one counts on the ride; ending it first tells them.
+		if n, err := tx.CountRecords("bookings", "(rider = {:u} or driver = {:u}) and "+openBooking, store.Params{"u": id}); err != nil {
+			return err
+		} else if n > 0 {
+			return fail(http.StatusConflict, "open_booking")
+		}
 		if err := held(tx, id); err != nil {
 			return err
 		}

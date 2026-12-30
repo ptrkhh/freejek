@@ -115,6 +115,7 @@
     <h2>{t("Tips untuk driver")}</h2>
     <ul class="tips">
       <li>{t("Lihat penilaian penumpang sebelum menerima order. Melewatkan order tidak ada hukumannya.")}</li>
+      <li>{t("Penumpang langganan bisa minta dijemput pada waktu tertentu. Terima hanya kalau Anda yakin bisa, pasang alarm, dan ketuk Berangkat saat mulai jalan.")}</li>
       <li>{t("Kalau penumpang tidak datang setelah 5 menit di titik jemput, Anda bisa membatalkan tanpa penalti.")}</li>
       <li>{t("Laporkan penumpang yang membahayakan dari Riwayat perjalanan. Anda juga bisa memblokirnya dari order yang masuk atau saat memberi nilai.")}</li>
     </ul>

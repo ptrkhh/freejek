@@ -19,7 +19,7 @@
     <li>{t("Gunakan nama dan nomor WhatsApp milikmu sendiri. Satu orang, satu akun.")}</li>
     <li>{t("Akun Freejek untuk orang berumur 18 tahun ke atas.")}</li>
     <li>{t("Jaga kata sandimu. Freejek tidak pernah memintanya.")}</li>
-    <li>{t("Kamu bisa menghapus akun dari halaman Akun, kecuali saat ada perjalanan yang berjalan atau laporan orang lain tentang perjalananmu yang belum selesai. Driver baru bisa menghapusnya 7 hari setelah perjalanan terakhir.")}</li>
+    <li>{t("Kamu bisa menghapus akun dari halaman Akun, kecuali saat ada perjalanan yang berjalan, pesanan untuk nanti, atau laporan orang lain tentang perjalananmu yang belum selesai. Driver baru bisa menghapusnya 7 hari setelah perjalanan terakhir.")}</li>
   </ul>
 
   <h2>{t("Ongkos dan pembayaran")}</h2>
@@ -27,6 +27,7 @@
     <li>{t("Ongkos ditampilkan sebelum memesan dan tidak berubah selama perjalanan ke tujuan yang sama.")}</li>
     <li>{t("Penumpang membayar langsung ke driver, tunai atau lewat QRIS milik driver, sebesar ongkos di aplikasi. Driver tidak boleh meminta lebih.")}</li>
     <li>{t("Membatalkan pesanan tidak dikenai biaya.")}</li>
+    <li>{t("Pesanan untuk nanti baru pasti setelah driver menerimanya, dan bisa batal kalau driver berhalangan. Kalau tarif resminya berubah sebelum hari itu, ongkosnya ikut berubah dan kami mengabari kalian berdua.")}</li>
     <li>{t("Membatalkan sebelum ada driver yang menerima selalu boleh. Kalau dalam 6 jam ada 5 pesananmu yang batal setelah driver menerimanya, karena kamu batalkan atau kamu tidak datang ke titik jemput, kamu baru bisa memesan lagi setelah pembatalan pertama dari kelimanya lewat 6 jam.")}</li>
   </ul>
 

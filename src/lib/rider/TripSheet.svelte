@@ -94,6 +94,9 @@
     {#if trip.status === "arrived"}
       <p class="small muted">{t("Menunggu sejak {1}. Cocokkan plat nomor sebelum naik.", time(trip.arrived_at ?? trip.updated))}</p>
     {/if}
+    {#if trip.pickup_at && (trip.status === "accepted" || trip.status === "arrived")}
+      <p class="small">{t("Kamu minta dijemput pukul {1}. Driver boleh datang lebih awal.", time(trip.pickup_at))}</p>
+    {/if}
     {#if stale}
       <p class="small stale">
         {t("Posisi driver terakhir {1} menit lalu.", Math.floor(age / 60000))}
