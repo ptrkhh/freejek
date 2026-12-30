@@ -17,8 +17,10 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import java.net.HttpURLConnection
@@ -37,15 +39,20 @@ class DriverService : Service(), LocationListener {
   companion object {
     private const val ONLINE = 1
     private const val PING_S = 5L // an order is offered for 15 seconds
+    private const val QUIET_MS = 120_000L // a position comes every 4 seconds, also while standing still
   }
 
   @Volatile private var origin = ""
   @Volatile private var key = ""
   @Volatile private var watching = false // the app's driver screen is open; it pings and rings by itself while in front
   @Volatile private var at: Location? = null
+  @Volatile private var heard = 0L // when the last position came, on the phone's running clock
+  private var lost = false
+  private var asked = 0L // when it last asked for positions again
   private var loop: ScheduledExecutorService? = null
   private var lock: PowerManager.WakeLock? = null
   private val notifications by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
+  private val saved by lazy { getSharedPreferences("driver", Context.MODE_PRIVATE) }
   private val locations by lazy { getSystemService(Context.LOCATION_SERVICE) as LocationManager }
 
   override fun onBind(intent: Intent?): IBinder? = null
@@ -55,41 +62,57 @@ class DriverService : Service(), LocationListener {
     try {
       ServiceCompat.startForeground(this, ONLINE, online(), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
     } catch (e: Exception) { // location was switched off for the app, or it is no longer in front
-      stopSelf()
+      stopped()
       return START_NOT_STICKY
     }
-    origin = intent?.getStringExtra("origin") ?: origin
-    key = intent?.getStringExtra("key") ?: key
-    watching = intent?.getBooleanExtra("watching", watching) ?: watching
+    // No intent: Android starts it again after killing it. It could bring the last intent back (START_REDELIVER_INTENT),
+    // but only after twice the time the driver had been online.
+    if (intent != null) saved.edit().putString("origin", intent.getStringExtra("origin")).putString("key", intent.getStringExtra("key"))
+      .putBoolean("watching", intent.getBooleanExtra("watching", false)).apply()
+    origin = saved.getString("origin", null) ?: ""
+    key = saved.getString("key", null) ?: ""
+    watching = saved.getBoolean("watching", false)
     if (loop == null) begin()
-    return START_NOT_STICKY
+    return START_STICKY
   }
 
-  @SuppressLint("MissingPermission", "WakelockTimeout") // mayLocate; released in onDestroy
+  @SuppressLint("WakelockTimeout") // released in onDestroy
   private fun begin() {
-    val providers = locations.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
-    for (p in providers) {
-      try {
-        locations.getLastKnownLocation(p)?.let(::onLocationChanged)
-        locations.requestLocationUpdates(p, 4000, 0f, this, mainLooper)
-      } catch (e: SecurityException) { // GPS needs the precise permission; the others still work
-      }
-    }
+    notifications.cancel("stopped", 2)
+    heard = SystemClock.elapsedRealtime()
+    locate()
     lock = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "freejek:driver").apply { acquire() }
     loop = Executors.newSingleThreadScheduledExecutor().also {
       it.scheduleWithFixedDelay({ try { ping() } catch (e: Exception) { } }, 0, PING_S, TimeUnit.SECONDS) // offline: the next one tries again
     }
   }
 
+  @SuppressLint("MissingPermission") // MainActivity asked
+  private fun locate() {
+    locations.removeUpdates(this)
+    val providers = locations.getProviders(false).filter { it != LocationManager.PASSIVE_PROVIDER } // also what is off: it may come on
+    for (p in providers) {
+      try {
+        if (at == null) locations.getLastKnownLocation(p)?.let(::onLocationChanged)
+        locations.requestLocationUpdates(p, 4000, 0f, this, mainLooper)
+      } catch (e: SecurityException) { // GPS needs the precise permission; the others still work
+      }
+    }
+  }
+
   override fun onDestroy() {
     loop?.shutdownNow()
+    loop = null
     locations.removeUpdates(this)
     lock?.release()
+    notifications.cancel("lost", 2)
+    saved.edit().clear().apply()
     super.onDestroy()
   }
 
   // GPS beats a cell tower's guess, unless GPS has been quiet for a while.
   override fun onLocationChanged(l: Location) {
+    heard = SystemClock.elapsedRealtime()
     val old = at
     if (old == null || l.accuracy <= old.accuracy * 2 || l.time - old.time > 20_000) at = l
   }
@@ -104,8 +127,19 @@ class DriverService : Service(), LocationListener {
     .any { it.processName == packageName && it.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND }
 
   private fun ping() {
-    val l = at ?: return
     if (watching && inFront()) return
+    // Location switched off, no signal, or a phone that stops GPS in the background: the driver can't tell otherwise.
+    val now = SystemClock.elapsedRealtime()
+    if (lost != (now - heard > QUIET_MS)) {
+      lost = !lost
+      if (lost) show(JSONObject().put("tag", "lost").put("title", getString(R.string.lost_title)).put("body", getString(R.string.lost_body)))
+      else notifications.cancel("lost", 2)
+    }
+    if (lost && now - asked > QUIET_MS) { // Android keeps refusing what was asked while location was off, also once it is on
+      asked = now
+      Handler(mainLooper).post { if (loop != null) locate() }
+    }
+    val l = at ?: return
     val c = URL("$origin/api/fj/driver/ping").openConnection() as HttpURLConnection
     try {
       c.connectTimeout = 8000
@@ -122,13 +156,17 @@ class DriverService : Service(), LocationListener {
           if (!r.getBoolean("online")) stopSelf()
         }
         401, 404 -> { // the key's day is over, or the account is gone
-          show(JSONObject().put("tag", "stopped").put("title", getString(R.string.stopped_title)).put("body", getString(R.string.stopped_body)))
-          stopSelf()
+          stopped()
         }
       }
     } finally {
       c.disconnect()
     }
+  }
+
+  private fun stopped() {
+    show(JSONObject().put("tag", "stopped").put("title", getString(R.string.stopped_title)).put("body", getString(R.string.stopped_body)))
+    stopSelf()
   }
 
   private fun channels() {

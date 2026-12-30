@@ -85,6 +85,11 @@ try {
   await api(rider, `trips/${trip.id}/cancel`, {});
   await until("so does the rider cancelling", 30, () => notified("Penumpang membatalkan"));
   await until("the order's own notification has ended", 30, () => !notified("Order baru"));
+  const service = adb("shell", "pidof", APP + ":driver").trim();
+  adb("shell", "kill", "-9", service);
+  await until("killed too, the service comes back by itself", 60, () => serving() && !adb("shell", "ps", "-A").includes(` ${service} `));
+  adb("emu", "geo", "fix", String(A.lon + 0.004), String(A.lat));
+  await until("and the server hears the phone move again", 60, () => sql(`select 1 from ${SCHEMA}.drivers where user_id = '${driver.id}' and location_at > now() - interval '20 seconds' and location::text like '%106.831%'`).length);
   await api(driver, "driver/online", { online: false, ...A });
   await until("the service stops when the driver goes offline elsewhere", 30, () => !serving());
   back(); await sleep(2500); serve("not.a.key"); elsewhere();

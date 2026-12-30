@@ -1,4 +1,5 @@
 import type { User } from "@supabase/supabase-js";
+import { android } from "./android";
 import { fj, q, sb } from "./api";
 import { setLocale } from "./i18n.svelte";
 import { keep, keepBookings } from "./kept";
@@ -41,6 +42,7 @@ function show(user: Row | null) {
     keep("rider", null);
     keep("driver", null);
     keepBookings([]);
+    android?.offline(); // or its service goes on sending where this phone is
   }
   if (arrived) renewPush();
 }

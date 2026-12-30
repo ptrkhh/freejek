@@ -47,6 +47,12 @@
   let width = $state(0);
   let push = $state(pushState());
   let linkOpen = $state(false);
+  let rings = $state(android?.rings?.() ?? true); // the app's own notifications
+  const unlocated = $derived(
+    android
+      ? t("Lokasi Anda tidak terbaca, jadi order tidak ditawarkan ke Anda. Nyalakan lokasi dan izinkan untuk Freejek di pengaturan ponsel.")
+      : t("Lokasi Anda tidak terbaca, jadi order tidak ditawarkan ke Anda. Nyalakan GPS dan izinkan lokasi untuk Freejek di pengaturan browser."),
+  );
   const support = $derived(session.config?.support);
   const bike = $derived(session.config?.tariffs.bike?.II); // Jabodetabek, where we start: see zoneOf in server/fj/fare.go
   const car = $derived(session.config?.tariffs.car?.II);
@@ -73,6 +79,7 @@
     android?.watching(true);
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
+      rings = android?.rings?.() ?? true;
       if (driver?.online) {
         keepAwake();
         background();
@@ -273,7 +280,7 @@
     busy = true;
     try {
       const at = online ? await position(10000) : me;
-      if (online && !at) return toast(t("Lokasi Anda tidak terbaca, jadi order tidak ditawarkan ke Anda. Nyalakan GPS dan izinkan lokasi untuk Freejek di pengaturan browser."));
+      if (online && !at) return toast(unlocated);
       if (at) me = at;
       driver = await fj<Row>("driver/online", { online, ...(at ?? { lat: 0, lon: 0 }) });
       if (online) {
@@ -342,6 +349,7 @@
 
   async function ping() {
     if (!me) return;
+    if (android && document.visibilityState !== "visible") return; // its service has the position; ours stopped when we were left
     lastSent = Date.now();
     lastAt = me;
     const sent = performance.now();
@@ -440,18 +448,23 @@
                   ? t("Supaya Anda tidak terlambat untuk pesanan {1}, order lain baru ditawarkan lagi setelahnya.", pickupTime(next!))
                   : push === "granted"
                   ? t("Order baru akan berbunyi. Kalau Anda pindah ke aplikasi lain, order masih dikirim lewat notifikasi selama 15 menit, tapi driver yang membuka Freejek ditawari lebih dulu.")
-                  : push === "unsupported" && !android
-                    ? t("Order baru akan berbunyi, tapi hanya selama Freejek terbuka di layar. Begitu layar mati atau Anda membuka aplikasi lain, order berhenti masuk.")
-                    : t("Biarkan aplikasi ini terbuka. Order baru akan berbunyi.")}
+                  : android
+                    ? t("Order baru akan berbunyi, juga saat Anda membuka aplikasi lain atau layar mati.")
+                    : push === "unsupported"
+                      ? t("Order baru akan berbunyi, tapi hanya selama Freejek terbuka di layar. Begitu layar mati atau Anda membuka aplikasi lain, order berhenti masuk.")
+                      : t("Biarkan aplikasi ini terbuka. Order baru akan berbunyi.")}
               </p>
               {#if next && !paused}<p class="small">{t("Order yang membuat Anda terlambat untuk pesanan {1} tidak ditawarkan.", pickupTime(next))}</p>{/if}
             </div>
           </div>
           {#if noGps}
             <div class="card hint small" role="alert">
-              <p>{t("Lokasi Anda tidak terbaca, jadi order tidak ditawarkan ke Anda. Nyalakan GPS dan izinkan lokasi untuk Freejek di pengaturan browser.")}</p>
+              <p>{unlocated}</p>
               <button class="btn small" onclick={() => (stopTracking(), startTracking())}>{t("Coba lagi")}</button>
             </div>
+          {/if}
+          {#if !rings}
+            <p class="card hint small" role="alert">{t("Notifikasi Freejek mati, jadi order tidak berbunyi saat Anda membuka aplikasi lain. Izinkan notifikasi untuk Freejek di pengaturan ponsel.")}</p>
           {/if}
           {#if !sound}<p class="card small">{t("Ketuk layar sekali supaya order baru bisa berbunyi.")}</p>{/if}
           {#if push === "default" || push === "denied"}
@@ -473,6 +486,7 @@
         <div class="stack">
           <h2>{t("Anda sedang offline")}</h2>
           <Booked list={booked} as="driver" />
+          {#if android && booked.length}<p class="small muted">{t("Di aplikasi ini, permintaan dan pengingat hanya berbunyi selama Anda online. Pasang alarm sendiri.")}</p>{/if}
           <button class="btn primary block go" disabled={busy} onclick={() => setOnline(true)}>
             <Icon name="power" />{busy ? t("Menyalakan…") : t("Mulai menerima order")}
           </button>
