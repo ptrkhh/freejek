@@ -25,6 +25,7 @@
   let error = $state("");
   let busy = $state(false);
   let forgot = $state(false);
+  const order = !!sessionStorage.getItem("draft"); // begun signed out, see restoreDraft in ../+page.svelte
 
   const title = $derived(tab === "in" ? t("Masuk") : driver ? t("Daftar jadi driver") : t("Daftar"));
 
@@ -73,6 +74,7 @@
   </div>
 
   <form class="stack" onsubmit={submit}>
+    {#if order && !driver}<p class="muted">{t("Pesananmu belum terkirim, tapi sudah kami simpan. Setelah ini kamu tinggal mengirimnya.")}</p>{/if}
     {#if tab === "up"}
       {#if driver}<p class="muted">{t("Langkah 1 dari 2: buat akun. Berikutnya data kendaraan dan foto dokumen.")}</p>{/if}
       <label class="field">

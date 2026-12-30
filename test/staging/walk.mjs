@@ -1,4 +1,4 @@
-// Browser walk-through on the test site, staging.freejek.org: throwaway rider and driver accounts, one ride, with
+// Browser walk-through on the test site, staging.freejek.org: throwaway rider and driver accounts, one ride and a refused booking, with
 // screenshots of the driver's screens, the rider's and the public shared-trip page (into $OUT). Checks that no
 // button sits under the map's attribution and logs browser errors. Deletes its accounts and trips at the end.
 // Run through run.sh. Args: themes to shoot, e.g. "light dark". With SERVICE=car the driver has a car.
@@ -228,6 +228,22 @@ try {
   // The alert that a driver is near now brings the same order back; staff see where one was missing.
   await r.goto(SITE + "/?lagi");
   await r.getByRole("button", { name: order1 }).waitFor({ timeout: 15000 });
+  // The same regular asked for tomorrow says no: the rider's home screen says so until they have read it.
+  await r.getByRole("button", { name: "Nanti", exact: true }).click();
+  await r.locator("input[type=time]").fill("06:00");
+  await r.getByRole("button", { name: /^Minta dijemput/ }).click();
+  await r.getByText("sudah kami kirim").waitFor({ timeout: 15000 });
+  await each([r], "14a-rider-asked", { map: false });
+  await r.goto(SITE);
+  const { data: booking } = await rider.sb.from("bookings").select("id").eq("rider", rider.id).single();
+  await api(driver, `bookings/${booking.id}/decline`, {});
+  await r.getByText("tidak bisa menjemputmu").click({ timeout: 40000 });
+  await r.getByRole("button", { name: "Pilih waktu atau driver lain" }).waitFor({ timeout: 10000 });
+  await r.goto(SITE);
+  await r.getByText("Mau ke mana?").waitFor({ timeout: 15000 });
+  await r.waitForTimeout(3000);
+  if (await r.getByText("tidak bisa menjemputmu").count()) throw new Error("a refused booking stays on the home screen after it was read");
+  console.log("a refused booking is news on the home screen, once");
   const b2 = await context(null, "staff");
   await signIn(b2, boss);
   await b2.goto(SITE + "/tim");

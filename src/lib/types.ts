@@ -125,6 +125,7 @@ export interface Booking extends Row {
   dropoff: Point;
   dropoff_address: string;
   distance_m: number;
+  duration_s: number;
   fare: number;
   payment: "cash" | "qris";
   rider_name: string;

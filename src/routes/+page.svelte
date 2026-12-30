@@ -14,7 +14,7 @@
   import TripSheet from "#lib/rider/TripSheet.svelte";
   import DoneSheet from "#lib/rider/DoneSheet.svelte";
   import { type ApiError, errorCode, fj, q, sb, watch } from "#lib/api.ts";
-  import { followBookings } from "#lib/bookings.ts";
+  import { fellThrough, followBookings } from "#lib/bookings.ts";
   import { boot, closed, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
   import { count } from "#lib/donate.ts";
   import { message } from "#lib/errors.ts";
@@ -112,7 +112,7 @@ import { toast } from "#lib/toast.svelte.ts";
     unbook ??= followBookings(["rider"], (all) => {
       if (!all) return;
       const left = all.some((b) => b.status === "departed" && booked.some((x) => x.id === b.id));
-      booked = all.filter(openBooking);
+      booked = all.filter((b) => openBooking(b) || fellThrough(b));
       if (left && mode !== "trip") load(); // the driver set out, so there is a trip now
     });
     const latest = last[0];
@@ -377,7 +377,8 @@ import { toast } from "#lib/toast.svelte.ts";
       const code = errorCode(e);
       if (code === "active_trip") return load();
       if (code === "phone_required") return void (askPhone = true);
-      toast(message(e));
+      // The booking may have arrived, with only the answer lost. The server takes a second one like it for the same.
+      toast(order.at && code === "offline" ? t("Koneksi terputus, jadi belum pasti terkirim. Coba lagi saja: pesanannya tidak akan dobel.") : message(e));
       if (["outside_area", "too_close", "too_far", "no_pickup_zone", "fare_changed"].includes(code)) getQuote();
     } finally {
       ordering = false;
