@@ -410,8 +410,15 @@ func (f *fj) expire(id string) {
 		f.app.Logger().Error("dispatch: expiring failed", "trip", id, "error", err)
 	} else if rider != "" {
 		f.notify(rider, "expired", "/", time.Hour)
-		// shortcut: an alert per order nobody took; make it one a day once that is common.
-		f.notifyStaff("staff_unserved", rupiah(t.GetInt("fare")), area(t.GetString("pickup_address")))
+		f.mu.Lock()
+		tell := time.Since(f.unserved) > 30*time.Minute // /tim lists them all, and one alert each would bury an SOS
+		if tell {
+			f.unserved = time.Now()
+		}
+		f.mu.Unlock()
+		if tell {
+			f.notifyStaff("staff_unserved", rupiah(t.GetInt("fare")), area(t.GetString("pickup_address")))
+		}
 	}
 }
 
