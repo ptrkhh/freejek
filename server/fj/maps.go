@@ -87,7 +87,7 @@ func (f *fj) placeSearch(e *Event) error {
 	if len([]rune(q)) < 2 || len(q) > 100 {
 		return e.JSON(http.StatusOK, []place{})
 	}
-	v := url.Values{"q": {q}, "limit": {"8"}, "bbox": {"94.5,-11.5,141.5,6.5"}}
+	v := url.Values{"q": {q}, "limit": {"15"}, "bbox": {"94.5,-11.5,141.5,6.5"}}
 	if p, ok := queryPoint(e); ok {
 		v.Set("lat", strconv.FormatFloat(p.Lat, 'f', 5, 64))
 		v.Set("lon", strconv.FormatFloat(p.Lon, 'f', 5, 64))
@@ -157,8 +157,11 @@ func (f *fj) photon(e *Event, path string) error {
 			name, parts = parts[0], parts[1:]
 		}
 		p := place{Name: name, Address: strings.Join(parts, ", "), Lat: ft.Geometry.Coordinates[1], Lon: ft.Geometry.Coordinates[0]}
-		// OpenStreetMap often has a stop or building twice at one point. App versions before 29 Dec 2026 crash on that.
-		if !slices.ContainsFunc(out, func(o place) bool { return o.Lat == p.Lat && o.Lon == p.Lon }) {
+		// OpenStreetMap often has a stop twice: at one point (app versions before 29 Dec 2026 crash on that), or once per
+		// platform, which nobody can tell apart in a list.
+		if len(out) < 8 && !slices.ContainsFunc(out, func(o place) bool {
+			return o.Lat == p.Lat && o.Lon == p.Lon || o.Name == p.Name && haversine(store.GeoPoint{Lat: o.Lat, Lon: o.Lon}, store.GeoPoint{Lat: p.Lat, Lon: p.Lon}) < 100
+		}) {
 			out = append(out, p)
 		}
 	}
