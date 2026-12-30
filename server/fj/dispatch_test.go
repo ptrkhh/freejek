@@ -222,3 +222,18 @@ func TestLostRacesLeaveNothing(t *testing.T) {
 		t.Error("looking for a driver for a trip that has one")
 	}
 }
+
+// While the database is away nobody is told that they are signed out: the Android app's service would stop pinging for
+// good, and its driver get no more orders. What needs no database goes on.
+func TestOutageSignsNobodyOut(t *testing.T) {
+	s := serve(t, Config{})
+	d, tok := s.driver("Budi", map[string]any{"online": true})
+	key := s.f.pingKey(d.GetString("user_id"), time.Now().Add(time.Hour))
+	if _, err := s.app.Exec("alter table users rename to away; alter table drivers rename to away2"); err != nil {
+		t.Fatal(err)
+	}
+	s.want(s.post("/api/fj/driver/ping", key, A), 500, "the service's ping")
+	s.want(s.post("/api/fj/driver/ping", tok, A), 500, "the app's ping")
+	s.want(s.post("/api/fj/driver/online", tok, nil), 500, "going online")
+	s.want(s.do("GET", "/api/fj/config", tok, nil), 200, "the config")
+}
