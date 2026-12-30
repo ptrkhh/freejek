@@ -50,6 +50,7 @@ class DriverService : Service(), LocationListener {
   private var loop: ScheduledExecutorService? = null
   private var lock: PowerManager.WakeLock? = null
   private val notifications by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
+  private val saved by lazy { getSharedPreferences("driver", Context.MODE_PRIVATE) }
   private val locations by lazy { getSystemService(Context.LOCATION_SERVICE) as LocationManager }
 
   override fun onBind(intent: Intent?): IBinder? = null
@@ -62,11 +63,15 @@ class DriverService : Service(), LocationListener {
       stopped()
       return START_NOT_STICKY
     }
-    origin = intent?.getStringExtra("origin") ?: origin
-    key = intent?.getStringExtra("key") ?: key
-    watching = intent?.getBooleanExtra("watching", watching) ?: watching
+    // No intent: Android starts it again after killing it. It could bring the last intent back (START_REDELIVER_INTENT),
+    // but only after twice the time the driver had been online.
+    if (intent != null) saved.edit().putString("origin", intent.getStringExtra("origin")).putString("key", intent.getStringExtra("key"))
+      .putBoolean("watching", intent.getBooleanExtra("watching", false)).apply()
+    origin = saved.getString("origin", null) ?: ""
+    key = saved.getString("key", null) ?: ""
+    watching = saved.getBoolean("watching", false)
     if (loop == null) begin()
-    return START_REDELIVER_INTENT // Android starts it again, with the key, after killing it
+    return START_STICKY
   }
 
   @SuppressLint("MissingPermission", "WakelockTimeout") // mayLocate; released in onDestroy
@@ -92,6 +97,7 @@ class DriverService : Service(), LocationListener {
     locations.removeUpdates(this)
     lock?.release()
     notifications.cancel("lost", 2)
+    saved.edit().clear().apply()
     super.onDestroy()
   }
 
