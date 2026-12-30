@@ -877,7 +877,6 @@
   "Jangan terima dari orang ini lagi": "Don't accept from this person again",
   "Berangkat": "Set out",
   "Ketuk saat Anda mulai jalan ke titik jemput, supaya {1} tahu Anda datang dan bisa melihat posisi Anda.": "Tap when you start driving to the pickup, so {1} knows you're coming and can see where you are.",
-  "Tombol Berangkat muncul di sini 90 menit sebelum waktunya. Pasang alarm supaya tidak terlambat.": "The Set out button appears here 90 minutes before the time. Set an alarm so you aren't late.",
   "Sudah berakhir": "Ended",
   "Pesan lagi untuk sekarang": "Order again for now",
   "Dihapus 7 hari setelah waktu jemput.": "Deleted 7 days after the pickup time.",
@@ -885,7 +884,6 @@
   "{1} tidak membagikan nomornya. Chat terbuka begitu perjalanannya mulai.": "{1} doesn't share their number. Chat opens once the driver sets out.",
   "Jangan terima dari {1} lagi?": "Don't accept from {1} again?",
   "Batalkan pesanan ini?": "Cancel this booking?",
-  "Pesanan ini ditolak, dan pesanan maupun order dari {1} tidak ditawarkan lagi ke Anda.": "This booking is declined, and you won't be offered bookings or orders from {1} again.",
   "{1} mengandalkan pesanan {2} dan langsung kami kabari.": "{1} is counting on the booking for {2}. We'll tell them right away.",
   "{1} kami kabari.": "We'll tell {1}.",
   "Ya, jangan terima lagi": "Yes, don't accept again",
@@ -909,5 +907,11 @@
   "Supaya driver bisa menghubungimu saat menjemput, kalau kamu mengizinkan, dan supaya akun palsu lebih sulit dibuat. Nomormu hanya terlihat sejak pesananmu diterima sampai perjalanannya selesai.": "So drivers can reach you during pickup, if you allow it, and to make fake accounts harder to create. Your number is only visible from when your order is accepted until the trip ends.",
   "Besok": "Tomorrow",
   "Diterima": "Accepted",
-  "Pesanan ke {1} tetap berlaku sampai ada driver lain yang menerima.": "Your booking with {1} stands until another driver accepts."
+  "Pesanan ke {1} tetap berlaku sampai ada driver lain yang menerima.": "Your booking with {1} stands until another driver accepts.",
+  "Ketuk Berangkat saat Anda mulai jalan, paling cepat 90 menit sebelum waktunya. Pasang alarm supaya tidak terlambat.": "Tap Set out when you start driving, at most 90 minutes before the time. Set an alarm so you aren't late.",
+  "{1} mengemudikan {2}. Untuk {3}, pilih driver lain atau “Sekarang”.": "{1}'s vehicle: {2}. For {3}, choose another driver or “Now”.",
+  "penumpang ini": "this rider",
+  "Penumpang membatalkan pesanannya. Anda tidak perlu menjemput.": "The rider canceled their booking. You don't need to pick them up.",
+  "Pesanan dan order dari orang ini tidak ditawarkan lagi ke Anda.": "You won't be offered bookings or orders from this person again.",
+  "Pesanan dan order dari {1} tidak ditawarkan lagi ke Anda. Pesanan yang masih ada dengannya dibatalkan.": "You won't be offered bookings or orders from {1} again. Bookings you still have with them are canceled."
 }

@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  import { tick } from "svelte";
+  import { onMount, tick } from "svelte";
   import Icon from "../Icon.svelte";
   import Dialog from "../Dialog.svelte";
   import type { Place, Quote } from "../types";
@@ -12,6 +12,7 @@
   import { lang, t } from "../i18n.svelte";
   import { firstName, km, minutes, pickupTime, rupiah } from "../fmt";
   import { askDriver, inviteDriver } from "../share";
+  import { toast } from "../toast.svelte";
 
   let {
     pickup,
@@ -54,6 +55,9 @@
   const chosen = $derived(regulars.find((f) => f.driver === order.driver)?.driver_name as string | undefined);
 
   function choose(o: QuoteOption) {
+    const theirs = regulars.find((f) => f.driver === order.driver);
+    if (later && theirs && theirs.service !== o.service)
+      return toast(t("{1} mengemudikan {2}. Untuk {3}, pilih driver lain atau “Sekarang”.", firstName(theirs.driver_name), t(label[theirs.service as Service]), t(label[o.service])));
     order.service = o.service;
     order.picked = true;
     if (favorites.find((f) => f.driver === order.driver)?.service !== o.service) order.driver = ""; // they drive the other one
@@ -63,11 +67,16 @@
   // For later: one regular driver, by name. The days are those at the pickup, which may be a time zone away.
   const HOUR = 3600e3;
   const offset = $derived(quote?.utc_offset ?? 7);
-  const days = $derived(Array.from({ length: 8 }, (_, i) => new Date(Date.now() + offset * HOUR + i * 24 * HOUR)));
+  let now = $state(Date.now()); // "Besok" is another day after midnight
+  onMount(() => {
+    const clock = setInterval(() => (now = Date.now()), 15000);
+    return () => clearInterval(clock);
+  });
+  const days = $derived(Array.from({ length: 8 }, (_, i) => new Date(now + offset * HOUR + i * 24 * HOUR)));
   const later = $derived(order.at !== undefined);
   const at = $derived(order.at?.length === 16 ? Date.parse(order.at + "Z") - offset * HOUR : 0);
-  const early = $derived(!!at && at < Date.now() + HOUR);
-  const far = $derived(at > Date.now() + 7 * 24 * HOUR);
+  const early = $derived(!!at && at < now + HOUR);
+  const far = $derived(at > now + 7 * 24 * HOUR);
   const fare = (o: QuoteOption) => (later ? o.fare - o.surge : o.fare); // how busy it is now says nothing about then
   $effect(() => {
     if (!order.driver) delete order.at;

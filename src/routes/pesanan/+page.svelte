@@ -2,12 +2,13 @@
   // Rides asked for at a later time: the rider's own, and those a driver's regulars ask of them (server/fj/bookings.go).
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
+  import { page } from "$app/state";
   import AppBar from "#lib/AppBar.svelte";
   import Avatar from "#lib/Avatar.svelte";
   import Dialog from "#lib/Dialog.svelte";
   import Icon from "#lib/Icon.svelte";
   import PushOff from "#lib/PushOff.svelte";
-  import { fj, openExternal, origin } from "#lib/api.ts";
+  import { errorCode, fj, openExternal, origin } from "#lib/api.ts";
   import { followBookings } from "#lib/bookings.ts";
   import { boot, closed, session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
@@ -25,12 +26,16 @@
   let failed = $state(false);
   let busy = $state(false);
   let now = $state(Date.now());
-  let ending = $state<{ b: Booking; action: "cancel" | "block" } | null>(null);
+  // b is missing for one the driver can't read any more: the rider cancelled it, and the alert about that led here.
+  let ending = $state<{ id: string; b?: Booking; action: "cancel" | "block" } | null>(null);
+  let refused = $state<string[]>([]); // whose riders were blocked here just now
+  const cancelled = $derived(page.url.searchParams.get("batal"));
   const me = $derived(session.user?.id ?? "");
   const mine = (b: Booking) => b.rider === me;
   const left = (b: Booking) => when(b.pickup_at).getTime() - now;
   const other = (b: Booking) => (mine(b) ? firstName(b.driver_name) : b.rider_name) || t(mine(b) ? "Driver" : "Penumpang");
   const phone = (b: Booking) => (mine(b) ? b.driver_phone : b.rider_phone);
+  const whom = $derived(ending?.b ? other(ending.b) : t("penumpang ini"));
   const upcoming = $derived((list ?? []).filter(open));
   const ended = $derived((list ?? []).filter((b) => !open(b) && b.status !== "departed").reverse());
 
@@ -57,12 +62,13 @@
     };
   });
 
-  async function act(b: Booking, action: "accept" | "decline" | "block" | "cancel") {
+  async function act(id: string, action: "accept" | "decline" | "block" | "cancel") {
     busy = true;
     try {
-      const next = await fj<Booking>(`bookings/${b.id}/${action}`, {});
-      list = (list ?? []).map((x) => (x.id === next.id ? next : x));
-      if (action === "accept") toast(t("{1} kami kabari. Pasang alarm supaya Anda tidak terlambat.", other(b)));
+      const next = await fj<Booking | null>(`bookings/${id}/${action}`, {}); // nothing when it had ended
+      if (next) list = (list ?? []).map((x) => (x.id === id ? next : x));
+      if (next && action === "accept") toast(t("{1} kami kabari. Pasang alarm supaya Anda tidak terlambat.", other(next)));
+      if (action === "block") refused.push(id);
     } catch (e) {
       toast(message(e));
     } finally {
@@ -72,13 +78,20 @@
   }
 
   // Setting out makes it a trip, and that needs what every trip does: the driver online and their position known.
+  // The server says when it is time, as this phone's clock may be off; and only then do they go online.
   async function depart(b: Booking) {
+    const leave = () => fj(`bookings/${b.id}/depart`, {});
     busy = true;
     try {
-      const at = await position(10000);
-      if (!at) return toast(t("Lokasi Anda tidak terbaca. Nyalakan GPS dan izinkan lokasi untuk Freejek, lalu coba lagi. Kalau mendesak, langsung berangkat dan kabari {1}.", other(b)));
-      await fj("driver/online", { online: true, ...at });
-      await fj(`bookings/${b.id}/depart`, {});
+      try {
+        await leave();
+      } catch (e) {
+        if (errorCode(e) !== "go_online") throw e;
+        const at = await position(10000);
+        if (!at) return toast(t("Lokasi Anda tidak terbaca. Nyalakan GPS dan izinkan lokasi untuk Freejek, lalu coba lagi. Kalau mendesak, langsung berangkat dan kabari {1}.", other(b)));
+        await fj("driver/online", { online: true, ...at });
+        await leave();
+      }
       await goto("/driver");
     } catch (e) {
       toast(message(e));
@@ -120,6 +133,12 @@
       unable={t("Browser ini tidak bisa menerima notifikasi, jadi jawaban dan pengingat pesanan hanya muncul di sini. Pasang alarm sendiri.")}
       inApp={t("Di aplikasi ini, permintaan dan pengingat hanya berbunyi selama Anda online. Pasang alarm sendiri.")} />
   {/if}
+  {#if cancelled && list && !list.some((b) => b.id === cancelled && mine(b))}
+    <section class="card stack">
+      <p>{t("Penumpang membatalkan pesanannya. Anda tidak perlu menjemput.")}</p>
+      {@render refuse(cancelled)}
+    </section>
+  {/if}
   {#if failed}<p class="card" role="alert">{t("Belum tersambung. Kami coba lagi…")}</p>{/if}
   {#if !list}
     {#if !failed}<p class="muted" aria-busy="true">{t("Memuat…")}</p>{/if}
@@ -139,7 +158,7 @@
       {#if mine(b) && b.status === "asked"}
         <p class="small">{t("{1} belum menjawab. Kalau sampai {2} belum ada jawaban, pesanan ini berakhir dan kami kabari kamu.", other(b), pickupTime({ ...b, pickup_at: b.answer_by }))}</p>
         <button class="btn block" onclick={() => tell(b)}><Icon name="share" />{t("Kabari {1} lewat WhatsApp", other(b))}</button>
-        <button class="btn ghost block" disabled={busy} onclick={() => (ending = { b, action: "cancel" })}>{t("Batalkan pesanan")}</button>
+        <button class="btn ghost block" disabled={busy} onclick={() => (ending = { id: b.id, b, action: "cancel" })}>{t("Batalkan pesanan")}</button>
       {:else if mine(b)}
         {#if left(b) < LATE_MS}
           <p class="card warn" role="alert">{t("{1} belum menekan Berangkat. Hubungi dia, atau cari driver lain sekarang supaya tidak terlambat.", other(b))}</p>
@@ -151,21 +170,21 @@
           <button class="btn primary block" onclick={() => again(b)}>{t("Cari driver lain")}</button>
           <p class="small">{t("Pesanan ke {1} tetap berlaku sampai ada driver lain yang menerima.", other(b))}</p>
         {/if}
-        <button class="btn ghost block" disabled={busy} onclick={() => (ending = { b, action: "cancel" })}>{t("Batalkan pesanan")}</button>
+        <button class="btn ghost block" disabled={busy} onclick={() => (ending = { id: b.id, b, action: "cancel" })}>{t("Batalkan pesanan")}</button>
       {:else if b.status === "asked"}
         <p class="small">{t("Jawab sebelum {1}. Kalau Anda menerima, {2} mengandalkan Anda.", pickupTime({ ...b, pickup_at: b.answer_by }), other(b))}</p>
-        <button class="btn primary block" disabled={busy} onclick={() => act(b, "accept")}>{t("Ya, saya jemput")}</button>
-        <button class="btn block" disabled={busy} onclick={() => act(b, "decline")}>{t("Tidak bisa")}</button>
-        <button class="btn ghost block" disabled={busy} onclick={() => (ending = { b, action: "block" })}>{t("Jangan terima dari orang ini lagi")}</button>
+        <button class="btn primary block" disabled={busy} onclick={() => act(b.id, "accept")}>{t("Ya, saya jemput")}</button>
+        <button class="btn block" disabled={busy} onclick={() => act(b.id, "decline")}>{t("Tidak bisa")}</button>
+        <button class="btn ghost block" disabled={busy} onclick={() => (ending = { id: b.id, b, action: "block" })}>{t("Jangan terima dari orang ini lagi")}</button>
       {:else}
-        {#if left(b) <= DEPART_MS}
-          <button class="btn primary block" disabled={busy} onclick={() => depart(b)}><Icon name="nav" />{busy ? t("Mengirim…") : t("Berangkat")}</button>
-          <p class="small">{t("Ketuk saat Anda mulai jalan ke titik jemput, supaya {1} tahu Anda datang dan bisa melihat posisi Anda.", other(b))}</p>
-        {:else}
-          <p class="small">{t("Tombol Berangkat muncul di sini 90 menit sebelum waktunya. Pasang alarm supaya tidak terlambat.")}</p>
-        {/if}
+        <button class="btn block" class:primary={left(b) <= DEPART_MS} disabled={busy} onclick={() => depart(b)}><Icon name="nav" />{busy ? t("Mengirim…") : t("Berangkat")}</button>
+        <p class="small">
+          {left(b) <= DEPART_MS
+            ? t("Ketuk saat Anda mulai jalan ke titik jemput, supaya {1} tahu Anda datang dan bisa melihat posisi Anda.", other(b))
+            : t("Ketuk Berangkat saat Anda mulai jalan, paling cepat 90 menit sebelum waktunya. Pasang alarm supaya tidak terlambat.")}
+        </p>
         {@render contact(b)}
-        <button class="btn ghost block" disabled={busy} onclick={() => (ending = { b, action: "cancel" })}>{t("Batalkan pesanan")}</button>
+        <button class="btn ghost block" disabled={busy} onclick={() => (ending = { id: b.id, b, action: "cancel" })}>{t("Batalkan pesanan")}</button>
       {/if}
     </article>
   {/each}
@@ -178,12 +197,21 @@
           {@render head(b, t(outcome[b.status] ?? b.status), false)}
           <p class="small muted">{other(b)} · {b.dropoff_address || t("Titik di peta")} · {rupiah(b.fare)}</p>
           {#if mine(b) && !closed()}<button class="btn small" onclick={() => again(b)}>{t("Pesan lagi untuk sekarang")}</button>{/if}
+          {#if !mine(b) && b.cancelled_by === "rider" && b.id !== cancelled}{@render refuse(b.id, b)}{/if}
         </article>
       {/each}
       <p class="small muted">{t("Dihapus 7 hari setelah waktu jemput.")}</p>
     </section>
   {/if}
 </main>
+
+{#snippet refuse(id: string, b?: Booking)}
+  {#if refused.includes(id)}
+    <p class="small">{t("Pesanan dan order dari orang ini tidak ditawarkan lagi ke Anda.")}</p>
+  {:else}
+    <button class="btn ghost small" disabled={busy} onclick={() => (ending = { id, b, action: "block" })}>{t("Jangan terima dari orang ini lagi")}</button>
+  {/if}
+{/snippet}
 
 {#snippet head(b: Booking, status: string, sure: boolean)}
   <p class="row head"><strong class="grow">{pickupTime(b)}</strong><span class="badge" class:sure>{status}</span></p>
@@ -221,21 +249,21 @@
 
 <Dialog
   bind:open={() => !!ending, (v) => !v && (ending = null)}
-  title={ending?.action === "block" ? t("Jangan terima dari {1} lagi?", ending ? other(ending.b) : "") : t("Batalkan pesanan ini?")}>
+  title={ending?.action === "block" ? t("Jangan terima dari {1} lagi?", whom) : t("Batalkan pesanan ini?")}>
   {#if ending}
     <p>
       {ending.action === "block"
-        ? t("Pesanan ini ditolak, dan pesanan maupun order dari {1} tidak ditawarkan lagi ke Anda.", other(ending.b))
-        : ending.b.status === "accepted" && !mine(ending.b)
-          ? t("{1} mengandalkan pesanan {2} dan langsung kami kabari.", other(ending.b), pickupTime(ending.b))
-          : t("{1} kami kabari.", other(ending.b))}
+        ? t("Pesanan dan order dari {1} tidak ditawarkan lagi ke Anda. Pesanan yang masih ada dengannya dibatalkan.", whom)
+        : ending.b?.status === "accepted" && !mine(ending.b)
+          ? t("{1} mengandalkan pesanan {2} dan langsung kami kabari.", whom, pickupTime(ending.b))
+          : t("{1} kami kabari.", whom)}
     </p>
   {/if}
   {#snippet actions()}
     <button
       class="btn danger block"
       disabled={busy}
-      onclick={() => act(ending!.b, ending!.action)}>{ending?.action === "block" ? t("Ya, jangan terima lagi") : t("Ya, batalkan")}</button>
+      onclick={() => act(ending!.id, ending!.action)}>{ending?.action === "block" ? t("Ya, jangan terima lagi") : t("Ya, batalkan")}</button>
     <button class="btn block" onclick={() => (ending = null)}>{t("Tidak jadi")}</button>
   {/snippet}
 </Dialog>

@@ -186,6 +186,10 @@ var notices = map[string]map[string]notice{
 		"id": {"Pesanan {1} dibatalkan", "{2} membatalkannya. Anda tidak perlu menjemput."},
 		"en": {"Booking for {1} cancelled", "{2} cancelled it. You don't need to pick them up."},
 	},
+	"booking_off_system": { // we ended it: a block, a suspension, or we closed
+		"id": {"Pesanan {1} dibatalkan", "Anda tidak perlu menjemput {2}."},
+		"en": {"Booking for {1} cancelled", "You don't need to pick {2} up."},
+	},
 	"booking_fare": {
 		"id": {"Ongkos pesanan jadi {3}", "Tarif resmi berubah, jadi ongkos untuk {1} ikut berubah. Kalau tidak cocok, pesanannya bisa dibatalkan tanpa biaya."},
 		"en": {"The booking now costs {3}", "The official fares changed, and with them the fare for {1}. If that doesn't suit you, cancel it for free."},
@@ -321,6 +325,10 @@ var listed = map[string]map[string]notice{
 		"id": {"Pesanan {1} dibatalkan", "Penumpang membatalkannya."},
 		"en": {"Booking for {1} cancelled", "The rider cancelled it."},
 	},
+	"booking_off_system": {
+		"id": {"Pesanan {1} dibatalkan", "Anda tidak perlu menjemput."},
+		"en": {"Booking for {1} cancelled", "You don't need to pick anyone up."},
+	},
 	"booking_tomorrow": {
 		"id": {"Ingat: pesanan {1}", "Pasang alarm supaya tidak terlambat."},
 		"en": {"Remember: booking for {1}", "Set an alarm so nobody is late."},
@@ -446,6 +454,9 @@ func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 		}
 		n := in(notices[key], locale)
 		out := note{Title: fill(n.title, args), Body: fill(n.body, args), URL: url, Tag: key, Until: time.Now().Add(ttl)}
+		if strings.HasPrefix(key, "booking_") {
+			out.Tag = strings.Join(append([]string{key}, args[:2]...), " ") // one for each ride: a phone replaces what has the same tag
+		}
 		f.post(user, out)
 		devices, err := f.app.FindRecordsByFilter("devices", "user_id = {:u}", "", 0, 0, store.Params{"u": user})
 		if err != nil || len(devices) == 0 {

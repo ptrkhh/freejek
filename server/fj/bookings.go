@@ -87,10 +87,13 @@ func (f *fj) createBooking(e *Event) error {
 	if err := f.regular(me.Id, r.Driver, r.Payment); err != nil {
 		return reply(e, err)
 	}
-	d, err := f.app.FindFirstRecordByFilter("drivers", "user_id = {:d} and status = 'approved' and vehicle_type = {:s} and not exists "+
-		"(select 1 from ratings where block and (author, subject) in (({:d}::uuid, {:r}::uuid), ({:r}::uuid, {:d}::uuid)))",
-		store.Params{"d": r.Driver, "s": q.Service, "r": me.Id})
+	d, err := f.app.FindFirstRecordByFilter("drivers", "user_id = {:d} and status = 'approved' and vehicle_type = {:s}", store.Params{"d": r.Driver, "s": q.Service})
 	if err != nil {
+		return reply(e, fail(http.StatusConflict, "driver_unavailable"))
+	}
+	if no, err := blocked(f.app, r.Driver, me.Id); err != nil {
+		return err
+	} else if no {
 		return reply(e, fail(http.StatusConflict, "driver_unavailable"))
 	}
 	driver, err := f.app.FindRecordById("users", r.Driver)
@@ -145,6 +148,13 @@ func (f *fj) createBooking(e *Event) error {
 	return e.JSON(http.StatusOK, b)
 }
 
+// blocked says whether one of these two blocked the other.
+func blocked(db *store.DB, driver, rider string) (bool, error) {
+	n, err := db.CountRecords("ratings", "block and (author, subject) in (({:d}::uuid, {:r}::uuid), ({:r}::uuid, {:d}::uuid))",
+		store.Params{"d": driver, "r": rider})
+	return n > 0, err
+}
+
 // notifyBooking tells one side of a booking something. The texts can use: {1} when, {2} the other's name, {3} the fare,
 // {4} from, {5} to.
 func (f *fj) notifyBooking(b *store.Record, to, key string, ttl time.Duration) {
@@ -152,8 +162,11 @@ func (f *fj) notifyBooking(b *store.Record, to, key string, ttl time.Duration) {
 	if to == "rider" {
 		other = firstWord(b.GetString("driver_name"))
 	}
-	if key == "booking_left" {
+	switch key {
+	case "booking_left":
 		page = "/" // the ride
+	case "booking_off_driver":
+		page += "?batal=" + b.Id // they can't read it for long, and may want to block a rider who does this over and over
 	}
 	f.notify(b.GetString(to), key, page, max(ttl, 10*time.Minute), pickupTime(b).Format("2/1, 15.04 MST"), other, rupiah(b.GetInt("fare")),
 		cut(b.GetString("pickup_address"), 60), cut(b.GetString("dropoff_address"), 60))
@@ -167,7 +180,7 @@ func endBooking(b *store.Record, status, by string) {
 var bookingActions = map[string]map[string]bool{
 	"accept":  {"driver": true},
 	"decline": {"driver": true},
-	"block":   {"driver": true}, // decline, now and always
+	"block":   {"driver": true}, // decline, now and always; also once it has ended
 	"depart":  {"driver": true},
 	"cancel":  {"rider": true, "driver": true},
 }
@@ -179,9 +192,10 @@ func (f *fj) bookingAction(e *Event) error {
 	}
 	me := e.Auth
 	var b, trip *store.Record
-	var to, key string // whom to tell what
+	var others []*store.Record // the rider's other bookings for this ride
+	var to, key string         // whom to tell what, if anybody
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
-		trip = nil
+		trip, others, to, key = nil, nil, "", ""
 		var err error
 		if b, err = tx.FindRecordById("bookings", id); err != nil {
 			return fail(http.StatusNotFound, "not_found")
@@ -198,14 +212,25 @@ func (f *fj) bookingAction(e *Event) error {
 		if !bookingActions[action][role] {
 			return fail(http.StatusForbidden, "not_allowed")
 		}
+		no, err := blocked(tx, b.GetString("driver"), b.GetString("rider"))
+		if err != nil {
+			return err
+		}
 		switch st := b.GetString("status"); {
+		case no && (action == "accept" || action == "depart"):
+			return fail(http.StatusConflict, "booking_changed") // the sweep is about to end it
 		case action == "accept" && st == "asked":
 			to, key = "rider", "booking_yes"
 			err = f.acceptBooking(tx, b, me)
-		case (action == "decline" || action == "block") && st == "asked":
+		case action == "decline" && st == "asked":
 			to, key = "rider", "booking_no"
 			endBooking(b, "declined", "")
-			if action == "block" {
+		case action == "block":
+			if st == "asked" {
+				to, key = "rider", "booking_no"
+				endBooking(b, "declined", "")
+			} // the sweep ends whatever else they have booked together
+			if !no {
 				r := store.NewRecord("ratings")
 				r.Load(map[string]any{"author": me.Id, "subject": b.GetString("rider"), "tags": []string{}, "block": true})
 				err = tx.Save(r)
@@ -225,12 +250,21 @@ func (f *fj) bookingAction(e *Event) error {
 		if err != nil {
 			return err
 		}
-		return tx.Save(b)
+		if err = tx.Save(b); err == nil && trip != nil {
+			others, err = replaced(tx, trip)
+		}
+		return err
 	})
 	if err != nil {
 		return reply(e, err)
 	}
+	if key == "" {
+		return e.NoContent(http.StatusNoContent) // blocked after it ended: the driver no longer reads what is in it
+	}
 	f.notifyBooking(b, to, key, time.Until(b.GetDateTime("pickup_at").Time()))
+	for _, o := range others {
+		f.notifyBooking(o, "driver", "booking_off_driver", time.Hour)
+	}
 	if trip != nil {
 		f.kick(trip.Id) // ends the search, if it was one
 		return e.JSON(http.StatusOK, trip)
@@ -404,12 +438,16 @@ func (f *fj) tend(id string) error {
 		if err != nil {
 			return err
 		}
+		no, err := blocked(tx, b.GetString("driver"), b.GetString("rider"))
+		if err != nil {
+			return err
+		}
 		service, driving := b.GetString("service"), d.GetString("status")
 		switch {
 		// A driver whose new documents are being checked may be back in time, so that one has until the last hour.
-		case f.cfg.closed(service), d.GetString("vehicle_type") != service, driving == "suspended", driving != "approved" && at.Sub(now) < bookFrom:
+		case no, f.cfg.closed(service), d.GetString("vehicle_type") != service, driving == "suspended", driving != "approved" && at.Sub(now) < bookFrom:
 			endBooking(b, "cancelled", "system")
-			tell = []news{{"rider", "booking_off"}}
+			tell = []news{{"rider", "booking_off"}, {"driver", "booking_off_system"}}
 		case st == "asked" && now.After(b.GetDateTime("answer_by").Time()):
 			endBooking(b, "unanswered", "")
 			tell = []news{{"rider", "booking_unanswered"}}
@@ -417,10 +455,28 @@ func (f *fj) tend(id string) error {
 			endBooking(b, "missed", "")
 			missed = true
 		default:
-			floor, ceiling := fareFor(service, b.GetString("zone"), b.GetInt("distance_m"))
-			if fare := min(max(b.GetInt("fare"), floor), ceiling); fare != b.GetInt("fare") {
-				b.Set("fare", fare)
-				tell = []news{{"rider", "booking_fare"}, {"driver", "booking_fare"}}
+			// The zones may change with the fares. One without a tariff leaves the booking as it is, not at Rp 0.
+			zone := zoneOf(b.GetGeoPoint("pickup"))
+			if floor, ceiling := fareFor(service, zone, b.GetInt("distance_m")); ceiling > 0 {
+				if zone != b.GetString("zone") {
+					b.Set("zone", zone)
+				}
+				if fare := min(max(b.GetInt("fare"), floor), ceiling); fare != b.GetInt("fare") {
+					b.Set("fare", fare)
+					tell = []news{{"rider", "booking_fare"}, {"driver", "booking_fare"}}
+				}
+			}
+			// Days may pass until the ride: a number that changed, or isn't shared any more.
+			if st == "accepted" {
+				for _, who := range []string{"rider", "driver"} {
+					u, err := tx.FindRecordById("users", b.GetString(who))
+					if err != nil {
+						return err
+					}
+					if p := sharedPhone(u); p != b.GetString(who+"_phone") {
+						b.Set(who+"_phone", p)
+					}
+				}
 			}
 			if n := reminder(now, at); st == "accepted" && n > b.GetInt("reminded") {
 				b.Set("reminded", n)

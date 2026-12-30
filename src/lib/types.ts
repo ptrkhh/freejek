@@ -114,6 +114,7 @@ export interface Booking extends Row {
   rider: string;
   driver: string;
   status: "asked" | "accepted" | "declined" | "unanswered" | "cancelled" | "missed" | "departed";
+  cancelled_by: "" | "rider" | "driver" | "system";
   pickup_at: string;
   utc_offset: number;
   answer_by: string;
