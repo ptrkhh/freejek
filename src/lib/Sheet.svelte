@@ -50,10 +50,10 @@
     .sheet.full {
       left: 16px;
       right: auto;
-      top: 16px;
+      top: calc(16px + var(--safe-top));
       bottom: auto;
       width: 400px;
-      max-height: calc(100dvh - 32px);
+      max-height: calc(100dvh - 32px - var(--safe-top));
       border-radius: var(--radius-lg);
       padding-top: 20px;
     }

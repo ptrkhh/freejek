@@ -218,6 +218,8 @@ func TestBookingSweep(t *testing.T) {
 	if status(id) != "missed" {
 		t.Fatalf("nobody came: %s", status(id))
 	}
+	s.told(rider, "Driver tidak berangkat", 1)
+	s.told(driver, "tidak menekan Berangkat", 1)
 	s.want(s.post("/api/fj/bookings/"+id+"/depart", dt, nil), 409, "leaving after it was given up")
 
 	// The official fare rises before the day; a fare inside the new band stays.
@@ -576,4 +578,47 @@ func TestBookingKeptCurrent(t *testing.T) {
 	}
 	s.told(rider, "tidak jadi", 2)
 	s.told(driver, "tidak perlu menjemput", 2)
+}
+
+// A driver who doesn't answer is asked once more, and the rider told, while there is time to find another way.
+func TestBookingAskedAgain(t *testing.T) {
+	day := func(d, h, m int) time.Time { return time.Date(2026, 12, d, h, m, 0, 0, wib) }
+	for name, c := range map[string]struct{ asked, pickup, want time.Time }{
+		"days before":         {day(28, 9, 0), day(31, 6, 0), day(30, 19, 0)},
+		"that morning":        {day(30, 9, 0), day(31, 6, 0), day(30, 19, 0)},
+		"just before seven":   {day(30, 18, 50), day(31, 6, 0), day(30, 19, 50)},
+		"in the evening":      {day(30, 20, 0), day(31, 6, 0), day(30, 21, 0)}, // halfway is past midnight
+		"for the same day":    {day(31, 9, 0), day(31, 18, 0), day(31, 13, 0)},
+		"an hour and a half":  {day(31, 9, 0), day(31, 10, 30), day(31, 9, 22)},
+		"across midnight":     {day(30, 23, 30), day(31, 1, 30), day(31, 0, 0)},
+		"in Makassar, by its": {day(30, 10, 0), time.Date(2026, 12, 31, 6, 0, 0, 0, time.FixedZone("WITA", 8*3600)), day(30, 18, 0)},
+	} {
+		answerBy := c.pickup.Add(-bookFrom)
+		if half := c.asked.Add(c.pickup.Sub(c.asked) / 2); half.After(answerBy) {
+			answerBy = half // as createBooking
+		}
+		if got := askAgain(c.asked, answerBy, c.pickup).Truncate(time.Minute); !got.Equal(c.want) {
+			t.Errorf("%s: %s, want %s", name, got.In(wib).Format("2 Jan 15:04"), c.want.Format("2 Jan 15:04"))
+		}
+	}
+
+	s := serve(t, Config{Wave: time.Second, SearchTimeout: time.Minute})
+	rider, rt, driver, dt := s.regulars()
+	id := s.post("/api/fj/bookings", rt, booking(driver, at(30*time.Hour))).body["id"].(string)
+	s.f.sweep()
+	if n := s.record("bookings", id).GetInt("reminded"); n != 0 {
+		t.Fatal("rung again right after asking")
+	}
+	s.exec("update bookings set created = now() - interval '4 days', pickup_at = now() + interval '3 hours', answer_by = now() + interval '2 hours'")
+	s.f.sweep()
+	s.f.sweep()
+	s.told(driver, "belum dijawab", 1)
+	s.told(rider, "Siapkan juga cara lain", 1)
+
+	// The yes comes after all: its own reminders follow.
+	s.want(s.post("/api/fj/bookings/"+id+"/accept", dt, nil), 200, "accepting")
+	s.exec("update bookings set pickup_at = now() + interval '59 minutes'")
+	s.f.sweep()
+	s.told(driver, "ketuk Berangkat", 1)
+	s.told(driver, "belum dijawab", 1)
 }

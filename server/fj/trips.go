@@ -531,7 +531,7 @@ func (f *fj) share(e *Event) error {
 	if len(name) > 0 {
 		out["driver_name"] = name[0]
 	}
-	for _, k := range []string{"service", "pickup", "pickup_address", "dropoff", "dropoff_address", "route", "vehicle", "plate",
+	for _, k := range []string{"service", "pickup", "pickup_address", "dropoff", "dropoff_address", "route", "duration_s", "vehicle", "plate",
 		"accepted_at", "arrived_at", "started_at", "completed_at", "cancelled_at", "updated"} {
 		out[k] = t.Get(k)
 	}

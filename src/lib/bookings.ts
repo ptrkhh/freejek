@@ -1,6 +1,7 @@
 import { q, sb, watch } from "./api";
 import { firstName, when } from "./fmt";
 import { t } from "./i18n.svelte";
+import { keepBookings } from "./kept";
 import { session } from "./session.svelte";
 import { open, type Booking } from "./types";
 
@@ -38,8 +39,11 @@ export function followBookings(sides: ("rider" | "driver")[], on: (list: Booking
   const id = session.user!.id;
   let stopped = false;
   const load = async () => {
-    const list = await q<Booking[]>(sb.from("bookings").select().or(sides.map((s) => `${s}.eq.${id}`).join(",")).order("pickup_at")).catch(() => null);
-    if (!stopped) on(list);
+    // Both sides, whoever asks: the copy on this phone is of all of them.
+    const all = await q<Booking[]>(sb.from("bookings").select().or(`rider.eq.${id},driver.eq.${id}`).order("pickup_at")).catch(() => null);
+    if (stopped) return;
+    if (all) keepBookings(all);
+    on(all && all.filter((b) => sides.some((s) => b[s] === id)));
   };
   const visible = () => document.visibilityState === "visible" && load();
   document.addEventListener("visibilitychange", visible);

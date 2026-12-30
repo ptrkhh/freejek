@@ -10,7 +10,7 @@
   import { message } from "../errors";
   import { t } from "../i18n.svelte";
   import { firstName, rupiah, time, when } from "../fmt";
-  import { STALE_MS, etaMinutes } from "../geo";
+  import { STALE_MS, etaMinutes, minutesLeft } from "../geo";
   import { pushState } from "../session.svelte";
   import { share } from "../share";
   import { toast } from "../toast.svelte";
@@ -42,7 +42,7 @@
   // As the server reckons it: the driver's last position or last step. After 2 minutes it lets the rider end the
   // ride; the button waits a minute more so a phone clock a little ahead doesn't offer what the server refuses.
   const quiet = $derived(now - Math.max(at(trip.driver_location_at), at(trip.accepted_at), at(trip.arrived_at), at(trip.started_at)));
-  const eta = $derived(driverAt && !stale ? etaMinutes(driverAt, trip.status === "ongoing" ? trip.dropoff : trip.pickup) : 0);
+  const eta = $derived(driverAt && !stale ? (trip.status === "ongoing" ? minutesLeft(trip, driverAt) : etaMinutes(driverAt, trip.pickup)) : 0);
   const headline = $derived(
     trip.status === "accepted"
       ? eta
@@ -51,7 +51,7 @@
       : trip.status === "arrived"
         ? t("{1} sudah sampai di titik jemput", name)
         : eta
-          ? t("Menuju tujuan · tiba sekitar {1}", time(new Date(Date.now() + eta * 60000)))
+          ? t("Menuju tujuan · tiba sekitar {1}", time(new Date(now + eta * 60000)))
           : t("Menuju tujuan"),
   );
   const reasons = ["Driver terlalu lama", "Driver minta dibatalkan", "Salah titik jemput", "Rencana berubah", "Lainnya"];
@@ -174,7 +174,7 @@
   {/if}
   {#snippet actions()}
     <button class="btn danger block" onclick={() => act("cancel")} disabled={busy || (trip.status !== "requested" && !reason)}>{t("Ya, batalkan")}</button>
-    <button class="btn block" onclick={() => (cancelling = false)}>{t("Tidak jadi")}</button>
+    <button class="btn block" onclick={() => (cancelling = false)}>{t("Jangan batalkan")}</button>
   {/snippet}
 </Dialog>
 

@@ -166,6 +166,14 @@ var notices = map[string]map[string]notice{
 		"id": {"{2} minta dijemput {1}", "{4} → {5}, {3}. Buka Freejek untuk menjawab."},
 		"en": {"{2} asks for a ride on {1}", "{4} → {5}, {3}. Open Freejek to answer."},
 	},
+	"booking_again": {
+		"id": {"{2} masih menunggu jawaban Anda", "Minta dijemput {1}, {4} → {5}, {3}. Buka Freejek untuk menjawab."},
+		"en": {"{2} is still waiting for your answer", "A ride on {1}, {4} → {5}, {3}. Open Freejek to answer."},
+	},
+	"booking_silent": {
+		"id": {"{2} belum menjawab", "Pesananmu {1} belum pasti. Siapkan juga cara lain. Ketuk untuk melihat pesananmu."},
+		"en": {"{2} hasn't answered yet", "Your booking for {1} isn't certain. Have another way ready too. Tap to see your booking."},
+	},
 	"booking_yes": {
 		"id": {"{2} bisa menjemputmu", "{1}, ongkos {3}. Kami kabari lagi saat dia berangkat."},
 		"en": {"{2} can pick you up", "{1}, fare {3}. We'll tell you when they set out."},
@@ -205,6 +213,14 @@ var notices = map[string]map[string]notice{
 	"booking_late": {
 		"id": {"{2} belum berangkat", "Kamu minta dijemput {1}. Ketuk untuk menghubunginya atau mencari driver lain."},
 		"en": {"{2} hasn't set out yet", "You asked to be picked up on {1}. Tap to contact them or find another driver."},
+	},
+	"booking_missed": {
+		"id": {"{2} tidak berangkat", "Maaf, pesananmu {1} berakhir. Ketuk untuk mencari driver lain."},
+		"en": {"{2} never set out", "Sorry, your booking for {1} has ended. Tap to find another driver."},
+	},
+	"booking_missed_driver": {
+		"id": {"Pesanan {1} berakhir", "Anda tidak menekan Berangkat, jadi {2} kami kabari untuk mencari driver lain."},
+		"en": {"Booking for {1} ended", "You didn't tap Set out, so we told {2} to find another driver."},
 	},
 	"booking_left": {
 		"id": {"{2} berangkat menjemputmu", "Pesanan {1}. Ikuti posisinya di Freejek."},
@@ -305,6 +321,14 @@ var listed = map[string]map[string]notice{
 		"id": {"Permintaan jemput {1}", "Dari penumpang langganan Anda, ongkos {3}."},
 		"en": {"A ride asked for on {1}", "By a regular of yours, fare {3}."},
 	},
+	"booking_again": {
+		"id": {"Permintaan jemput {1} belum dijawab", "Dari penumpang langganan Anda, ongkos {3}."},
+		"en": {"The ride asked for on {1} had no answer yet", "By a regular of yours, fare {3}."},
+	},
+	"booking_silent": {
+		"id": {"Driver belum menjawab", "Pesananmu {1} belum pasti. Siapkan juga cara lain."},
+		"en": {"Your driver hadn't answered yet", "Your booking for {1} wasn't certain. Have another way ready too."},
+	},
 	"booking_yes": {
 		"id": {"Driver bisa menjemputmu", "Pesanan {1}, ongkos {3}. Kami kabari lagi saat driver berangkat."},
 		"en": {"Your driver said yes", "Booking for {1}, fare {3}. We'll tell you when they set out."},
@@ -340,6 +364,14 @@ var listed = map[string]map[string]notice{
 	"booking_late": {
 		"id": {"Driver belum berangkat", "Kamu minta dijemput {1}."},
 		"en": {"Your driver hadn't set out", "You asked to be picked up on {1}."},
+	},
+	"booking_missed": {
+		"id": {"Driver tidak berangkat", "Maaf, pesananmu {1} berakhir."},
+		"en": {"Your driver never set out", "Sorry, your booking for {1} ended."},
+	},
+	"booking_missed_driver": {
+		"id": {"Pesanan {1} berakhir", "Anda tidak menekan Berangkat, jadi penumpangnya kami kabari untuk mencari driver lain."},
+		"en": {"Booking for {1} ended", "You didn't tap Set out, so we told the rider to find another driver."},
 	},
 	"booking_left": {
 		"id": {"Driver berangkat menjemputmu", "Pesanan {1}."},

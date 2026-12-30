@@ -2,27 +2,6 @@
   export type Point = { lat: number; lon: number };
   export type Zone = { id: string; kind: "no_pickup" | "pickup_point"; name: string; center: Point; radius_m: number };
 
-  /** Decodes a precision-6 polyline (Valhalla's format) into [lon, lat] pairs. */
-  export function decode(s: string): [number, number][] {
-    const out: [number, number][] = [];
-    let i = 0, lat = 0, lon = 0;
-    const next = () => {
-      let shift = 0, result = 0, b: number;
-      do {
-        b = s.charCodeAt(i++) - 63;
-        result |= (b & 0x1f) << shift;
-        shift += 5;
-      } while (b >= 0x20);
-      return result & 1 ? ~(result >> 1) : result >> 1;
-    };
-    while (i < s.length) {
-      lat += next();
-      lon += next();
-      out.push([lon / 1e6, lat / 1e6]);
-    }
-    return out;
-  }
-
   const JAKARTA: [number, number] = [106.8272, -6.1754];
 </script>
 
@@ -30,6 +9,7 @@
   import type { Map as MapLibre, Marker, GeoJSONSource, StyleSpecification } from "maplibre-gl";
   import type { Service } from "./types";
   import { onDestroy, onMount } from "svelte";
+  import { decode } from "./geo";
   import { t } from "./i18n.svelte";
   import { theme } from "./theme.svelte";
 

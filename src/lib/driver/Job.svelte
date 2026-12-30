@@ -189,7 +189,7 @@
   {/if}
   {#snippet actions()}
     <button class="btn danger block" disabled={busy || !reason} onclick={() => act("cancel", { reason })}>{t("Ya, batalkan")}</button>
-    <button class="btn block" onclick={() => (cancelling = false)}>{t("Tidak jadi")}</button>
+    <button class="btn block" onclick={() => (cancelling = false)}>{t("Jangan batalkan")}</button>
   {/snippet}
 </Dialog>
 

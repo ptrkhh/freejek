@@ -21,8 +21,8 @@
   import { t } from "#lib/i18n.svelte.ts";
   import { firstName, phone as toPhone, when } from "#lib/fmt.ts";
   import { haversine, position } from "#lib/geo.ts";
-  import { keep, kept } from "#lib/kept.ts";
-import { toast } from "#lib/toast.svelte.ts";
+  import { keep, kept, keptBookings } from "#lib/kept.ts";
+  import { toast } from "#lib/toast.svelte.ts";
   import { active, located, open as openBooking, toPlace, type Booking, type Place, type Quote, type Row, type Trip } from "#lib/types.ts";
 
   type Mode = "home" | "search" | "pin" | "quote" | "trip" | "done";
@@ -41,7 +41,7 @@ import { toast } from "#lib/toast.svelte.ts";
   let order = $state<Order>({ service: "bike", payment: "cash", pay_with: 0, pickup_note: "", driver: "" });
   let ordering = $state(false);
   let trip = $state<Trip | null>(null);
-  let booked = $state<Booking[]>([]); // rides asked for later
+  let booked = $state<Booking[]>(keptBookings(session.user?.id).filter((b) => b.rider === session.user?.id)); // rides asked for later
   let unread = $state(false); // we can't tell yet whether a trip is running, and it takes long
   let rated = $state(false);
   let saved = $state<Row[]>([]);
@@ -510,7 +510,10 @@ import { toast } from "#lib/toast.svelte.ts";
 
   {#if mode === "home" && unread}
     <Sheet bind:height={sheetH} label={t("Pesan perjalanan")}>
-      <p class="muted" aria-busy="true">{t("Belum tersambung. Kami coba lagi…")}</p>
+      <div class="stack">
+        <p class="muted" aria-busy="true">{t("Belum tersambung. Kami coba lagi…")}</p>
+        <Booked list={booked} as="rider" />
+      </div>
     </Sheet>
   {:else if mode === "home"}
     <Sheet bind:height={sheetH} label={closed() ? t("Cek ongkos Freejek") : t("Pesan perjalanan")}>

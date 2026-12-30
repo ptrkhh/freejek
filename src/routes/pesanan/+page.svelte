@@ -15,12 +15,14 @@
   import { firstName, km, minutes, pickupTime, rupiah, whatsapp, when } from "#lib/fmt.ts";
   import { position } from "#lib/geo.ts";
   import { t } from "#lib/i18n.svelte.ts";
+  import { keepBookings, keptBookings } from "#lib/kept.ts";
   import { share } from "#lib/share.ts";
   import { toast } from "#lib/toast.svelte.ts";
   import { open, toPlace, type Booking } from "#lib/types.ts";
 
-  let list = $state<Booking[] | null>(null);
-  let failed = $state(false);
+  const kept = keptBookings(session.user?.id); // until the list has been read: without signal, that takes until there is one
+  let list = $state<Booking[] | null>(kept.length ? kept : null);
+  let failed = $state(!navigator.onLine);
   let busy = $state(false);
   let now = $state(Date.now());
   // b is missing for one the driver can't read any more: the rider cancelled it, and the alert about that led here.
@@ -65,7 +67,10 @@
     busy = true;
     try {
       const next = await fj<Booking | null>(`bookings/${id}/${action}`, {}); // nothing when it had ended
-      if (next) list = (list ?? []).map((x) => (x.id === id ? next : x));
+      if (next) {
+        list = (list ?? []).map((x) => (x.id === id ? next : x));
+        keepBookings(list); // now: the signal may go before the list is read again
+      }
       if (next && action === "accept") toast(t("{1} kami kabari. Pasang alarm supaya Anda tidak terlambat.", other(next)));
       if (next && action === "decline") toast(t("{1} kami kabari.", other(next)));
       if (action === "block") refused.push(id);
@@ -142,7 +147,7 @@
       {@render refuse(cancelled)}
     </section>
   {/if}
-  {#if failed}<p class="card" role="alert">{t("Belum tersambung. Kami coba lagi…")}</p>{/if}
+  {#if failed}<p class="card" role="alert">{list ? t("Belum tersambung. Ini yang terakhir tersimpan di HP ini, jadi mungkin sudah berubah.") : t("Belum tersambung. Kami coba lagi…")}</p>{/if}
   {#if !list}
     {#if !failed}<p class="muted" aria-busy="true">{t("Memuat…")}</p>{/if}
   {:else if upcoming.length || ended.length}
@@ -279,7 +284,7 @@
       class="btn danger block"
       disabled={busy}
       onclick={() => act(ending!.id, ending!.action)}>{ending?.action === "block" ? t("Ya, jangan terima lagi") : t("Ya, batalkan")}</button>
-    <button class="btn block" onclick={() => (ending = null)}>{t("Tidak jadi")}</button>
+    <button class="btn block" onclick={() => (ending = null)}>{ending?.action === "block" ? t("Tidak jadi") : t("Jangan batalkan")}</button>
   {/snippet}
 </Dialog>
 
