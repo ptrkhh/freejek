@@ -55,18 +55,19 @@ class DriverService : Service(), LocationListener {
     try {
       ServiceCompat.startForeground(this, ONLINE, online(), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
     } catch (e: Exception) { // location was switched off for the app, or it is no longer in front
-      stopSelf()
+      stopped()
       return START_NOT_STICKY
     }
     origin = intent?.getStringExtra("origin") ?: origin
     key = intent?.getStringExtra("key") ?: key
     watching = intent?.getBooleanExtra("watching", watching) ?: watching
     if (loop == null) begin()
-    return START_NOT_STICKY
+    return START_REDELIVER_INTENT // Android starts it again, with the key, after killing it
   }
 
   @SuppressLint("MissingPermission", "WakelockTimeout") // mayLocate; released in onDestroy
   private fun begin() {
+    notifications.cancel("stopped", 2)
     val providers = locations.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
     for (p in providers) {
       try {
@@ -122,13 +123,17 @@ class DriverService : Service(), LocationListener {
           if (!r.getBoolean("online")) stopSelf()
         }
         401, 404 -> { // the key's day is over, or the account is gone
-          show(JSONObject().put("tag", "stopped").put("title", getString(R.string.stopped_title)).put("body", getString(R.string.stopped_body)))
-          stopSelf()
+          stopped()
         }
       }
     } finally {
       c.disconnect()
     }
+  }
+
+  private fun stopped() {
+    show(JSONObject().put("tag", "stopped").put("title", getString(R.string.stopped_title)).put("body", getString(R.string.stopped_body)))
+    stopSelf()
   }
 
   private fun channels() {
