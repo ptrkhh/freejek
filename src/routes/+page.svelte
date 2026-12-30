@@ -453,6 +453,8 @@ import { toast } from "#lib/toast.svelte.ts";
     pickup = toPlace(trip.pickup_address, trip.pickup);
     pickupAuto = false;
     dropoff = toPlace(trip.dropoff_address, trip.dropoff);
+    // The same vehicle too, whoever happens to be near now.
+    order = { ...order, service: trip.service, picked: true, payment: trip.payment, pickup_note: trip.pickup_note };
     trip = null;
     step("quote");
     getQuote();

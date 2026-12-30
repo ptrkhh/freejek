@@ -133,9 +133,9 @@
       unable={t("Browser ini tidak bisa menerima notifikasi, jadi jawaban dan pengingat pesanan hanya muncul di sini. Pasang alarm sendiri.")}
       inApp={t("Di aplikasi ini, permintaan dan pengingat hanya berbunyi selama Anda online. Pasang alarm sendiri.")} />
   {/if}
-  {#if cancelled && list && !list.some((b) => b.id === cancelled && mine(b))}
+  {#if cancelled && list && !list.some((b) => b.id === cancelled && (mine(b) || open(b)))}
     <section class="card stack">
-      <p>{t("Penumpang membatalkan pesanannya. Anda tidak perlu menjemput.")}</p>
+      <p>{upcoming.some((b) => !mine(b)) ? t("Satu pesanan dibatalkan penumpangnya. Pesanan lain di bawah ini tetap berlaku.") : t("Penumpang membatalkan pesanannya. Anda tidak perlu menjemput.")}</p>
       {@render refuse(cancelled)}
     </section>
   {/if}

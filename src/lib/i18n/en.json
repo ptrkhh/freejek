@@ -912,6 +912,7 @@
   "{1} mengemudikan {2}. Untuk {3}, pilih driver lain atau “Sekarang”.": "{1}'s vehicle: {2}. For {3}, choose another driver or “Now”.",
   "penumpang ini": "this rider",
   "Penumpang membatalkan pesanannya. Anda tidak perlu menjemput.": "The rider canceled their booking. You don't need to pick them up.",
+  "Satu pesanan dibatalkan penumpangnya. Pesanan lain di bawah ini tetap berlaku.": "One booking was canceled by its rider. The others below still stand.",
   "Pesanan dan order dari orang ini tidak ditawarkan lagi ke Anda.": "You won't be offered bookings or orders from this person again.",
   "Pesanan dan order dari {1} tidak ditawarkan lagi ke Anda. Pesanan yang masih ada dengannya dibatalkan.": "You won't be offered bookings or orders from {1} again. Bookings you still have with them are canceled."
 }
