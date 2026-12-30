@@ -1,4 +1,5 @@
 import type { User } from "@supabase/supabase-js";
+import { android } from "./android";
 import { fj, q, sb } from "./api";
 import { setLocale } from "./i18n.svelte";
 import { keep } from "./kept";
@@ -40,6 +41,7 @@ function show(user: Row | null) {
     sessionStorage.removeItem("fj.driver-draft"); // a half-filled driver form
     keep("rider", null);
     keep("driver", null);
+    android?.offline(); // or its service goes on sending where this phone is
   }
   if (arrived) renewPush();
 }
