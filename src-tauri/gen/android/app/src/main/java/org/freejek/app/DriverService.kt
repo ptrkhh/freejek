@@ -17,6 +17,7 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
@@ -47,6 +48,7 @@ class DriverService : Service(), LocationListener {
   @Volatile private var at: Location? = null
   @Volatile private var heard = 0L // when the last position came, on the phone's running clock
   private var lost = false
+  private var asked = 0L // when it last asked for positions again
   private var loop: ScheduledExecutorService? = null
   private var lock: PowerManager.WakeLock? = null
   private val notifications by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
@@ -74,26 +76,33 @@ class DriverService : Service(), LocationListener {
     return START_STICKY
   }
 
-  @SuppressLint("MissingPermission", "WakelockTimeout") // mayLocate; released in onDestroy
+  @SuppressLint("WakelockTimeout") // released in onDestroy
   private fun begin() {
     notifications.cancel("stopped", 2)
     heard = SystemClock.elapsedRealtime()
-    val providers = locations.getProviders(false).filter { it != LocationManager.PASSIVE_PROVIDER } // also what is off: it may come on
-    for (p in providers) {
-      try {
-        locations.getLastKnownLocation(p)?.let(::onLocationChanged)
-        locations.requestLocationUpdates(p, 4000, 0f, this, mainLooper)
-      } catch (e: SecurityException) { // GPS needs the precise permission; the others still work
-      }
-    }
+    locate()
     lock = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "freejek:driver").apply { acquire() }
     loop = Executors.newSingleThreadScheduledExecutor().also {
       it.scheduleWithFixedDelay({ try { ping() } catch (e: Exception) { } }, 0, PING_S, TimeUnit.SECONDS) // offline: the next one tries again
     }
   }
 
+  @SuppressLint("MissingPermission") // MainActivity asked
+  private fun locate() {
+    locations.removeUpdates(this)
+    val providers = locations.getProviders(false).filter { it != LocationManager.PASSIVE_PROVIDER } // also what is off: it may come on
+    for (p in providers) {
+      try {
+        if (at == null) locations.getLastKnownLocation(p)?.let(::onLocationChanged)
+        locations.requestLocationUpdates(p, 4000, 0f, this, mainLooper)
+      } catch (e: SecurityException) { // GPS needs the precise permission; the others still work
+      }
+    }
+  }
+
   override fun onDestroy() {
     loop?.shutdownNow()
+    loop = null
     locations.removeUpdates(this)
     lock?.release()
     notifications.cancel("lost", 2)
@@ -120,10 +129,15 @@ class DriverService : Service(), LocationListener {
   private fun ping() {
     if (watching && inFront()) return
     // Location switched off, no signal, or a phone that stops GPS in the background: the driver can't tell otherwise.
-    if (lost != (SystemClock.elapsedRealtime() - heard > QUIET_MS)) {
+    val now = SystemClock.elapsedRealtime()
+    if (lost != (now - heard > QUIET_MS)) {
       lost = !lost
       if (lost) show(JSONObject().put("tag", "lost").put("title", getString(R.string.lost_title)).put("body", getString(R.string.lost_body)))
       else notifications.cancel("lost", 2)
+    }
+    if (lost && now - asked > QUIET_MS) { // Android keeps refusing what was asked while location was off, also once it is on
+      asked = now
+      Handler(mainLooper).post { if (loop != null) locate() }
     }
     val l = at ?: return
     val c = URL("$origin/api/fj/driver/ping").openConnection() as HttpURLConnection
