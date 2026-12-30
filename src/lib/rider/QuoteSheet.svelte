@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onMount } from "svelte";
   import Icon from "../Icon.svelte";
   import Dialog from "../Dialog.svelte";
   import type { Place, Quote } from "../types";
@@ -83,15 +83,14 @@
   });
 
   let times: HTMLElement | undefined = $state();
-  async function plan() {
+  $effect(() => times?.scrollIntoView({ block: "center" })); // it may be below the order button
+  function plan() {
     if (!chosen) {
       order.driver = (regulars.find((f) => f.service === order.service) ?? regulars[0]).driver;
       regular();
     }
     order.pay_with = 0;
     order.at ??= days[1].toISOString().slice(0, 11);
-    await tick();
-    times?.scrollIntoView({ block: "center" }); // it may be below the order button
   }
 
   // An order for a regular driver is for what they drive.
@@ -242,7 +241,7 @@
       <div class="order">
         <button class="btn primary block" disabled={busy || (later && (!at || early || far))} onclick={onorder}>
           {#if busy}{t("Memesan…")}
-          {:else if !later}{t("Pesan {1} · {2}", t(label[option.service]), rupiah(option.fare))}
+          {:else if !later}{regulars.length ? t("Pesan {1} sekarang · {2}", t(label[option.service]), rupiah(option.fare)) : t("Pesan {1} · {2}", t(label[option.service]), rupiah(option.fare))}
           {:else if at}{t("Minta dijemput {1}", pickupTime({ pickup_at: new Date(at).toISOString(), utc_offset: offset }))}
           {:else}{t("Pilih jam jemputnya")}{/if}
         </button>

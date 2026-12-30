@@ -9,18 +9,15 @@
   import Icon from "#lib/Icon.svelte";
   import PushOff from "#lib/PushOff.svelte";
   import { errorCode, fj, openExternal, origin } from "#lib/api.ts";
-  import { followBookings } from "#lib/bookings.ts";
+  import { DEPART_MS, LATE_MS, followBookings, markSeen, outcome } from "#lib/bookings.ts";
   import { boot, closed, session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
-  import { firstName, km, pickupTime, rupiah, whatsapp, when } from "#lib/fmt.ts";
+  import { firstName, km, minutes, pickupTime, rupiah, whatsapp, when } from "#lib/fmt.ts";
   import { position } from "#lib/geo.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { share } from "#lib/share.ts";
   import { toast } from "#lib/toast.svelte.ts";
   import { open, toPlace, type Booking } from "#lib/types.ts";
-
-  const DEPART_MS = 90 * 60000; // departFrom in server/fj/bookings.go
-  const LATE_MS = 30 * 60000;
 
   let list = $state<Booking[] | null>(null);
   let failed = $state(false);
@@ -37,7 +34,8 @@
   const phone = (b: Booking) => (mine(b) ? b.driver_phone : b.rider_phone);
   const whom = $derived(ending?.b ? other(ending.b) : t("penumpang ini"));
   const upcoming = $derived((list ?? []).filter(open));
-  const ended = $derived((list ?? []).filter((b) => !open(b) && b.status !== "departed").reverse());
+  const ended = $derived((list ?? []).filter((b) => !open(b) && b.status !== "departed").sort((a, b) => when(b.updated).getTime() - when(a.updated).getTime())); // the news first
+  const driving = localStorage.getItem("mode") === "driver"; // see start in driver/+page.svelte
 
   onMount(() => {
     let stop = () => {};
@@ -52,6 +50,7 @@
         // The driver is on the way: the ride's own screen shows where.
         if (all.some((b) => b.status === "departed" && mine(b) && upcoming.some((x) => x.id === b.id))) return void goto("/?rider=1");
         list = all;
+        if (document.visibilityState === "visible") markSeen();
       });
     });
     const clock = setInterval(() => (now = Date.now()), 15000);
@@ -68,6 +67,7 @@
       const next = await fj<Booking | null>(`bookings/${id}/${action}`, {}); // nothing when it had ended
       if (next) list = (list ?? []).map((x) => (x.id === id ? next : x));
       if (next && action === "accept") toast(t("{1} kami kabari. Pasang alarm supaya Anda tidak terlambat.", other(next)));
+      if (next && action === "decline") toast(t("{1} kami kabari.", other(next)));
       if (action === "block") refused.push(id);
     } catch (e) {
       toast(message(e));
@@ -100,14 +100,17 @@
     }
   }
 
-  // The same ride again, for now and for whoever is near: the order screen picks it up like an order begun signed out.
+  // The same ride again: the order screen picks it up like an order begun signed out. While its time can still be booked,
+  // for then, with another time to choose if the driver said no to this one; else for now and for whoever is near.
+  const ahead = (b: Booking) => left(b) > 60 * 60000;
   function again(b: Booking) {
+    const at = new Date(when(b.pickup_at).getTime() + b.utc_offset * 3600e3).toISOString().slice(0, b.status === "declined" ? 11 : 16);
     sessionStorage.setItem(
       "draft",
       JSON.stringify({
         pickup: toPlace(b.pickup_address, b.pickup),
         dropoff: toPlace(b.dropoff_address, b.dropoff),
-        order: { service: b.service, picked: true, payment: b.payment, pickup_note: b.pickup_note, driver: "" },
+        order: { service: b.service, picked: true, payment: b.payment, pickup_note: b.pickup_note, ...(ahead(b) ? { driver: b.driver, at } : { driver: "" }) },
       }),
     );
     goto("/?rider=1"); // not to the driver screen, for a driver who rides
@@ -119,7 +122,7 @@
       `${origin}/pesanan`,
     );
 
-  const outcome: Record<string, string> = { declined: "Tidak bisa", unanswered: "Tidak dijawab", cancelled: "Dibatalkan", missed: "Tidak dijemput" };
+  const badges: Record<string, string> = { declined: "Tidak bisa", unanswered: "Tidak dijawab", cancelled: "Dibatalkan", missed: "Tidak dijemput" };
 </script>
 
 <svelte:head><title>{t("Pesanan untuk nanti")} · Freejek</title></svelte:head>
@@ -142,7 +145,16 @@
   {#if failed}<p class="card" role="alert">{t("Belum tersambung. Kami coba lagi…")}</p>{/if}
   {#if !list}
     {#if !failed}<p class="muted" aria-busy="true">{t("Memuat…")}</p>{/if}
-  {:else if !upcoming.length}
+  {:else if upcoming.length || ended.length}
+    <!-- the lists below say it all -->
+  {:else if driving}
+    <div class="empty stack">
+      <Icon name="calendar" size={40} />
+      <p>{t("Tidak ada pesanan untuk nanti.")}</p>
+      <p class="small">{t("Kalau langganan Anda minta dijemput pada waktu tertentu, permintaannya muncul di sini. Yang dibatalkan penumpang tercatat di Notifikasi.")}</p>
+      <a class="btn" href="/notifikasi">{t("Buka Notifikasi")}</a>
+    </div>
+  {:else}
     <div class="empty stack">
       <Icon name="calendar" size={40} />
       <p>{t("Belum ada pesanan untuk nanti.")}</p>
@@ -156,7 +168,7 @@
       {@render head(b, b.status === "asked" ? (mine(b) ? t("Belum pasti") : t("Perlu dijawab")) : t("Diterima"), b.status === "accepted")}
       {@render about(b)}
       {#if mine(b) && b.status === "asked"}
-        <p class="small">{t("{1} belum menjawab. Kalau sampai {2} belum ada jawaban, pesanan ini berakhir dan kami kabari kamu.", other(b), pickupTime({ ...b, pickup_at: b.answer_by }))}</p>
+        <p class="small">{t("Permintaanmu sudah kami kirim ke {1}, dan belum dijawab. Kalau sampai {2} belum ada jawaban, pesanan ini berakhir dan kami kabari kamu.", other(b), pickupTime({ ...b, pickup_at: b.answer_by }))}</p>
         <button class="btn block" onclick={() => tell(b)}><Icon name="share" />{t("Kabari {1} lewat WhatsApp", other(b))}</button>
         <button class="btn ghost block" disabled={busy} onclick={() => (ending = { id: b.id, b, action: "cancel" })}>{t("Batalkan pesanan")}</button>
       {:else if mine(b)}
@@ -181,7 +193,7 @@
         <p class="small">
           {left(b) <= DEPART_MS
             ? t("Ketuk saat Anda mulai jalan ke titik jemput, supaya {1} tahu Anda datang dan bisa melihat posisi Anda.", other(b))
-            : t("Ketuk Berangkat saat Anda mulai jalan, paling cepat 90 menit sebelum waktunya. Pasang alarm supaya tidak terlambat.")}
+            : t("Ketuk Berangkat saat Anda mulai jalan, paling cepat {1}. Pasang alarm supaya tidak terlambat.", pickupTime({ ...b, pickup_at: new Date(when(b.pickup_at).getTime() - DEPART_MS).toISOString() }))}
         </p>
         {@render contact(b)}
         <button class="btn ghost block" disabled={busy} onclick={() => (ending = { id: b.id, b, action: "cancel" })}>{t("Batalkan pesanan")}</button>
@@ -194,9 +206,10 @@
       <h2>{t("Sudah berakhir")}</h2>
       {#each ended as b (b.id)}
         <article class="stack">
-          {@render head(b, t(outcome[b.status] ?? b.status), false)}
+          {@render head(b, t(badges[b.status] ?? b.status), false)}
+          <p>{outcome(b, mine(b) ? "rider" : "driver")}</p>
           <p class="small muted">{other(b)} · {b.dropoff_address || t("Titik di peta")} · {rupiah(b.fare)}</p>
-          {#if mine(b) && !closed()}<button class="btn small" onclick={() => again(b)}>{t("Pesan lagi untuk sekarang")}</button>{/if}
+          {#if mine(b) && !closed()}<button class="btn small" onclick={() => again(b)}>{ahead(b) ? t("Pilih waktu atau driver lain") : t("Pesan lagi untuk sekarang")}</button>{/if}
           {#if !mine(b) && b.cancelled_by === "rider" && b.id !== cancelled}{@render refuse(b.id, b)}{/if}
         </article>
       {/each}
@@ -231,7 +244,7 @@
   </div>
   <dl class="small">
     <dt>{t("Jemput")}</dt><dd>{b.pickup_address || t("Titik di peta")}{#if b.pickup_note}<br /><span class="muted">{t("Patokan: {1}", b.pickup_note)}</span>{/if}</dd>
-    <dt>{t("Tujuan")}</dt><dd>{b.dropoff_address || t("Titik di peta")} <span class="muted">({km(b.distance_m)})</span></dd>
+    <dt>{t("Tujuan")}</dt><dd>{b.dropoff_address || t("Titik di peta")} <span class="muted">({km(b.distance_m)} · ±&nbsp;{minutes(b.duration_s)})</span></dd>
     <dt>{t("Ongkos")}</dt><dd><strong class="num">{rupiah(b.fare)}</strong>, {b.payment === "cash" ? t("Tunai") : t("QRIS driver")}</dd>
   </dl>
 {/snippet}
@@ -256,7 +269,9 @@
         ? t("Pesanan dan order dari {1} tidak ditawarkan lagi ke Anda. Pesanan yang masih ada dengannya dibatalkan.", whom)
         : ending.b?.status === "accepted" && !mine(ending.b)
           ? t("{1} mengandalkan pesanan {2} dan langsung kami kabari.", whom, pickupTime(ending.b))
-          : t("{1} kami kabari.", whom)}
+          : ending.b && mine(ending.b) && ahead(ending.b)
+            ? t("Tidak ada biaya, dan {1} kami kabari. Hanya mau ganti jam? Batalkan dulu, lalu ketuk “Pilih waktu atau driver lain”.", whom)
+            : t("{1} kami kabari.", whom)}
     </p>
   {/if}
   {#snippet actions()}
@@ -307,8 +322,12 @@
     margin: 0;
     min-width: 0;
   }
-  /* Two side by side on a small phone. */
+  /* Two side by side on a small phone, one below the other where the text is large. */
+  .contact {
+    flex-wrap: wrap;
+  }
   .contact .btn {
+    flex: 1 0 auto;
     padding: 0 8px;
   }
   article .btn {

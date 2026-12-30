@@ -20,7 +20,7 @@
     },
   };
 
-  let { trip, mode, ondone }: { trip: Trip; mode: "rider" | "driver"; ondone?: () => void } = $props();
+  let { trip, mode, regular = false, ondone }: { trip: Trip; mode: "rider" | "driver"; /* already a favorite */ regular?: boolean; ondone?: () => void } = $props();
   let good = $state<boolean | null>(null);
   let tags = $state<string[]>([]);
   let comment = $state("");
@@ -76,7 +76,7 @@
         <span class="sr-only">{t("Komentar")}</span>
         <textarea bind:value={comment} maxlength="500" rows="2" placeholder={mode === "rider" ? t("Ceritakan lebih lanjut (opsional)") : t("Catatan (opsional)")}></textarea>
       </label>
-      {#if mode === "rider" && good}
+      {#if mode === "rider" && good && !regular}
         <label class="check">
           <input type="checkbox" bind:checked={favorite} />
           <span>{t("Jadikan {1} driver langganan", name)}<br /><small class="muted">{t("Lain kali pesananmu bisa ditawarkan ke {1} lebih dulu.", name)}</small></span>

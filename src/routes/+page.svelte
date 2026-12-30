@@ -14,7 +14,7 @@
   import TripSheet from "#lib/rider/TripSheet.svelte";
   import DoneSheet from "#lib/rider/DoneSheet.svelte";
   import { type ApiError, errorCode, fj, q, sb, watch } from "#lib/api.ts";
-  import { followBookings } from "#lib/bookings.ts";
+  import { fellThrough, followBookings } from "#lib/bookings.ts";
   import { boot, closed, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
   import { count } from "#lib/donate.ts";
   import { message } from "#lib/errors.ts";
@@ -112,7 +112,7 @@ import { toast } from "#lib/toast.svelte.ts";
     unbook ??= followBookings(["rider"], (all) => {
       if (!all) return;
       const left = all.some((b) => b.status === "departed" && booked.some((x) => x.id === b.id));
-      booked = all.filter(openBooking);
+      booked = all.filter((b) => openBooking(b) || fellThrough(b));
       if (left && mode !== "trip") load(); // the driver set out, so there is a trip now
     });
     const latest = last[0];
@@ -377,7 +377,8 @@ import { toast } from "#lib/toast.svelte.ts";
       const code = errorCode(e);
       if (code === "active_trip") return load();
       if (code === "phone_required") return void (askPhone = true);
-      toast(message(e));
+      // The booking may have arrived, with only the answer lost. The server takes a second one like it for the same.
+      toast(order.at && code === "offline" ? t("Koneksi terputus, jadi belum pasti terkirim. Coba lagi saja: pesanannya tidak akan dobel.") : message(e));
       if (["outside_area", "too_close", "too_far", "no_pickup_zone", "fare_changed"].includes(code)) getQuote();
     } finally {
       ordering = false;
@@ -421,8 +422,8 @@ import { toast } from "#lib/toast.svelte.ts";
   function apply(next: Trip) {
     if (trip?.id === next.id && when(next.updated) < when(trip.updated)) return; // a read that a live update overtook
     const before = trip?.id === next.id ? trip.status : null;
-    trip = next;
-    keep("rider", active(next.status) ? next : null);
+    trip = trip?.id === next.id ? { ...trip, ...next } : next; // a live update leaves out a long route that didn't change
+    keep("rider", active(next.status) ? trip : null);
     if (before && before !== next.status) {
       if (next.status === "accepted" && before === "requested") navigator.vibrate?.([120, 80, 120]);
       if (next.status === "requested") toast(t("Driver membatalkan. Kami carikan driver lain. Kalau tadi kamu membagikan perjalanan ini, bagikan lagi nanti: tautannya berganti."));
@@ -445,6 +446,7 @@ import { toast } from "#lib/toast.svelte.ts";
     order = { service: order.service, payment: order.payment, pay_with: 0, pickup_note: "", driver: "" };
     mode = "home";
     load();
+    locate(false); // the ride ended somewhere else, or the app opened on it and never asked
   }
 
   function retry() {
@@ -453,8 +455,9 @@ import { toast } from "#lib/toast.svelte.ts";
     pickup = toPlace(trip.pickup_address, trip.pickup);
     pickupAuto = false;
     dropoff = toPlace(trip.dropoff_address, trip.dropoff);
-    // The same vehicle too, whoever happens to be near now.
-    order = { ...order, service: trip.service, picked: true, payment: trip.payment, pickup_note: trip.pickup_note };
+    // The same vehicle and regular driver too, whoever happens to be near now.
+    const regular = favorites.find((f) => f.driver === trip?.preferred_driver);
+    order = { ...order, driver: regular?.driver ?? "", service: trip.service, picked: true, payment: trip.payment, pickup_note: trip.pickup_note };
     trip = null;
     step("quote");
     getQuote();

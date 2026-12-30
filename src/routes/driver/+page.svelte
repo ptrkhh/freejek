@@ -14,11 +14,11 @@
   import { renderSVG } from "uqr";
   import { android } from "#lib/android.ts";
   import { fj, openExternal, origin, q, sb, watch } from "#lib/api.ts";
-  import { followBookings } from "#lib/bookings.ts";
+  import { due, followBookings } from "#lib/bookings.ts";
   import { boot, closed, enablePush, pushState, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
-  import { rupiah, whatsapp } from "#lib/fmt.ts";
+  import { pickupTime, rupiah, whatsapp } from "#lib/fmt.ts";
   import { haversine, position } from "#lib/geo.ts";
   import { share } from "#lib/share.ts";
   import { keep, kept } from "#lib/kept.ts";
@@ -195,7 +195,22 @@ import { toast } from "#lib/toast.svelte.ts";
       },
       () => refresh(), // after a reconnect: what changed while the connection was down
     );
-    stops.push(stop, followBookings(["driver"], (all) => (booked = all?.filter(openBooking) ?? booked)));
+    stops.push(stop, followBookings(["driver"], bookings));
+  }
+
+  // One that comes or goes while this screen is open: without notifications, nothing else says so.
+  let listed = false;
+  function bookings(all: Booking[] | null) {
+    if (!all) return;
+    const next = all.filter(openBooking);
+    for (const b of all)
+      if (b.status === "cancelled" && b.cancelled_by !== "driver" && booked.some((x) => x.id === b.id)) {
+        navigator.vibrate?.([200, 100, 200]);
+        toast(t("Pesanan {1} dibatalkan. Anda tidak perlu menjemput {2}.", pickupTime(b), b.rider_name || t("Penumpang")));
+      }
+    if (listed && !job && next.some((b) => b.status === "asked" && !booked.some((x) => x.id === b.id))) ring();
+    booked = next;
+    listed = true;
   }
 
   // Offers this screen has had, so a late ping can't bring back one already answered.
@@ -224,7 +239,7 @@ import { toast } from "#lib/toast.svelte.ts";
     if (trip.status === "cancelled" && job?.status !== "cancelled" && trip.cancelled_by === "rider") navigator.vibrate?.([200, 100, 200]);
     // Once, though the reply to our own tap, the live connection and a read may all bring it.
     if (trip.status === "completed") earned = [...earned.filter((x) => x.id !== trip.id), trip];
-    job = trip;
+    job = job?.id === trip.id ? { ...job, ...trip } : trip; // a live update leaves out a long route that didn't change
   }
 
   // The rider is matched with someone else.
@@ -400,7 +415,12 @@ import { toast } from "#lib/toast.svelte.ts";
 
     <Sheet bind:height={sheetH} label={t("Order")}>
       {#if job}
-        <Job trip={job} {me} {locate} onupdate={update} onclose={close} />
+        {@const next = booked.filter((b) => due(b, "driver"))}
+        <div class="stack">
+          {#if next.length}<p class="small muted">{t("Setelah perjalanan ini:")}</p>{/if}
+          <Booked list={next} as="driver" />
+          <Job trip={job} {me} {locate} onupdate={update} onclose={close} />
+        </div>
       {:else if offer}
         {#key offer.id}
           <OfferCard {offer} {me} more={offers.length - 1} onaccepted={accepted} ongone={(id) => (offers = offers.filter((o) => o.id !== id))} />
