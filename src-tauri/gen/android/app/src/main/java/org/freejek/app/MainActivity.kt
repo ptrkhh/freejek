@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.core.app.NotificationManagerCompat
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +59,10 @@ class MainActivity : TauriActivity() {
       stopService(service())
       origin = null
     }
+
+    /** Whether orders can ring behind another app: not when notifications are off for Freejek. */
+    @JavascriptInterface
+    fun rings() = NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()
 
     @JavascriptInterface
     fun open(url: String) = runOnUiThread {
