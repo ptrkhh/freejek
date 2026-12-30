@@ -19,6 +19,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import java.net.HttpURLConnection
@@ -37,12 +38,15 @@ class DriverService : Service(), LocationListener {
   companion object {
     private const val ONLINE = 1
     private const val PING_S = 5L // an order is offered for 15 seconds
+    private const val QUIET_MS = 120_000L // a position comes every 4 seconds, also while standing still
   }
 
   @Volatile private var origin = ""
   @Volatile private var key = ""
   @Volatile private var watching = false // the app's driver screen is open; it pings and rings by itself while in front
   @Volatile private var at: Location? = null
+  @Volatile private var heard = 0L // when the last position came, on the phone's running clock
+  private var lost = false
   private var loop: ScheduledExecutorService? = null
   private var lock: PowerManager.WakeLock? = null
   private val notifications by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
@@ -68,7 +72,8 @@ class DriverService : Service(), LocationListener {
   @SuppressLint("MissingPermission", "WakelockTimeout") // mayLocate; released in onDestroy
   private fun begin() {
     notifications.cancel("stopped", 2)
-    val providers = locations.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
+    heard = SystemClock.elapsedRealtime()
+    val providers = locations.getProviders(false).filter { it != LocationManager.PASSIVE_PROVIDER } // also what is off: it may come on
     for (p in providers) {
       try {
         locations.getLastKnownLocation(p)?.let(::onLocationChanged)
@@ -86,11 +91,13 @@ class DriverService : Service(), LocationListener {
     loop?.shutdownNow()
     locations.removeUpdates(this)
     lock?.release()
+    notifications.cancel("lost", 2)
     super.onDestroy()
   }
 
   // GPS beats a cell tower's guess, unless GPS has been quiet for a while.
   override fun onLocationChanged(l: Location) {
+    heard = SystemClock.elapsedRealtime()
     val old = at
     if (old == null || l.accuracy <= old.accuracy * 2 || l.time - old.time > 20_000) at = l
   }
@@ -105,8 +112,14 @@ class DriverService : Service(), LocationListener {
     .any { it.processName == packageName && it.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND }
 
   private fun ping() {
-    val l = at ?: return
     if (watching && inFront()) return
+    // Location switched off, no signal, or a phone that stops GPS in the background: the driver can't tell otherwise.
+    if (lost != (SystemClock.elapsedRealtime() - heard > QUIET_MS)) {
+      lost = !lost
+      if (lost) show(JSONObject().put("tag", "lost").put("title", getString(R.string.lost_title)).put("body", getString(R.string.lost_body)))
+      else notifications.cancel("lost", 2)
+    }
+    val l = at ?: return
     val c = URL("$origin/api/fj/driver/ping").openConnection() as HttpURLConnection
     try {
       c.connectTimeout = 8000
