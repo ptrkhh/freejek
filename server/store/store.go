@@ -171,7 +171,8 @@ func (db *DB) loadColumns() error {
 }
 
 // RunInTransaction runs fn in a serializable transaction, and again (up to 10 times) when it lost a race with
-// another one, so fn must not act outside the database. Called inside fn, it joins the transaction running.
+// another one, so fn must not act outside the database, and must start with a clean slate: what it left in variables
+// outside it is still there the second time. Called inside fn, it joins the transaction running.
 func (db *DB) RunInTransaction(fn func(tx *DB) error) error {
 	if db.tx != nil {
 		return fn(db)

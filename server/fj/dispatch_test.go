@@ -158,3 +158,67 @@ func TestPingBringsTrip(t *testing.T) {
 	s.want(s.post("/api/fj/trips/"+id+"/cancel", rider, map[string]any{"reason": "x"}), 200, "cancelling")
 	none("after the rider cancelled")
 }
+
+// A transaction that loses a race runs again, and what its first try did must not count: pushes about offers that don't
+// exist, or a rider told that nobody came when a driver has just taken the trip.
+func TestLostRacesLeaveNothing(t *testing.T) {
+	s := serve(t, Config{Wave: time.Minute, SearchTimeout: time.Minute})
+	rider, _ := s.user("Rina", "")
+	var drivers []string
+	for _, name := range []string{"Agus", "Budi", "Dodi"} {
+		d, _ := s.driver(name, map[string]any{"online": true, "location_at": ago(0)})
+		drivers = append(drivers, d.GetString("user_id"))
+	}
+	order := func(fields map[string]any) *store.Record {
+		r := store.NewRecord("trips")
+		r.Load(map[string]any{"rider": rider.Id, "service": "bike", "status": "requested", "pickup": A, "dropoff": B, "fare": 8000, "payment": "cash"})
+		r.Load(fields)
+		if err := s.app.Save(r); err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	// meanwhile runs act while someone else's change to the trip is under way, which then goes through first.
+	meanwhile := func(trip *store.Record, change string, act func()) {
+		t.Helper()
+		done := make(chan struct{})
+		err := s.app.RunInTransaction(func(tx *store.DB) error {
+			if _, err := tx.Exec("update trips set "+change+" where id = $1", trip.Id); err != nil {
+				return err
+			}
+			go func() { defer close(done); act() }()
+			s.until("nobody waits for the change", func() bool {
+				var n int
+				_ = s.app.QueryRow("select count(*) from pg_locks where not granted").Scan(&n)
+				return n > 0
+			})
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		<-done
+	}
+
+	trip := order(nil)
+	var ids []string
+	meanwhile(trip, "pickup_note = 'depan gerbang'", func() { ids = s.f.offer(trip, 10, "", false, false) })
+	if n, _ := s.app.CountRecords("offers", "status = 'pending'"); len(ids) != 3 || n != 3 {
+		t.Errorf("%d offers were announced, %d made; want 3", len(ids), n)
+	}
+
+	expiring := order(nil)
+	meanwhile(expiring, "status = 'accepted', driver = '"+drivers[0]+"'", func() { s.f.expire(expiring.Id) })
+	silent := order(map[string]any{"status": "accepted", "driver": drivers[1], "accepted_at": ago(3 * time.Hour)})
+	meanwhile(silent, "status = 'arrived', arrived_at = now()", func() { s.f.handBack(silent.Id) })
+	stuck := order(map[string]any{"status": "arrived", "driver": drivers[2], "driver_name": "Dodi", "arrived_at": ago(2 * time.Hour)})
+	meanwhile(stuck, "status = 'ongoing', started_at = now()", func() { s.f.closeStuck(stuck.Id, "arrived") })
+	time.Sleep(200 * time.Millisecond) // notices are written in the background
+	told, err := s.app.FindRecordsByFilter("notices", "", "", 0, 0)
+	if err != nil || len(told) > 0 {
+		t.Error("told of what didn't happen:", told, err)
+	}
+	if n := s.searching(); n > 0 {
+		t.Error("looking for a driver for a trip that has one")
+	}
+}

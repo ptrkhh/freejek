@@ -247,6 +247,7 @@ func (f *fj) offer(trip *store.Record, km float64, only string, standby, again b
 	var ids, notify []string
 	var pickups []int
 	err = f.app.RunInTransaction(func(tx *store.DB) error {
+		ids, notify, pickups = nil, nil, nil
 		t, err := tx.FindRecordById("trips", trip.Id)
 		if err != nil || t.GetString("status") != "requested" {
 			return err
@@ -403,6 +404,7 @@ func (f *fj) expire(id string) {
 	var rider string
 	var t *store.Record
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
+		rider = ""
 		var err error
 		t, err = tx.FindRecordById("trips", id)
 		if err != nil || t.GetString("status") != "requested" {
