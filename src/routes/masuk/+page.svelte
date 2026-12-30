@@ -96,7 +96,7 @@
       </label>
       <label class="check">
         <input type="checkbox" bind:checked={sharePhone} />
-        <span>{t("Boleh ditelepon driver atau penumpang selama perjalanan. Kalau tidak dicentang, hanya bisa lewat chat di aplikasi.")}</span>
+        <span>{t("Boleh ditelepon driver atau penumpang selama perjalanan, juga untuk pesanan nanti yang sudah diterima. Kalau tidak dicentang, hanya bisa lewat chat di aplikasi.")}</span>
       </label>
     {/if}
     <label class="field">

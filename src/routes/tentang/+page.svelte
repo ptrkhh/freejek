@@ -69,7 +69,7 @@
 
   <details>
     <summary>{t("Kenapa perlu nomor WhatsApp?")}</summary>
-    <p>{t("Supaya driver bisa menghubungimu saat menjemput, kalau kamu mengizinkan, dan supaya akun palsu lebih sulit dibuat. Nomormu hanya terlihat selama perjalanan dan disembunyikan lagi begitu perjalanan selesai.")}</p>
+    <p>{t("Supaya driver bisa menghubungimu saat menjemput, kalau kamu mengizinkan, dan supaya akun palsu lebih sulit dibuat. Nomormu hanya terlihat sejak pesananmu diterima sampai perjalanannya selesai.")}</p>
   </details>
 
   <details>

@@ -291,7 +291,7 @@ func (f *fj) quote(e *Event) error {
 		}()
 	}
 	wg.Wait()
-	out := map[string]any{"pickup_point": nil}
+	out := map[string]any{"pickup_point": nil, "utc_offset": utcOffset(r.Pickup)} // for booking by the clock there
 	options := []map[string]any{}
 	for _, q := range qs {
 		if q == nil {

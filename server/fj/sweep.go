@@ -33,8 +33,7 @@ func heard(t *store.Record) time.Time {
 // patience is how long this trip's driver may be silent: silentLimit plus the ride to the pickup from where they were
 // last, at 20 km/h. The web app sends no position while they follow Google Maps, which is no reason to lose the order.
 func patience(t *store.Record) time.Duration {
-	ride := haversine(t.GetGeoPoint("driver_location"), t.GetGeoPoint("pickup")) * 1.3 / (20 / 3.6)
-	return silentLimit + min(time.Duration(ride)*time.Second, time.Hour)
+	return silentLimit + min(crossing(t.GetGeoPoint("driver_location"), t.GetGeoPoint("pickup")), time.Hour)
 }
 
 // sweep runs every minute and unsticks trips a driver walked away from or whose search ended early, which would
@@ -65,7 +64,7 @@ func (f *fj) sweep() {
 		}
 	}
 	// At the pickup for long: either the rider hasn't come, or the driver drove off without starting the ride.
-	arrived, _ := f.app.FindRecordsByFilter("trips", "status = 'arrived' and arrived_at < {:t}", "", 0, 0, store.Params{"t": ago(startWithin)})
+	arrived, _ := f.app.FindRecordsByFilter("trips", "status = 'arrived' and greatest(arrived_at, pickup_at) < {:t}", "", 0, 0, store.Params{"t": ago(startWithin)})
 	for _, t := range arrived {
 		warned[t.Id] = "arrived"
 		if f.warned[t.Id] != "arrived" {
@@ -82,11 +81,12 @@ func (f *fj) sweep() {
 		}
 	}
 	for _, t := range arrived {
-		if time.Since(t.GetDateTime("arrived_at").Time()) > stuckAtPickup {
+		if time.Since(waitingSince(t)) > stuckAtPickup {
 			f.closeStuck(t.Id, "arrived")
 		}
 	}
 	f.resume()
+	f.sweepBookings()
 	f.dropDocs()
 	f.tellDrivers()
 	f.remindStaff(time.Now())

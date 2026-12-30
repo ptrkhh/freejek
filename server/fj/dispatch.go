@@ -371,7 +371,7 @@ func (f *fj) wake(trip *store.Record) int {
 }
 
 // unavailable lists drivers who must not get this trip: asked already (unless their offer was withdrawn, or, with again,
-// ran out missedPause waves ago), answering another offer, on a trip, or blocked by or blocking the rider.
+// ran out missedPause waves ago), answering another offer, on a trip, booked for soon, or blocked by or blocking the rider.
 // shortcut: loads every pending offer and live trip; index or cache them once there are thousands of drivers.
 func (f *fj) unavailable(trip *store.Record, again bool) map[string]bool {
 	skip := f.busyDrivers()
@@ -381,6 +381,18 @@ func (f *fj) unavailable(trip *store.Record, again bool) map[string]bool {
 			continue
 		}
 		skip[o.GetString("driver")] = true
+	}
+	// Or who would come too late to a regular who booked them.
+	booked, _ := f.app.FindRecordsByFilter("bookings", "status = 'accepted' and pickup_at < {:t}", "", 0, 0, store.Params{"t": store.NowDateTime().Add(6 * time.Hour)})
+	now := store.NowDateTime()
+	for _, b := range booked {
+		if b.GetString("rider") == trip.GetString("rider") {
+			continue // the same regular, who wants to leave sooner
+		}
+		ride := time.Duration(trip.GetInt("duration_s"))*time.Second + crossing(trip.GetGeoPoint("dropoff"), b.GetGeoPoint("pickup"))
+		if now.Time().Add(ride + 2*bookSlack).After(b.GetDateTime("pickup_at").Time()) { // the second one for the way to this pickup
+			skip[b.GetString("driver")] = true
+		}
 	}
 	blocks, _ := f.app.FindRecordsByFilter("ratings", "block = true and (author = {:r} or subject = {:r})", "", 0, 0, store.Params{"r": trip.GetString("rider")})
 	for _, b := range blocks {

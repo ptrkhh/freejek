@@ -161,6 +161,55 @@ var notices = map[string]map[string]notice{
 		"id": {"Sekarang ada driver di dekatmu", "Tadi belum ada yang bisa menjemputmu. Kalau masih perlu, ketuk untuk memesan lagi."},
 		"en": {"There's a driver near you now", "Nobody could pick you up earlier. If you still need the ride, tap to order again."},
 	},
+	// Bookings, see notifyBooking for {1} to {5}.
+	"booking_asked": {
+		"id": {"{2} minta dijemput {1}", "{4} → {5}, {3}. Buka Freejek untuk menjawab."},
+		"en": {"{2} asks for a ride on {1}", "{4} → {5}, {3}. Open Freejek to answer."},
+	},
+	"booking_yes": {
+		"id": {"{2} bisa menjemputmu", "{1}, ongkos {3}. Kami kabari lagi saat dia berangkat."},
+		"en": {"{2} can pick you up", "{1}, fare {3}. We'll tell you when they set out."},
+	},
+	"booking_no": {
+		"id": {"{2} tidak bisa menjemputmu", "Pesananmu {1}. Ketuk untuk memilih waktu lain atau driver lain."},
+		"en": {"{2} can't pick you up", "Your booking for {1}. Tap to choose another time or driver."},
+	},
+	"booking_unanswered": {
+		"id": {"Pesananmu belum dijawab", "{2} belum menjawab untuk {1}, jadi pesanannya berakhir. Ketuk untuk mencari driver lain."},
+		"en": {"Your booking wasn't answered", "{2} hasn't answered for {1}, so the booking ended. Tap to find another driver."},
+	},
+	"booking_off": {
+		"id": {"Pesanan {1} dibatalkan", "{2} tidak jadi menjemputmu. Ketuk untuk mencari driver lain."},
+		"en": {"Booking for {1} cancelled", "{2} can't pick you up after all. Tap to find another driver."},
+	},
+	"booking_off_driver": {
+		"id": {"Pesanan {1} dibatalkan", "{2} membatalkannya. Anda tidak perlu menjemput."},
+		"en": {"Booking for {1} cancelled", "{2} cancelled it. You don't need to pick them up."},
+	},
+	"booking_off_system": { // we ended it: a block, a suspension, or we closed
+		"id": {"Pesanan {1} dibatalkan", "Anda tidak perlu menjemput {2}."},
+		"en": {"Booking for {1} cancelled", "You don't need to pick {2} up."},
+	},
+	"booking_fare": {
+		"id": {"Ongkos pesanan jadi {3}", "Tarif resmi berubah, jadi ongkos untuk {1} ikut berubah. Kalau tidak cocok, pesanannya bisa dibatalkan tanpa biaya."},
+		"en": {"The booking now costs {3}", "The official fares changed, and with them the fare for {1}. If that doesn't suit you, cancel it for free."},
+	},
+	"booking_tomorrow": {
+		"id": {"Ingat: pesanan {1}", "Dengan {2}, dari {4}. Pasang alarm supaya tidak terlambat."},
+		"en": {"Remember: booking for {1}", "With {2}, from {4}. Set an alarm so nobody is late."},
+	},
+	"booking_soon": {
+		"id": {"Jemput {2}: {1}", "Dari {4}. Buka Freejek dan ketuk Berangkat, supaya {2} tahu Anda datang."},
+		"en": {"Pick up {2}: {1}", "From {4}. Open Freejek and tap Set out, so {2} knows you're coming."},
+	},
+	"booking_late": {
+		"id": {"{2} belum berangkat", "Kamu minta dijemput {1}. Ketuk untuk menghubunginya atau mencari driver lain."},
+		"en": {"{2} hasn't set out yet", "You asked to be picked up on {1}. Tap to contact them or find another driver."},
+	},
+	"booking_left": {
+		"id": {"{2} berangkat menjemputmu", "Pesanan {1}. Ikuti posisinya di Freejek."},
+		"en": {"{2} is on the way", "Booking for {1}. Follow them in Freejek."},
+	},
 	// How staff's review of a driver ended, by the driver's new status.
 	"approved": {
 		"id": {"Anda sudah bisa narik", "Pendaftaran disetujui. Buka Freejek dan mulai menerima order."},
@@ -215,6 +264,10 @@ var notices = map[string]map[string]notice{
 		"id": {"Penumpang tidak dapat driver", "Order {1}, jemput di {2}. Ketuk untuk melihat di mana driver dibutuhkan."},
 		"en": {"A rider found no driver", "A {1} ride, pickup in {2}. Tap to see where drivers are needed."},
 	},
+	"staff_missed": {
+		"id": {"Pesanan tidak dijemput", "{1} ({2}) tidak berangkat untuk pesanan {3}. Cek apakah semua baik-baik saja."},
+		"en": {"A booking was missed", "{1} ({2}) never set out for the booking of {3}. Check that all is well."},
+	},
 	"staff_handed": {
 		"id": {"Driver hilang kontak", "{1} ({2}) terlalu lama tidak mengirim posisi dalam perjalanan menjemput. Order dialihkan."},
 		"en": {"Driver went silent", "{1} ({2}) sent no location for too long on the way to a pickup. The ride was reassigned."},
@@ -248,11 +301,55 @@ var listed = map[string]map[string]notice{
 		"id": {"Driver sudah sampai", "Driver menunggu di titik jemput."},
 		"en": {"Your driver arrived", "Your driver was waiting at the pickup."},
 	},
+	"booking_asked": {
+		"id": {"Permintaan jemput {1}", "Dari penumpang langganan Anda, ongkos {3}."},
+		"en": {"A ride asked for on {1}", "By a regular of yours, fare {3}."},
+	},
+	"booking_yes": {
+		"id": {"Driver bisa menjemputmu", "Pesanan {1}, ongkos {3}. Kami kabari lagi saat driver berangkat."},
+		"en": {"Your driver said yes", "Booking for {1}, fare {3}. We'll tell you when they set out."},
+	},
+	"booking_no": {
+		"id": {"Driver tidak bisa menjemputmu", "Pesananmu {1}. Ketuk untuk memilih waktu lain atau driver lain."},
+		"en": {"Your driver said no", "Your booking for {1}. Tap to choose another time or driver."},
+	},
+	"booking_unanswered": {
+		"id": {"Pesananmu belum dijawab", "Driver belum menjawab untuk {1}, jadi pesanannya berakhir."},
+		"en": {"Your booking wasn't answered", "The driver hadn't answered for {1}, so the booking ended."},
+	},
+	"booking_off": {
+		"id": {"Pesanan {1} dibatalkan", "Driver tidak jadi menjemputmu."},
+		"en": {"Booking for {1} cancelled", "The driver couldn't pick you up after all."},
+	},
+	"booking_off_driver": {
+		"id": {"Pesanan {1} dibatalkan", "Penumpang membatalkannya."},
+		"en": {"Booking for {1} cancelled", "The rider cancelled it."},
+	},
+	"booking_off_system": {
+		"id": {"Pesanan {1} dibatalkan", "Anda tidak perlu menjemput."},
+		"en": {"Booking for {1} cancelled", "You don't need to pick anyone up."},
+	},
+	"booking_tomorrow": {
+		"id": {"Ingat: pesanan {1}", "Pasang alarm supaya tidak terlambat."},
+		"en": {"Remember: booking for {1}", "Set an alarm so nobody is late."},
+	},
+	"booking_soon": {
+		"id": {"Waktunya menjemput: {1}", "Buka Freejek dan ketuk Berangkat."},
+		"en": {"Time to pick up: {1}", "Open Freejek and tap Set out."},
+	},
+	"booking_late": {
+		"id": {"Driver belum berangkat", "Kamu minta dijemput {1}."},
+		"en": {"Your driver hadn't set out", "You asked to be picked up on {1}."},
+	},
+	"booking_left": {
+		"id": {"Driver berangkat menjemputmu", "Pesanan {1}."},
+		"en": {"Your driver set out", "Booking for {1}."},
+	},
 }
 
 // steps are the notices about a ride that its own screen shows as well: the list has them, but no dot asks to read them.
 var steps = map[string]bool{"accepted": true, "arrived": true, "completed": true, "requeued": true, "driver_lost": true,
-	"start_ride": true, "silent": true, "ended": true}
+	"start_ride": true, "silent": true, "ended": true, "booking_left": true}
 
 const keepNotices = "30 days"
 
@@ -357,6 +454,9 @@ func (f *fj) notify(user, key, url string, ttl time.Duration, args ...string) {
 		}
 		n := in(notices[key], locale)
 		out := note{Title: fill(n.title, args), Body: fill(n.body, args), URL: url, Tag: key, Until: time.Now().Add(ttl)}
+		if strings.HasPrefix(key, "booking_") {
+			out.Tag = strings.Join(append([]string{key}, args[:2]...), " ") // one for each ride: a phone replaces what has the same tag
+		}
 		f.post(user, out)
 		devices, err := f.app.FindRecordsByFilter("devices", "user_id = {:u}", "", 0, 0, store.Params{"u": user})
 		if err != nil || len(devices) == 0 {

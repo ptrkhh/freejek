@@ -6,6 +6,7 @@
   import Sheet from "#lib/Sheet.svelte";
   import Menu from "#lib/Menu.svelte";
   import Bell from "#lib/Bell.svelte";
+  import Booked from "#lib/Booked.svelte";
   import Dialog from "#lib/Dialog.svelte";
   import Icon from "#lib/Icon.svelte";
   import PlaceSearch from "#lib/rider/PlaceSearch.svelte";
@@ -13,6 +14,7 @@
   import TripSheet from "#lib/rider/TripSheet.svelte";
   import DoneSheet from "#lib/rider/DoneSheet.svelte";
   import { type ApiError, errorCode, fj, q, sb, watch } from "#lib/api.ts";
+  import { followBookings } from "#lib/bookings.ts";
   import { boot, closed, enablePush, saveProfile, session } from "#lib/session.svelte.ts";
   import { count } from "#lib/donate.ts";
   import { message } from "#lib/errors.ts";
@@ -21,7 +23,7 @@
   import { haversine, position } from "#lib/geo.ts";
   import { keep, kept } from "#lib/kept.ts";
 import { toast } from "#lib/toast.svelte.ts";
-  import { active, located, type Place, type Quote, type Row, type Trip } from "#lib/types.ts";
+  import { active, located, open as openBooking, toPlace, type Booking, type Place, type Quote, type Row, type Trip } from "#lib/types.ts";
 
   type Mode = "home" | "search" | "pin" | "quote" | "trip" | "done";
   type Suggestion = { name: string; note: string; center: Point };
@@ -39,6 +41,7 @@ import { toast } from "#lib/toast.svelte.ts";
   let order = $state<Order>({ service: "bike", payment: "cash", pay_with: 0, pickup_note: "", driver: "" });
   let ordering = $state(false);
   let trip = $state<Trip | null>(null);
+  let booked = $state<Booking[]>([]); // rides asked for later
   let unread = $state(false); // we can't tell yet whether a trip is running, and it takes long
   let rated = $state(false);
   let saved = $state<Row[]>([]);
@@ -80,10 +83,13 @@ import { toast } from "#lib/toast.svelte.ts";
       left = true;
       document.removeEventListener("visibilitychange", visible);
       unwatch();
+      unbook?.();
     };
   });
 
   const old = kept("rider", session.user?.id);
+
+  let unbook: (() => void) | undefined;
 
   // The rider's latest trips. A failed read doesn't mean there are none, so it tries until it works.
   let left = false;
@@ -103,6 +109,12 @@ import { toast } from "#lib/toast.svelte.ts";
     const last = await latestTrips();
     if (left) return;
     if (!session.user) return restoreDraft();
+    unbook ??= followBookings(["rider"], (all) => {
+      if (!all) return;
+      const left = all.some((b) => b.status === "departed" && booked.some((x) => x.id === b.id));
+      booked = all.filter(openBooking);
+      if (left && mode !== "trip") load(); // the driver set out, so there is a trip now
+    });
     const latest = last[0];
     const running = latest && active(latest.status);
     if (running) follow(latest); // at once: the rest is for the next order
@@ -121,7 +133,7 @@ import { toast } from "#lib/toast.svelte.ts";
     recent = last
       .filter((x) => x.status === "completed" && x.dropoff_address && !seen.has(x.dropoff_address) && seen.add(x.dropoff_address))
       .slice(0, 4)
-      .map((x) => place(x.dropoff_address, x.dropoff));
+      .map((x) => toPlace(x.dropoff_address, x.dropoff));
     if (running) return;
     // Back from the alert that there is a driver now (tellMissed in server/fj/dispatch.go): the same order again.
     if (latest?.status === "expired" && page.url.searchParams.has("lagi") && Date.now() - when(latest.updated).getTime() < 3 * 3600e3) {
@@ -150,14 +162,18 @@ import { toast } from "#lib/toast.svelte.ts";
   // "Pesan ke Budi" on a driver's personal link: offer this order to them first.
   function fromDriverLink() {
     const code = page.url.searchParams.get("d");
-    if (code && ordersNow() && !order.driver) return fromLink(code);
+    if (code && ordersNow() && !order.driver) return fromLink(code).catch(() => {});
   }
 
   // A driver known by their link only, among the favorites as "link:<code>": saving one takes an account, and seeing
   // the fare must not. asked, below, saves them with the order.
   const LINK = "link:";
   async function fromLink(code: string) {
-    const d = await fj(`d/${encodeURIComponent(code)}`).catch(() => null);
+    // Without an answer the choice stands, for the next try; only a link that is gone drops the driver.
+    const d = await fj(`d/${encodeURIComponent(code)}`).catch((e: ApiError) => {
+      if (e.status === 404) return null;
+      throw e;
+    });
     const driver = !d || d.mine ? "" : (d.driver ?? LINK + code);
     const rest = favorites.filter((f) => f.id !== code); // the one entry with this id: the list on screen is keyed by it
     favorites = (driver && !rest.some((f) => f.driver === driver) ? [{ id: code, driver, driver_name: d.driver_name, service: d.service }, ...rest] : rest) as Row[];
@@ -186,16 +202,11 @@ import { toast } from "#lib/toast.svelte.ts";
     pickupAuto = false;
     dropoff = d.dropoff;
     order = { ...order, ...d.order };
-    if (order.driver.startsWith(LINK)) await fromLink(order.driver.slice(LINK.length));
+    if (order.driver.startsWith(LINK)) await fromLink(order.driver.slice(LINK.length)).catch(() => {});
     step("quote");
     getQuote();
   }
 
-  /** "Name, address" as stored on a trip, back into a Place. */
-  function place(label: string, at: Point): Place {
-    const [name, ...rest] = label.split(", ");
-    return { name, address: rest.join(", "), lat: at.lat, lon: at.lon };
-  }
   const label = (p: Place) => [p.name, p.address].filter(Boolean).join(", ").slice(0, 200);
 
   async function nameOf(p: Point): Promise<Place | null> {
@@ -344,21 +355,24 @@ import { toast } from "#lib/toast.svelte.ts";
     // Started inside the tap, so browsers allow the permission prompt. Ordering doesn't wait for it.
     enablePush().catch(() => {});
     try {
+      const { at } = order; // if the driver is gone, asked drops them, and the sheet the time: that must not order a ride for now
       const driver = await asked();
-      follow(
-        await fj<Trip>("trips", {
-          pickup: { lat: pickup.lat, lon: pickup.lon },
-          dropoff: { lat: dropoff.lat, lon: dropoff.lon },
-          pickup_address: label(pickup),
-          dropoff_address: label(dropoff),
-          pickup_note: order.pickup_note.trim(),
-          payment: order.payment,
-          pay_with: order.payment === "cash" ? order.pay_with : 0,
-          driver,
-          service: order.service,
-          fare: quote.options.find((o) => o.service === order.service)?.fare ?? 0,
-        }),
-      );
+      const { fare = 0, surge = 0 } = quote.options.find((o) => o.service === order.service) ?? {};
+      const ride = {
+        pickup: { lat: pickup.lat, lon: pickup.lon },
+        dropoff: { lat: dropoff.lat, lon: dropoff.lon },
+        pickup_address: label(pickup),
+        dropoff_address: label(dropoff),
+        pickup_note: order.pickup_note.trim(),
+        payment: order.payment,
+        driver,
+        service: order.service,
+      };
+      if (at) {
+        await fj<Booking>("bookings", { ...ride, fare: fare - surge, at });
+        return void goto("/pesanan"); // not replaceState: SvelteKit takes Back over a replaced step for a step of this page
+      }
+      follow(await fj<Trip>("trips", { ...ride, fare, pay_with: order.payment === "cash" ? order.pay_with : 0 }));
     } catch (e) {
       const code = errorCode(e);
       if (code === "active_trip") return load();
@@ -436,9 +450,9 @@ import { toast } from "#lib/toast.svelte.ts";
   function retry() {
     if (!trip) return;
     localStorage.setItem("seen", trip.id);
-    pickup = place(trip.pickup_address, trip.pickup);
+    pickup = toPlace(trip.pickup_address, trip.pickup);
     pickupAuto = false;
-    dropoff = place(trip.dropoff_address, trip.dropoff);
+    dropoff = toPlace(trip.dropoff_address, trip.dropoff);
     trip = null;
     step("quote");
     getQuote();
@@ -498,6 +512,7 @@ import { toast } from "#lib/toast.svelte.ts";
       <div class="stack">
         <h1>{session.user?.name ? t("Halo, {1}", firstName(session.user.name)) : closed() ? t("Cek ongkos Freejek") : t("Mau ke mana hari ini?")}</h1>
         {#if closed()}<p class="small muted">{t("Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.")} {t("Kamu sudah bisa melihat ongkosnya.")}</p>{/if}
+        <Booked list={booked} as="rider" />
         <button class="where" onclick={() => openSearch("dropoff")}><Icon name="search" /><span>{t("Mau ke mana?")}</span></button>
         <button class="from" onclick={() => openSearch("pickup")}>
           <span class="dot" aria-hidden="true"></span>
@@ -587,7 +602,7 @@ import { toast } from "#lib/toast.svelte.ts";
   </label>
   <label class="check">
     <input type="checkbox" bind:checked={sharePhone} />
-    <span>{t("Tampilkan nomor ini ke driver selama perjalanan. Kalau tidak, driver hanya bisa chat lewat aplikasi.")}</span>
+    <span>{t("Tampilkan nomor ini ke driver yang menerima pesananmu, sampai perjalanannya selesai. Kalau tidak, driver hanya bisa chat lewat aplikasi.")}</span>
   </label>
   {#if phoneError}<p class="error" role="alert">{phoneError}</p>{/if}
   {#snippet actions()}

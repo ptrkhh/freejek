@@ -28,6 +28,8 @@ export type QuoteOption = {
 
 export type Quote = {
   zone: string;
+  /** The clock at the pickup, in hours from UTC: 7 is WIB, 8 WITA, 9 WIT. */
+  utc_offset: number;
   options: QuoteOption[];
   pickup_point: { name: string; note: string } | null;
 };
@@ -59,6 +61,8 @@ export interface Trip extends Row {
   driver_location: Point | null;
   driver_location_at: string | null;
   zone: string;
+  /** When the rider wanted to be picked up, if they booked ahead. The driver's wait counts from here. */
+  pickup_at: string | null;
   accepted_at: string | null;
   arrived_at: string | null;
   started_at: string | null;
@@ -103,6 +107,42 @@ export interface Offer extends Row {
   pay_with: number;
   rider_rating: number;
   rider_rating_count: number;
+}
+
+/** A ride asked of one driver for a later time (server/fj/bookings.go). */
+export interface Booking extends Row {
+  rider: string;
+  driver: string;
+  status: "asked" | "accepted" | "declined" | "unanswered" | "cancelled" | "missed" | "departed";
+  cancelled_by: "" | "rider" | "driver" | "system";
+  pickup_at: string;
+  utc_offset: number;
+  answer_by: string;
+  service: Service;
+  pickup: Point;
+  pickup_address: string;
+  pickup_note: string;
+  dropoff: Point;
+  dropoff_address: string;
+  distance_m: number;
+  fare: number;
+  payment: "cash" | "qris";
+  rider_name: string;
+  rider_phone: string;
+  rider_rating: number;
+  rider_rating_count: number;
+  driver_name: string;
+  driver_phone: string;
+  driver_photo: string;
+  vehicle: string;
+  plate: string;
+}
+export const open = (b: Booking) => b.status === "asked" || b.status === "accepted";
+
+/** "Name, address" as stored on a trip, back into a Place. */
+export function toPlace(label: string, at: Point): Place {
+  const [name, ...rest] = label.split(", ");
+  return { name, address: rest.join(", "), lat: at.lat, lon: at.lon };
 }
 
 export const live = (s: TripStatus) => s === "accepted" || s === "arrived" || s === "ongoing";

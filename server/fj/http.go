@@ -75,14 +75,15 @@ type rule struct {
 // limits are per IP address, the most specific label that matches a route ("METHOD /path", or a path prefix
 // ending in "/") applying. Sign-in and sign-up are Supabase's, and limited there.
 var limits = map[string]rule{
-	"/api/":               {300, 10 * time.Second},
-	"/api/fj/places/":     {30, 10 * time.Second},
-	"POST /api/fj/quote":  {20, 10 * time.Second},
-	"POST /api/fj/trips":  {10, time.Minute},
-	"/api/fj/share/":      {20, 10 * time.Second},
-	"POST /api/fj/count":  {10, time.Minute},
-	"POST /api/fj/error":  {5, time.Minute},
-	"POST /api/fj/driver": {10, time.Minute},
+	"/api/":                 {300, 10 * time.Second},
+	"/api/fj/places/":       {30, 10 * time.Second},
+	"POST /api/fj/quote":    {20, 10 * time.Second},
+	"POST /api/fj/trips":    {10, time.Minute},
+	"POST /api/fj/bookings": {10, time.Minute},
+	"/api/fj/share/":        {20, 10 * time.Second},
+	"POST /api/fj/count":    {10, time.Minute},
+	"POST /api/fj/error":    {5, time.Minute},
+	"POST /api/fj/driver":   {10, time.Minute},
 }
 
 // limitFor finds the rule for a route pattern such as "GET /api/fj/places/search".

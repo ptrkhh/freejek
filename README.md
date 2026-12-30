@@ -74,6 +74,8 @@ requested / accepted / arrived --rider cancels--> cancelled
 requested --nobody accepts in 2 minutes--> expired
 ```
 
+A ride for later is a row in `bookings`, asked of one regular driver (`server/fj/bookings.go`): they say yes or no, both are reminded, and when the driver sets out it becomes a trip that starts at `accepted`.
+
 Public numbers: `GET /api/fj/stats` returns the completed trips that count (see Decisions), the fares paid to drivers on them, and approved drivers.
 
 ## Run it locally

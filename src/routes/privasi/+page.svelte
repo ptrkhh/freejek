@@ -19,6 +19,7 @@
   <ul>
     <li>{t("Akun: nama, email, kata sandi (tersimpan teracak, tidak bisa dibaca siapa pun), nomor WhatsApp, kontak darurat bila kamu isi, dan pilihan bahasa.")}</li>
     <li>{t("Perjalanan: titik jemput dan tujuan beserta alamatnya, rute, jarak, ongkos, cara bayar, waktu, chat selama perjalanan, posisi terakhir driver, dan penilaian.")}</li>
+    <li>{t("Pesanan untuk nanti: waktu jemput, titik jemput dan tujuan beserta alamatnya, patokan, ongkos, dan driver yang kamu minta.")}</li>
     <li>{t("Lokasi penumpang: hanya saat aplikasi terbuka, untuk menentukan titik jemput. Tidak dilacak di latar belakang.")}</li>
     <li>{t("Lokasi driver: dikirim setiap 5 sampai 15 detik selama online, supaya bisa ditawari order terdekat dan diikuti penumpang saat menjemput. Di aplikasi Android, juga saat aplikasi lain sedang dibuka; berhenti begitu driver offline. Posisi saat perjalanan mulai dan selesai juga dipakai untuk memeriksa bahwa perjalanannya benar terjadi, sebelum dihitung dalam penilaian dan angka publik.")}</li>
     <li>{t("Data driver: foto wajah, merek, model, warna, dan nomor polisi kendaraan, SIM, STNK, QRIS bila diunggah, serta KTP dan swafoto untuk pemeriksaan.")}</li>
@@ -43,6 +44,7 @@
   <h2>{t("Berapa lama disimpan")}</h2>
   <ul>
     <li>{t("Akun, perjalanan, chat, dan tempat tersimpan: selama akunmu ada.")}</li>
+    <li>{t("Pesanan untuk nanti: 7 hari setelah waktu jemputnya. Kalau jadi berangkat, perjalanannya disimpan seperti perjalanan lain.")}</li>
     <li>{t("Daftar notifikasi di aplikasi: 30 hari.")}</li>
     <li>{t("Foto wajah, SIM, STNK, dan QRIS driver: sampai diganti atau akunnya dihapus.")}</li>
     <li>{t("KTP dan swafoto: dihapus begitu pendaftaran disetujui. Kalau tidak disetujui, 30 hari setelah pendaftaran terakhir diubah atau diperiksa.")}</li>
@@ -55,7 +57,8 @@
   <h2>{t("Siapa melihat apa")}</h2>
   <ul>
     <li>{t("Driver yang menerima pesananmu melihat nama depan, titik jemput, tujuan, dan penilaianmu. Driver yang ditawari tapi tidak mengambilnya hanya melihat titik jemput, tujuan, patokan, dan penilaianmu, sampai semenit setelah tawarannya berakhir. Penumpang melihat nama lengkap, foto, kendaraan, nomor polisi, dan penilaian driver.")}</li>
-    <li>{t("Nomor telepon hanya terlihat oleh pihak lain dalam perjalanan bila kamu mengizinkan, dan dihapus dari catatan perjalanan begitu perjalanan selesai.")}</li>
+    <li>{t("Driver yang kamu minta menjemput nanti melihat nama depan, titik jemput, tujuan, patokan, dan penilaianmu, sampai semenit setelah pesanannya berakhir.")}</li>
+    <li>{t("Nomor telepon hanya terlihat oleh pihak lain dalam perjalanan, atau dalam pesanan untuk nanti yang sudah diterima, bila kamu mengizinkan, dan dihapus dari catatannya begitu selesai.")}</li>
     <li>{t("Siapa pun yang menerima tautan perjalanan yang kamu bagikan bisa melihat nama depan driver, kendaraan, nomor polisi, titik jemput, tujuan, dan posisi driver, sampai satu jam setelah perjalanan selesai.")}</li>
     <li>{t("Siapa pun yang membuka link pribadi driver melihat nama lengkap, foto, kendaraan, nomor polisi, jumlah perjalanan, dan penilaiannya.")}</li>
     <li>{t("Kontak daruratmu tidak menerima apa pun dari kami. Tombol Darurat membuka WhatsApp berisi tautan perjalanan, dan kamu sendiri yang mengirimnya.")}</li>
@@ -90,7 +93,7 @@
 
   <h2>{t("Kapan akun belum bisa dihapus")}</h2>
   <ul>
-    <li>{t("Selama perjalananmu masih berjalan.")}</li>
+    <li>{t("Selama perjalananmu masih berjalan, atau masih ada pesanan untuk nanti yang belum kamu batalkan.")}</li>
     <li>{t("Selama ada laporan dari orang lain tentang salah satu perjalananmu yang belum selesai diperiksa. Kalau kamu yang melapor, akunmu tetap bisa dihapus.")}</li>
     <li>{t("Untuk driver, selama 7 hari setelah perjalanan terakhir, termasuk order yang diterima lalu dibatalkan, supaya penumpang sempat melapor.")}</li>
   </ul>

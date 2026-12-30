@@ -6,6 +6,7 @@
   import Icon from "#lib/Icon.svelte";
   import Menu from "#lib/Menu.svelte";
   import Bell from "#lib/Bell.svelte";
+  import Booked from "#lib/Booked.svelte";
   import Dialog from "#lib/Dialog.svelte";
   import GetApp from "#lib/driver/GetApp.svelte";
   import OfferCard from "#lib/driver/Offer.svelte";
@@ -13,6 +14,7 @@
   import { renderSVG } from "uqr";
   import { android } from "#lib/android.ts";
   import { fj, openExternal, origin, q, sb, watch } from "#lib/api.ts";
+  import { followBookings } from "#lib/bookings.ts";
   import { boot, closed, enablePush, pushState, session } from "#lib/session.svelte.ts";
   import { t } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
@@ -21,7 +23,7 @@
   import { share } from "#lib/share.ts";
   import { keep, kept } from "#lib/kept.ts";
 import { toast } from "#lib/toast.svelte.ts";
-  import { live, type Offer, type Row, type Trip } from "#lib/types.ts";
+  import { live, open as openBooking, type Booking, type Offer, type Row, type Trip } from "#lib/types.ts";
 
   const PING_MS = 15000; // the server stops offering to a driver it hasn't heard from in 2 minutes
 
@@ -32,6 +34,7 @@ import { toast } from "#lib/toast.svelte.ts";
   let noGps = $state(false); // online, but the phone gives no position: the server then offers nothing
   let offers = $state<Offer[]>([]);
   let job = $state<Trip | null>(null);
+  let booked = $state<Booking[]>([]); // rides their regulars asked for later
   let earned = $state<{ id: string; fare: number }[]>([]); // today's trips
   const today = $derived({ fare: earned.reduce((s, x) => s + x.fare, 0), trips: earned.length });
   let busy = $state(false);
@@ -192,7 +195,7 @@ import { toast } from "#lib/toast.svelte.ts";
       },
       () => refresh(), // after a reconnect: what changed while the connection was down
     );
-    stops.push(stop);
+    stops.push(stop, followBookings(["driver"], (all) => (booked = all?.filter(openBooking) ?? booked)));
   }
 
   // Offers this screen has had, so a late ping can't bring back one already answered.
@@ -430,6 +433,7 @@ import { toast } from "#lib/toast.svelte.ts";
               {#if push === "default"}<button class="btn small" onclick={() => enablePush().then(() => (push = pushState()))}><Icon name="bell" size={18} />{t("Nyalakan")}</button>{/if}
             </div>
           {/if}
+          <Booked list={booked} as="driver" />
           <a class="today row" href="/driver/pendapatan">
             <span class="grow"><span class="small muted">{t("Hari ini")}</span><br /><strong class="num">{rupiah(today.fare)}</strong> · {t("{1} perjalanan", today.trips)}</span>
             <Icon name="right" />
@@ -441,6 +445,7 @@ import { toast } from "#lib/toast.svelte.ts";
       {:else}
         <div class="stack">
           <h2>{t("Anda sedang offline")}</h2>
+          <Booked list={booked} as="driver" />
           <button class="btn primary block go" disabled={busy} onclick={() => setOnline(true)}>
             <Icon name="power" />{busy ? t("Menyalakan…") : t("Mulai menerima order")}
           </button>
