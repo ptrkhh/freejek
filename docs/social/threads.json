@@ -1,34 +1,235 @@
 [
   {
     "when": "2026-12-29 19:20",
-    "text": "Pertanyaan untuk driver ojol:\n\nKalau penumpang membayar Rp 20.000 untuk satu perjalanan, kira-kira berapa yang sampai ke Anda setelah semua potongan?\n\nKami bertanya karena cerita driver lebih jelas daripada angka di brosur. Di Freejek potongannya 0%, dan pendaftaran driver motor dan mobil terbuka: freejek.org/driver"
+    "text": "Pertanyaan untuk driver ojol:\n\nKalau penumpang membayar Rp 20.000 untuk satu perjalanan, kira-kira berapa yang sampai ke Anda setelah semua potongan?\n\nKami bertanya karena cerita driver lebih jelas daripada angka di brosur. Di Freejek potongannya 0%, dan pendaftaran driver motor dan mobil terbuka: freejek.org/driver",
+    "sent": "https://www.threads.com/@freejek/post/DhiECdloaFR"
   },
   {
     "when": "2026-12-30 19:00",
-    "text": "Kapan terakhir kali kamu ngobrol dengan driver ojolmu di jalan?\n\nCeritanya tentang apa?"
+    "text": "Kapan terakhir kali kamu ngobrol dengan driver ojolmu di jalan?\n\nCeritanya tentang apa?",
+    "waits": "in Threads"
+  },
+  {
+    "when": "2027-01-01 15:00",
+    "topic": "Ojol",
+    "text": "Driver yang semalam narik tahun baruan: order terakhirnya jam berapa, nganter sampai mana?\n\nYang kejebak macet sampai subuh boleh curhat di sini.",
+    "sources": []
+  },
+  {
+    "when": "2027-01-02 19:00",
+    "topic": "Ojol",
+    "text": "Kamu manggil driver ojol apa? Pak, Bang, Mas, Kang, Mbak?\n\nTerus kalau mukanya jelas lebih muda dari kamu, tetap \"Pak\"?",
+    "sources": []
   },
   {
     "when": "2027-01-03 19:00",
-    "text": "Total pengeluaran Freejek sampai 25 Desember 2026: Rp 194.250.\n\nItu harga domain freejek.org untuk setahun, dibayar pendirinya. Servernya komputer milik pendiri, petanya memakai data OpenStreetMap. Donasi yang masuk: nol.\n\nSemua angkanya ada di freejek.org/transparansi.\n\nAngka apa lagi yang mau kamu lihat dari aplikasi yang mengaku nirlaba?"
+    "text": "Total pengeluaran Freejek sampai 25 Desember 2026: Rp 194.250.\n\nItu harga domain freejek.org untuk setahun, dibayar pendirinya. Servernya komputer milik pendiri, petanya memakai data OpenStreetMap. Donasi yang masuk: nol.\n\nSemua angkanya ada di freejek.org/transparansi.\n\nAngka apa lagi yang mau kamu lihat dari aplikasi yang mengaku nirlaba?",
+    "waits": "in Threads"
+  },
+  {
+    "when": "2027-01-04 19:00",
+    "topic": "Motor",
+    "text": "Punya motor bekas yang STNK-nya masih atas nama orang lain?\n\nMenurut Korlantas, bayar pajak tahunan tanpa KTP pemilik lama cuma boleh sepanjang 2026 (CNN Indonesia, September 2026). Mulai tahun ini, kalau nggak ada KTP-nya, harus balik nama.\n\nBea balik namanya sudah dihapus, tapi bikin STNK, pelat, dan BPKB baru tetap bayar (detikOto, November 2026). Syarat pastinya tanya Samsat daerahmu.\n\nAda yang sudah ngurus? Habis berapa semuanya?",
+    "sources": [
+      "https://www.cnnindonesia.com/otomotif/20260910112003-584-1402311/cara-urus-stnk-tanpa-ktp-pemilik",
+      "https://oto.detik.com/berita/d-8774079/tahun-depan-nggak-bisa-lagi-perpanjang-stnk-tanpa-ktp-pemilik-lama",
+      "https://otomotif.kompas.com/read/2026/12/01/141200615/cara-bayar-pajak-kendaraan-di-samsat-tanpa-punya-ktp-pemilik-lama"
+    ],
+    "recheck": "On 4 January: did Korlantas or a province extend the 2026 relief into 2027? If so, drop the post."
+  },
+  {
+    "when": "2027-01-05 19:00",
+    "topic": "Ojek Online",
+    "text": "Barang paling ribet apa yang pernah kamu bawa naik ojek? Kipas angin berdiri menurut kami masih gampang.\n\nBuat driver: barang apa yang bikin Anda mikir dulu sebelum jalan?",
+    "sources": []
   },
   {
     "when": "2027-01-06 19:00",
-    "text": "Untuk yang bisa membaca kode: kode Freejek terbuka di github.com/ptrkhh/freejek\n\nKami minta satu hal saja. Cari yang salah, lalu beri tahu kami.\n\nLebih baik ketahuan sekarang daripada setelah ada penumpang."
+    "text": "Untuk yang bisa membaca kode: kode Freejek terbuka di github.com/ptrkhh/freejek\n\nKami minta satu hal saja. Cari yang salah, lalu beri tahu kami.\n\nLebih baik ketahuan sekarang daripada setelah ada penumpang.",
+    "waits": "in Threads"
+  },
+  {
+    "when": "2027-01-06 19:00",
+    "replaces": true,
+    "topic": "Ojek Online",
+    "text": "Ada tempat yang semua orang sini tahu namanya, tapi di peta nggak ada. Atau ada, tapi namanya beda.\n\nDi kotamu apa? Tempat umum aja ya, jangan alamat rumah. Coba cari juga di aplikasi ojek kami, freejek.org. Yang nggak ketemu tulis di sini.",
+    "sources": [
+      "https://freejek.org"
+    ]
+  },
+  {
+    "when": "2027-01-07 19:00",
+    "topic": "Lampu Merah",
+    "text": "Lamanya lampu merah itu tergantung kamu lagi telat atau nggak.\n\nDi perempatan Samsat Kiaracondong, Bandung, wartawan Tribun Jabar pernah mencatat sekitar 12 menit (GridOto, 2019). Kata Dishub, sekitar 3 menit (detik, 2022).\n\nKami percaya dua-duanya.",
+    "sources": [
+      "https://www.gridoto.com/read/221671882/perempatan-susah-move-on-durasi-lampu-merah-di-samsat-bandung-tercatat-12-menit",
+      "https://www.detik.com/jabar/berita/d-6270569/ini-dia-lampu-merah-terlama-di-bandung-durasinya-sampai-3-menit"
+    ]
+  },
+  {
+    "when": "2027-01-08 19:00",
+    "topic": "Ojol",
+    "text": "Nomor driver langgananmu disimpan di HP pakai nama apa?\n\nTebakan kami banyak yang cuma \"Pak Ojek\". Terus begitu punya dua, jadi \"Pak Ojek 2\".",
+    "sources": []
+  },
+  {
+    "when": "2027-01-09 19:00",
+    "topic": "Ojek Online",
+    "text": "Tiap keluarga punya satu orang yang tugasnya mesenin ojol buat semuanya. Ibu mau ke pasar, nenek mau kontrol, yang ditelepon dia.\n\nKalau kamu baca ini, kemungkinan besar orangnya kamu.",
+    "sources": []
   },
   {
     "when": "2027-01-10 19:00",
-    "text": "Naik ojek, kamu lebih suka bayar tunai atau QRIS?\n\nUntuk driver: Anda lebih suka terima yang mana, dan kenapa?\n\nKami bertanya karena di Freejek penumpang membayar langsung ke driver."
+    "text": "Naik ojek, kamu lebih suka bayar tunai atau QRIS?\n\nUntuk driver: Anda lebih suka terima yang mana, dan kenapa?\n\nKami bertanya karena di Freejek penumpang membayar langsung ke driver.",
+    "waits": "in Threads"
+  },
+  {
+    "when": "2027-01-10 19:00",
+    "replaces": true,
+    "topic": "Ojek Online",
+    "text": "Turun dari ojek, bayar, bilang makasih, jalan sepuluh langkah.\n\nTerus dipanggil lagi. Helmnya masih kamu pakai.",
+    "sources": []
+  },
+  {
+    "when": "2027-01-11 19:00",
+    "topic": "KRL",
+    "text": "Turun dari KRL, rumah masih 2 kilo lagi. Kamu lanjut naik apa?\n\nTiap stasiun beda. Ada yang keluar gerbang langsung dapat ojek, ada yang harus jalan dulu sampai minimarket.",
+    "sources": []
+  },
+  {
+    "when": "2027-01-12 19:00",
+    "topic": "Ojol",
+    "text": "Driver, 15 detik cukup nggak buat mutusin satu order?\n\nDi Freejek, aplikasi ojek kami, sekarang segitu, atau 30 detik kalau lagi nggak dibuka. Kelewat pun nggak ada sanksinya. Tapi kalau lagi di jalan kan harus minggir dulu.\n\nMenurut Anda pasnya berapa? Kalau kelamaan, penumpangnya yang nunggu.",
+    "sources": [
+      "https://github.com/ptrkhh/freejek/blob/main/server/fj/dispatch.go",
+      "https://github.com/ptrkhh/freejek/blob/main/src/routes/bantuan/%2Bpage.svelte",
+      "https://freejek.org/api/fj/config"
+    ],
+    "recheck": "offer_seconds in freejek.org/api/fj/config is still 15, and dispatch.go still doubles it for a driver whose app isn't open"
   },
   {
     "when": "2027-01-13 19:00",
-    "text": "Kalau boleh menghapus satu hal dari aplikasi ojol yang kamu pakai sekarang, apa yang kamu hapus?"
+    "text": "Kalau boleh menghapus satu hal dari aplikasi ojol yang kamu pakai sekarang, apa yang kamu hapus?",
+    "waits": "in Threads"
+  },
+  {
+    "when": "2027-01-14 19:00",
+    "topic": "Ojek Online",
+    "text": "Dibonceng ojek, kamu pegangan apa?",
+    "poll": [
+      "Behel belakang",
+      "Jaket drivernya",
+      "Tas sendiri",
+      "Pasrah aja"
+    ],
+    "sources": []
+  },
+  {
+    "when": "2027-01-15 19:00",
+    "topic": "Ojol",
+    "text": "Driver motor yang pegang dua aplikasi: kalau dua-duanya bunyi barengan, Anda ambil yang mana?\n\nPegang lebih dari satu memang boleh. Ada di Pasal 3 Perpres 27/2026, perpres ojol yang baru (Kompas, Oktober 2026).",
+    "sources": [
+      "https://otomotif.kompas.com/read/2026/10/23/084200215/begini-aturan-driver-ojol-bisa-narik-di-banyak-aplikasi-sekaligus",
+      "https://regulation-db.justisio.com/peraturan-presiden/pemerintah-pusat/2026/27/PERPRES-27-2026.pdf"
+    ],
+    "recheck": "Do the ministries' rules under Perpres 27/2026 (due 31 December 2026) change or limit Pasal 3? Reply ready: the Perpres covers motorbike drivers, not taksi online."
+  },
+  {
+    "when": "2027-01-16 11:30",
+    "topic": "Warteg",
+    "text": "Teori kami: warung yang depannya penuh motor ojol biasanya enak dan nggak mahal.\n\nSebut satu warung andalan. Di daerah mana, makan apa, habis berapa? Yang paling tahu pasti drivernya.",
+    "sources": []
   },
   {
     "when": "2027-01-17 19:00",
-    "text": "Untuk yang sering naik ojek malam-malam, terutama perempuan: apa yang membuatmu merasa aman di jalan, dan apa yang tidak?\n\nJawabanmu ikut menentukan apa yang kami bangun berikutnya di Freejek."
+    "text": "Untuk yang sering naik ojek malam-malam, terutama perempuan: apa yang membuatmu merasa aman di jalan, dan apa yang tidak?\n\nJawabanmu ikut menentukan apa yang kami bangun berikutnya di Freejek.",
+    "waits": "in Threads"
+  },
+  {
+    "when": "2027-01-17 19:00",
+    "replaces": true,
+    "topic": "Ojek Online",
+    "text": "Ongkos ojek di Freejek nggak mampir dulu ke kami. Kamu bayarnya langsung ke driver, tunai atau ke QRIS dia.\n\nJadi kalau ada yang nanya potongannya berapa: nol. Kami nirlaba, dan kodenya bisa dibaca siapa aja.\n\nCek ongkosmu di freejek.org, nggak usah daftar dulu.",
+    "sources": [
+      "https://freejek.org/tentang",
+      "https://github.com/ptrkhh/freejek"
+    ]
+  },
+  {
+    "when": "2027-01-18 19:00",
+    "topic": "Ojol",
+    "text": "\"OTW\" itu artinya macam-macam.\n\nKalau driver yang bilang, motornya sudah jalan. Kalau temanmu yang bilang, dia baru mau mandi.",
+    "sources": []
+  },
+  {
+    "when": "2027-01-19 07:00",
+    "topic": "Ojek Online",
+    "text": "Kamu sudah telat, drivernya tetap jalan santai. Sebenarnya dia yang benar, sih.\n\nTerus kamu:",
+    "poll": [
+      "\"Agak cepet ya, Pak\"",
+      "Diem, lihat jam terus",
+      "Chat kantor: \"macet nih\""
+    ],
+    "sources": []
   },
   {
     "when": "2027-01-20 19:00",
-    "text": "Untuk driver: order seperti apa yang paling sering Anda lewatkan, dan kenapa?\n\nJemputnya jauh, ongkosnya kecil, daerahnya macet, atau alasan lain?"
+    "text": "Untuk driver: order seperti apa yang paling sering Anda lewatkan, dan kenapa?\n\nJemputnya jauh, ongkosnya kecil, daerahnya macet, atau alasan lain?",
+    "waits": "in Threads"
+  },
+  {
+    "when": "2027-01-21 19:00",
+    "rain": true,
+    "topic": "Musim Hujan",
+    "text": "Driver, kalau hujannya awet, Anda lanjut narik atau pulang? Ordernya mungkin ada, tapi badan juga yang bayar.\n\nKata BMKG, puncak musim hujan di Jabodetabek jatuh di akhir Januari atau awal Februari (EmitenNews, Desember 2026).",
+    "sources": [
+      "https://emitennews.com/news/predikai-bmkg-puncak-musim-hujan-di-jabodetabek-januari-awal-februari"
+    ],
+    "recheck": "First evening of heavy rain in Jakarta from 14 January. Never during a flood with victims, and not next to another rain post. Has BMKG moved the peak?"
+  },
+  {
+    "when": "2027-01-22 19:00",
+    "topic": "Ojek Online",
+    "text": "Motor sudah di depan gang, ordernya dibatalin. Driver pasti pernah.\n\nDi Freejek, penumpang yang 5 kali batalin atau nggak muncul dalam 6 jam, padahal drivernya sudah jalan, harus nunggu dulu baru bisa pesan lagi.\n\nMenurutmu batas 5 kali itu gimana?",
+    "poll": [
+      "Terlalu longgar",
+      "Sudah pas",
+      "Terlalu galak"
+    ],
+    "sources": [
+      "https://github.com/ptrkhh/freejek/blob/main/server/fj/trips.go"
+    ],
+    "recheck": "cancelCap and cancelWindow in server/fj/trips.go are still 5 and 6 hours. Reply ready for \"drivernya yang minta dibatalin\": the code counts that too."
+  },
+  {
+    "when": "2027-01-23 19:00",
+    "topic": "Ojek Pangkalan",
+    "text": "Di ojek pangkalan ada yang namanya harga \"biasanya\". Nggak ditulis di mana-mana, tapi semua orang di situ tahu.\n\nYang baru pindah belajarnya dari tetangga.",
+    "sources": []
+  },
+  {
+    "when": "2027-01-24 19:00",
+    "topic": "Ojek Online",
+    "text": "Ada penumpang yang dari jauh sudah bilang, \"Depan belok kiri, Pak.\"\n\nAda juga yang bilangnya, \"Eh, kelewatan, Pak.\" Habis itu minta maaf terus sampai depan rumah.",
+    "sources": []
+  },
+  {
+    "when": "2027-01-26 19:00",
+    "topic": "Ojol",
+    "text": "Driver, jam segini baterai HP Anda tinggal berapa persen?",
+    "sources": []
+  },
+  {
+    "when": "2027-01-27 19:00",
+    "topic": "Ojol",
+    "text": "Driver, enakan mana: dipotong tiap order, atau bayar langganan?\n\nGojek pernah punya langganan buat order GoRide Hemat, lalu Mei 2026 diumumkan bakal dihentikan (Katadata).\n\nDi Freejek dua-duanya nggak ada. Kami cuma penasaran.",
+    "poll": [
+      "Dipotong per order",
+      "Bayar langganan"
+    ],
+    "sources": [
+      "https://katadata.co.id/digital/startup/6a0c550fceb6b/gojek-bakal-hapus-program-langganan-goride-hemat-untuk-driver"
+    ],
+    "recheck": "Has Gojek's subscription for drivers come back?"
   }
 ]

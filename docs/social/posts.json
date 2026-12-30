@@ -17,19 +17,99 @@
     "sources": []
   },
   {
+    "date": "2027-01-02",
+    "time": "19:00",
+    "small": "Dibayar lewat QRIS",
+    "big": "Bukti di layar penumpang itu cuma gambar.",
+    "foot": "Sumber: Bank Indonesia, 2026",
+    "caption": "Bukti bayar di HP penumpang itu cuma gambar. Menurut Bank Indonesia, gambarnya bisa diedit, dibuat pakai AI, atau diambil dari transaksi lama.\n\nYang perlu Anda lihat itu HP Anda sendiri. Tunggu notifikasi uang masuk. Kalau belum muncul, buka riwayat transaksi sebelum penumpangnya pergi.\n\nSungkan? BI menyarankan kalimat ini: “Sebentar, saya cek notifikasinya dulu, ya.”\n\nTelanjur tertipu? Lapor dulu ke bank atau penyedia QRIS Anda. Kalau jawabannya nggak memuaskan, lanjut ke BI lewat telepon 131.\n\nPernah disodori bukti palsu? Ceritakan modusnya, biar driver lain mengenalinya.\n\nSumber: Bank Indonesia, 2026",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: bukti bayar bertanda centang, dibingkai dan digantung di dinding seperti foto. Dibayar lewat QRIS: Bukti di layar penumpang itu cuma gambar. Di kaki gambar: Sumber: Bank Indonesia, 2026.",
+    "sources": [
+      "https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/cara-memastikan-pembayaran-qris-benar-benar-masuk.aspx"
+    ],
+    "art": "frame",
+    "bg": "tint"
+  },
+  {
+    "date": "2027-01-03",
+    "time": "19:00",
+    "small": "Masa berlaku SIM",
+    "big": "Telat sehari,<br>ujian lagi.",
+    "rows": [
+      [
+        "SIM C, perpanjang",
+        "Rp 75.000"
+      ],
+      [
+        "SIM C, bikin baru",
+        "Rp 100.000"
+      ],
+      [
+        "SIM A, perpanjang",
+        "Rp 80.000"
+      ],
+      [
+        "SIM A, bikin baru",
+        "Rp 120.000"
+      ]
+    ],
+    "foot": "Belum termasuk tes kesehatan dan psikologi",
+    "caption": "Keluarkan SIM Anda sebentar, lihat tanggalnya.\n\nLewat sehari saja, SIM itu sudah nggak bisa diperpanjang. Harus bikin baru, ujian teori dan praktik lagi, kata Digital Korlantas yang dikutip detikOto.\n\nHabisnya pas 1 Januari, waktu layanan libur? Cepat tanya Satpas Anda. Di Pekanbaru, misalnya, SIM itu masih bisa diperpanjang sampai 4 Januari.\n\nBeda biaya resminya cuma Rp 25.000 untuk SIM C. Yang mahal itu hari kerja yang hilang buat ujian.\n\nDulu Anda lulus ujian praktiknya di percobaan ke berapa?\n\nSumber: detikOto, Mei dan Agustus 2026; Riau Pos, Desember 2026",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: dua lembar kalender, yang pertama bertanda centang, yang kedua bertanda silang. Masa berlaku SIM: Telat sehari, ujian lagi. SIM C, perpanjang: Rp 75.000. SIM C, bikin baru: Rp 100.000. SIM A, perpanjang: Rp 80.000. SIM A, bikin baru: Rp 120.000. Di kaki gambar: Belum termasuk tes kesehatan dan psikologi.",
+    "sources": [
+      "https://oto.detik.com/berita/d-8630657/sim-mati-tak-bisa-diperpanjang-segini-beda-biaya-bikin-baru-dan-perpanjang",
+      "https://oto.detik.com/berita/d-8479609/sim-mati-telat-sehari-wajib-bikin-baru-segini-biayanya",
+      "https://riaupos.jawapos.com/pekanbaru/2612240026/sim-mati-saat-libur-natal-dan-tahun-baru-polresta-pekanbaru-beri-dispensasi-perpanjangan-sim"
+    ],
+    "recheck": "Biaya SIM (PP 76/2020) belum berubah pada 2027. Setelah 4 Januari, buang paragraf tentang 1 Januari.",
+    "art": "calendar",
+    "bg": "blue"
+  },
+  {
     "date": "2027-01-04",
     "small": "Motor listrik atau bensin?",
     "big": "Hemat Rp 10–20 ribu sehari. Kenapa belum pindah?",
     "foot": "Angka: riset Danantara (detik, Agustus 2026)",
     "caption": "Motor listrik bisa menghemat Rp 10–20 ribu sehari dibanding motor bensin. Lalu kenapa banyak driver ojol belum pindah?\n\nAngka itu dari riset Danantara. Kendala yang mereka sebut: motor listrik generasi awal kurang kuat di tanjakan, baterainya belum memadai untuk ojol, dan bunga kredit motor mencapai 30–40 persen. Menurut mereka, masalah teknisnya pelan-pelan mulai teratasi, dan Agustus lalu mereka menyusun skema kredit baru bersama bank-bank BUMN.\n\nAnda sudah narik pakai motor listrik? Berapa hematnya sehari, dan apa yang paling merepotkan?\n\nSumber: detik, Agustus 2026",
-    "sources": ["https://oto.detik.com/berita/d-8634083/biang-kerok-ojol-ogah-hijrah-ke-motor-listrik"]
+    "sources": [
+      "https://oto.detik.com/berita/d-8634083/biang-kerok-ojol-ogah-hijrah-ke-motor-listrik"
+    ]
+  },
+  {
+    "date": "2027-01-05",
+    "time": "19:00",
+    "small": "Waktu daftar, Anda pencet “Setuju”",
+    "big": "Setuju sama apa, ya?",
+    "foot": "Driver motor berhak minta salinannya",
+    "caption": "Waktu daftar jadi driver, ada tulisan panjang, lalu tombol Setuju. Jujur saja, siapa yang baca sampai habis?\n\nBuat driver motor, sekarang ada gunanya dibuka lagi. Menurut Perpres 27/2026 pasal 4, aplikator wajib memberi Anda salinannya atau akses elektroniknya, dalam bahasa Indonesia yang jelas. Isinya antara lain soal biaya aplikasi, insentif, algoritma, dan pembatasan akun. Perpres ini cuma untuk roda dua, taksi online nggak termasuk.\n\nCari di menu perjanjian atau syarat layanan. Kalau nggak ketemu, tanya pusat bantuannya dan simpan jawabannya.\n\nBagian mana yang bikin Anda paling kaget?\n\nSumber: naskah Perpres 27/2026 (Justisio)",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: kertas sangat panjang, tombol Setuju kecil di ujung bawahnya. Waktu daftar, Anda pencet “Setuju”: Setuju sama apa, ya? Di kaki gambar: Driver motor berhak minta salinannya.",
+    "sources": [
+      "https://justisio.com/regulation/indonesia/zidc9oqhuoq66ptaojh46v8gp",
+      "https://regulation-db.justisio.com/peraturan-presiden/pemerintah-pusat/2026/27/PERPRES-27-2026.pdf"
+    ],
+    "recheck": "Aturan pelaksana Perpres 27/2026 (tenggatnya 31 Desember 2026): apakah pasal ini diperinci atau berubah.",
+    "art": "contract",
+    "bg": "tint"
   },
   {
     "date": "2027-01-06",
     "blue": true,
     "small": "Contoh hitungan serikat driver SPAI",
     "big": "Penumpang bayar Rp 15.500.<br>Driver terima Rp 11.040.",
-    "rows": [["Biaya aplikasi", "Rp 2.500"], ["Asuransi", "Rp 1.000"], ["8% dari Rp 12.000", "Rp 960"]],
+    "rows": [
+      [
+        "Biaya aplikasi",
+        "Rp 2.500"
+      ],
+      [
+        "Asuransi",
+        "Rp 1.000"
+      ],
+      [
+        "8% dari Rp 12.000",
+        "Rp 960"
+      ]
+    ],
     "foot": "Gojek dan Grab menyatakan potongannya 8%",
     "caption": "Penumpang bayar Rp 15.500, driver terima Rp 11.040. Dari mana hitungannya?\n\nIni contoh dari serikat driver SPAI, tanpa menyebut nama aplikasinya: biaya aplikasi Rp 2.500 dan asuransi Rp 1.000 diambil dulu, lalu 8% dari sisa Rp 12.000. Menurut SPAI, totalnya jadi 29%.\n\nGojek dan Grab menyatakan menerapkan potongan 8% untuk ojek penumpang sejak 1 Juli 2026. Seorang driver Gojek bercerita, potongan order Rp 50 ribu turun dari sekitar Rp 11 ribu menjadi Rp 4–5 ribu. Seorang driver Grab belum merasakan manfaatnya.\n\nCoba cek order terakhir Anda: penumpang bayar berapa, Anda terima berapa?\n\nSumber: detik dan Katadata, Juli 2026",
     "sources": [
@@ -38,10 +118,48 @@
     ]
   },
   {
+    "date": "2027-01-07",
+    "time": "19:00",
+    "small": "Surat tilang lewat WhatsApp",
+    "big": "Ada file .apk? Jangan dibuka.",
+    "rows": [
+      [
+        "Surat asli",
+        "tautan polri.go.id"
+      ],
+      [
+        "Surat palsu",
+        "minta pasang .apk"
+      ]
+    ],
+    "foot": "Sumber: detikOto, Juli 2026",
+    "caption": "Ada pesan WhatsApp: Anda kena tilang, silakan buka lampirannya. Lampirannya file .apk.\n\nSurat konfirmasi ETLE yang asli nggak pernah berbentuk .apk dan nggak minta transfer langsung, tulis detikOto. Pengirimnya nomor +62 dengan centang biru. Isinya foto pelanggaran, tempat, dan waktunya, dan tautannya cuma ke situs .go.id.\n\nKalau ragu, jangan sentuh apa pun di pesan itu. Ketik sendiri konfirmasi-etle.polri.go.id di browser, atau cek lewat aplikasi Digital Korlantas Polri.\n\nDi HP Anda ada akun kerja dan dompet digital. Pesan begini sudah pernah masuk?\n\nSumber: detikOto, Juli 2026; CNN Indonesia, Oktober 2026",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: surat berlabel .apk tergantung di kail pancing. Surat tilang lewat WhatsApp: Ada file .apk? Jangan dibuka. Surat asli: tautan polri.go.id. Surat palsu: minta pasang .apk. Di kaki gambar: Sumber: detikOto, Juli 2026.",
+    "sources": [
+      "https://oto.detik.com/berita/d-8586607/awas-kena-tipu-ini-3-ciri-surat-konfirmasi-tilang-asli-yang-dikirim-ke-whatsapp",
+      "https://cnnindonesia.com/otomotif/20261016170536-579-1416269/cara-cek-kena-tilang-etle-pakai-hp"
+    ],
+    "art": "bait",
+    "bg": "tint"
+  },
+  {
     "date": "2027-01-08",
     "small": "Taksi online: biaya energi per 100 km",
     "big": "LCGC atau mobil listrik?",
-    "rows": [["LCGC, Pertamax", "Rp 73–89 ribu"], ["LCGC, Pertalite", "Rp 45–56 ribu"], ["Listrik, cas di rumah", "Rp 13–23 ribu"]],
+    "rows": [
+      [
+        "LCGC, Pertamax",
+        "Rp 73–89 ribu"
+      ],
+      [
+        "LCGC, Pertalite",
+        "Rp 45–56 ribu"
+      ],
+      [
+        "Listrik, cas di rumah",
+        "Rp 13–23 ribu"
+      ]
+    ],
     "foot": "Belum termasuk sewa atau cicilan",
     "caption": "Narik 100 km sehari: LCGC atau mobil listrik? Ini perkiraan biaya energinya saja.\n\n• LCGC, 18–22 km per liter, Pertamax Rp 15.950: Rp 73–89 ribu\n• Pertalite Rp 10.000: Rp 45–56 ribu, tapi LCGC dianjurkan memakai minimal RON 92\n• Mobil listrik kecil (Wuling Aira ev), cas di rumah, Rp 5–9 ribu per 40 km: Rp 13–23 ribu\n\nKalau cas di SPKLU, biayanya lebih besar. Seorang driver di Bandung habis Rp 70–80 ribu sehari di SPKLU. Dulu, untuk rute yang sama dengan Pertalite, Rp 130–150 ribu. Sewa mobilnya Rp 230 ribu sehari, dan uang yang ia bawa pulang naik dari sekitar Rp 50 ribu menjadi Rp 100 ribu.\n\nAnda pilih yang mana, dan kenapa?\n\nSumber: OtoDriver, detik, IDN Times, CNBC Indonesia (harga BBM Jakarta, 22 Desember 2026)",
     "sources": [
@@ -53,11 +171,90 @@
     ]
   },
   {
+    "date": "2027-01-09",
+    "time": "19:00",
+    "small": "Motor matic untuk narik",
+    "big": "100 km sehari? Ganti oli tiap 3–6 minggu.",
+    "rows": [
+      [
+        "Oli mesin",
+        "2.000–4.000 km"
+      ],
+      [
+        "Oli gardan",
+        "8.000–12.000 km"
+      ],
+      [
+        "Filter udara",
+        "12.000 km"
+      ],
+      [
+        "V-belt",
+        "20.000–25.000 km"
+      ]
+    ],
+    "foot": "Patokan umum. Ikuti buku servis Anda.",
+    "caption": "“Ganti oli dua tiga bulan sekali” itu patokan buat motor yang dipakai normal, misalnya ke kantor. Motor yang narik 100 km sehari, sebulan sudah 3.000 km.\n\nPatokan Moladin 2.000–4.000 km, jadi jatuhnya tiap 3 sampai 6 minggu. Yang lain ada di gambar. Semuanya patokan umum, yang dipegang tetap buku servis motor Anda.\n\nTapi yang narik tiap hari biasanya punya hitungan sendiri. Motor Anda sekarang sudah berapa kilometer, dan olinya diganti tiap berapa?\n\nSumber: Moladin, November 2026 dan Oktober 2025; GridOto, November 2022 (v-belt)",
+    "alt": "Tulisan putih di latar biru. Motor matic untuk narik: 100 km sehari? Ganti oli tiap 3–6 minggu. Oli mesin: 2.000–4.000 km. Oli gardan: 8.000–12.000 km. Filter udara: 12.000 km. V-belt: 20.000–25.000 km. Di kaki gambar: Patokan umum. Ikuti buku servis Anda.",
+    "sources": [
+      "https://moladin.com/news/ganti-oli-motor-berapa-bulan-sekali/",
+      "https://moladin.com/news/servis-motor-berapa-bulan-sekali/",
+      "https://www.gridoto.com/read/223548918/tips-servis-cvt-motor-matic-segini-biaya-ganti-v-belt-honda-beat-di-planet-ban?page=all"
+    ],
+    "bg": "blue"
+  },
+  {
+    "date": "2027-01-10",
+    "time": "19:00",
+    "small": "Kecelakaan waktu narik",
+    "big": "Biaya berobatnya ke siapa?",
+    "rows": [
+      [
+        "Ada kendaraan lain",
+        "Jasa Raharja dulu"
+      ],
+      [
+        "Jatuh sendiri",
+        "BPJS Ketenagakerjaan"
+      ],
+      [
+        "Nggak ikut BPJS TK",
+        "BPJS Kesehatan"
+      ]
+    ],
+    "foot": "Kalau syaratnya terpenuhi",
+    "caption": "Semoga nggak pernah kepakai, tapi simpan gambarnya.\n\nKalau ada kendaraan lain, Jasa Raharja dulu, sampai Rp 20 juta buat pengobatan. Sesudah itu BPJS Ketenagakerjaan, kalau Anda pesertanya dan lagi narik. Bukan peserta? BPJS Kesehatan.\n\nJatuh sendiri umumnya nggak ditanggung Jasa Raharja. Peserta yang lagi narik langsung ke BPJS Ketenagakerjaan. Yang lain bisa lewat BPJS Kesehatan, sesuai aturan JKN.\n\nLapor polisi juga, karena Jasa Raharja memeriksa laporannya. Tiap kasus beda, jadi tanya langsung ke lembaganya. Nomor Jasa Raharja 1500020.\n\nPernah ngurus? Yang paling lama bagian mana?\n\nSumber: Siaran Bali, November 2026; Suara.com dan detik, Desember 2026",
+    "alt": "Tulisan hitam di latar putih. Kecelakaan waktu narik: Biaya berobatnya ke siapa? Ada kendaraan lain: Jasa Raharja dulu. Jatuh sendiri: BPJS Ketenagakerjaan. Nggak ikut BPJS TK: BPJS Kesehatan. Di kaki gambar: Kalau syaratnya terpenuhi.",
+    "sources": [
+      "https://siaranbali.com/bpjs-ketenagakerjaan-jelaskan-alur-penjaminan-kecelakaan-kerja/",
+      "https://www.suara.com/lifestyle/2026/12/26/170420/kecelakaan-saat-pulang-kerja-klaimnya-ke-bpjs-ketenagakerjaan-atau-jasa-raharja",
+      "https://news.detik.com/berita/d-8808952/urus-laporan-kecelakaan-kini-lebih-mudah-jasa-raharja-tegaskan-gratis"
+    ],
+    "bg": "white"
+  },
+  {
     "date": "2027-01-11",
     "blue": true,
     "small": "Batas potongan aplikasi ojol",
     "big": "Dari 20% ke 8%.",
-    "rows": [["2022", "Aturan: maksimal 20%"], ["Mei 2025", "Driver menuntut 10%"], ["April 2026", "Perpres: maksimal 8%"], ["Juli 2026", "Berlaku di ojek penumpang"]],
+    "rows": [
+      [
+        "2022",
+        "Aturan: maksimal 20%"
+      ],
+      [
+        "Mei 2025",
+        "Driver menuntut 10%"
+      ],
+      [
+        "April 2026",
+        "Perpres: maksimal 8%"
+      ],
+      [
+        "Juli 2026",
+        "Berlaku di ojek penumpang"
+      ]
+    ],
     "foot": "Sumber: detik, CNBC Indonesia, Suara.com",
     "caption": "Batas potongan aplikasi ojol turun dari 20% menjadi 8%. Begini urutannya.\n\n2022: aturan Kementerian Perhubungan (KP 1001) membatasi potongan maksimal 20%.\n20 Mei 2025: driver di Jakarta dan berbagai daerah berunjuk rasa. Salah satu tuntutannya, potongan 10%.\n30 April 2026: Perpres 27/2026 ditetapkan, batasnya 8%.\n1 Juli 2026: tanggal yang diumumkan Gojek dan Grab untuk mulai menerapkan 8% di ojek penumpang.\n\nPasal 12 Perpres itu juga menyebut pengantaran barang dan makanan. Di aplikasi Anda, berapa potongan untuk antar makanan dan barang sekarang?\n\nFreejek memilih 0%.\n\nSumber: detik, CNBC Indonesia, Suara.com",
     "sources": [
@@ -67,6 +264,39 @@
       "https://www.cnbcindonesia.com/tech/20261021152757-37-778256/aplikasi-harus-langsung-transfer-penghasilan-ojol-usai-order-selesai",
       "https://www.suara.com/bisnis/2026/10/16/175047/perpres-ojol-terbit-potongan-aplikasi-maksimal-8-persen"
     ]
+  },
+  {
+    "date": "2027-01-12",
+    "time": "19:00",
+    "small": "Untuk driver motor: Perpres 27/2026",
+    "big": "Akun kena suspend? Anda berhak tahu kenapa.",
+    "rows": [
+      [
+        "Alasan yang jelas",
+        "wajib diberikan"
+      ],
+      [
+        "Keberatan",
+        "bisa diajukan"
+      ],
+      [
+        "Tanggapan",
+        "paling lama 7 hari"
+      ]
+    ],
+    "foot": "Suspend oleh sistem otomatis: pasal 16",
+    "caption": "Pagi-pagi mau narik, ternyata akun kena suspend. Yang pertama kepikiran pasti: salah saya apa?\n\nSuspend memang nggak dilarang. Tapi buat driver motor, menurut Perpres 27/2026, kalau yang memutuskan sistem otomatis, aplikator wajib memberi alasan yang jelas dan cara mengajukan keberatan (pasal 16). Pengaduan wajib ditanggapi paling lambat 7 hari sejak diterima (pasal 19).\n\nJadi screenshot dulu, ajukan lewat pusat pengaduan aplikasinya, dan catat tanggalnya. Kalau mentok, Anda bisa mengadu ke pemerintah daerah atau kementerian/lembaga yang sesuai (pasal 20).\n\nTaksi online nggak termasuk, Perpres ini cuma untuk roda dua.\n\nPernah kena? Berapa lama sampai akunnya balik?\n\nSumber: naskah Perpres 27/2026 (Justisio); Katadata dan Hukumonline, Oktober 2026",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: gembok besar, lubang kuncinya berbentuk tanda tanya. Untuk driver motor: Perpres 27/2026: Akun kena suspend? Anda berhak tahu kenapa. Alasan yang jelas: wajib diberikan. Keberatan: bisa diajukan. Tanggapan: paling lama 7 hari. Di kaki gambar: Suspend oleh sistem otomatis: pasal 16.",
+    "sources": [
+      "https://justisio.com/regulation/indonesia/zidc9oqhuoq66ptaojh46v8gp",
+      "https://regulation-db.justisio.com/peraturan-presiden/pemerintah-pusat/2026/27/PERPRES-27-2026.pdf",
+      "https://katadata.co.id/digital/startup/6ad8730b4e1fa/perpres-ojol-atur-sistem-algoritma-dari-pembagian-order-hingga-suspend-akun",
+      "https://www.hukumonline.com/berita/a/biaya-layanan-perpres-ojol-lt6ad8bad98b9be/?page=all"
+    ],
+    "recheck": "Aturan pelaksana Perpres 27/2026 (tenggatnya 31 Desember 2026): apakah pasal ini diperinci atau berubah.",
+    "art": "lockq",
+    "bg": "tint",
+    "size": 80
   },
   {
     "date": "2027-01-13",
@@ -83,11 +313,34 @@
     ]
   },
   {
+    "date": "2027-01-14",
+    "time": "19:00",
+    "small": "Jam enam pagi",
+    "big": "Order pertama.<br>Uangnya<br>Rp 100 ribu.",
+    "foot": "Kembaliannya ada?",
+    "caption": "Order pertama hari ini, dan penumpangnya bayar pakai uang Rp 100 ribu. Dompet Anda isinya baru uang bensin.\n\nLalu mulai berkeliling: warung rokok, tukang bubur, satpam, sampai driver di seberang jalan.\n\nDi Freejek, penumpang yang bayar tunai bisa pilih dulu mau pakai uang berapa. Kalau dia pilih, Anda lihat jumlah kembaliannya di tawaran order, sebelum memutuskan mengambilnya. Uang kecilnya tetap harus Anda cari sendiri, tapi setidaknya nggak kaget di tujuan.\n\nBerapa uang kecil yang Anda bawa dari rumah? Dan siapa penolong tetap Anda buat menukar uang?",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: selembar uang 100.000 besar, di bawahnya tempat kembalian yang kosong, cuma garis putus-putus. Jam enam pagi: Order pertama. Uangnya Rp 100 ribu. Di kaki gambar: Kembaliannya ada?",
+    "sources": [
+      "https://github.com/ptrkhh/freejek/blob/main/src/lib/driver/Offer.svelte"
+    ],
+    "art": "note",
+    "bg": "tint"
+  },
+  {
     "date": "2027-01-15",
     "blue": true,
     "small": "Bonus Hari Raya (BHR) ojol motor",
     "big": "BHR terendah naik. Sudah adil?",
-    "rows": [["2025", "Rp 50 ribu"], ["2026", "Rp 150 ribu"]],
+    "rows": [
+      [
+        "2025",
+        "Rp 50 ribu"
+      ],
+      [
+        "2026",
+        "Rp 150 ribu"
+      ]
+    ],
     "foot": "Gojek dan Grab (CNBC Indonesia)",
     "caption": "Rp 50 ribu. Itu Bonus Hari Raya yang diterima sebagian driver ojol pada 2025, dan banyak yang protes.\n\nWakil Menteri Ketenagakerjaan saat itu menjelaskan: menurut aplikator, penerima Rp 50 ribu masuk kategori terbawah, yaitu driver sambilan. Gojek mengatakan nilainya mengikuti keaktifan, kinerja, dan produktivitas. Grab melihat pencapaian 12 bulan terakhir.\n\nPada 2026, nilai terendah untuk motor naik menjadi Rp 150 ribu, baik di Gojek maupun Grab.\n\nMenurut Anda, BHR sebaiknya dihitung dari apa: jam online, jumlah order, atau sama rata?\n\nSumber: CNBC Indonesia, Maret 2025 dan Maret 2026",
     "sources": [
@@ -96,16 +349,82 @@
     ]
   },
   {
+    "date": "2027-01-16",
+    "time": "19:00",
+    "small": "Untuk driver motor dan mobil",
+    "big": "Punya penumpang langganan? Anda ditawari duluan.",
+    "foot": "Daftar di freejek.org/driver",
+    "caption": "Mungkin Anda punya penumpang seperti ini: ibu yang tiap Selasa ke pasar, atau karyawan yang selalu pulang jam tujuh.\n\nDi Freejek, tiap driver dapat link pribadi. Kalau langganan pesan lewat link itu, ordernya ditawarkan ke Anda dulu. Kalau Anda lagi offline, kejauhan, atau nggak ambil, baru ditawarkan ke driver lain.\n\nOngkosnya dibayar langsung ke Anda, tunai atau ke QRIS Anda. Potongannya 0%, karena Freejek nirlaba.\n\nKami baru mulai, jadi order masih sangat sedikit. Tetap pakai aplikasi Anda yang sekarang.\n\nDaftar untuk motor dan mobil (order mobil cuma di Jabodetabek): https://freejek.org/driver\n\nLangganan Anda yang paling lama sudah berapa tahun?",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: tiga motor berjajar, yang paling depan bertanda hati. Untuk driver motor dan mobil: Punya penumpang langganan? Anda ditawari duluan. Di kaki gambar: Daftar di freejek.org/driver.",
+    "sources": [
+      "https://freejek.org/driver"
+    ],
+    "art": "first",
+    "size": 80,
+    "bg": "tint"
+  },
+  {
+    "date": "2027-01-17",
+    "time": "19:00",
+    "small": "Survei pendapatan driver ojol",
+    "big": "Bersih sehari,<br>Anda dapat berapa?",
+    "rows": [
+      [
+        "Di bawah Rp 100 ribu",
+        "73%"
+      ],
+      [
+        "Rp 150 ribu ke atas",
+        "7%"
+      ]
+    ],
+    "foot": "Survei IDEAS terhadap 531 driver, 2026",
+    "caption": "Tujuh dari sepuluh driver ojol di survei ini bawa pulang kurang dari Rp 100 ribu bersih sehari. Yang dapat Rp 150 ribu atau lebih cuma 7%.\n\nYang menyurvei lembaga riset IDEAS, Agustus 2026, ke 531 driver. Bersih di sini sudah dikurangi potongan aplikasi, bensin, makan, dan kuota.\n\nGrab punya angka lain: Rp 4–10 juta sebulan buat yang rata-rata 15 order sehari, menurut data internalnya bulan Desember 2025. Beritanya nggak menyebut itu sudah dikurangi biaya atau belum.\n\nKalau hitungan Anda sendiri, lebih dekat ke yang mana?\n\nSumber: Katadata, Februari dan November 2026",
+    "alt": "Tulisan putih di latar biru. Survei pendapatan driver ojol: Bersih sehari, Anda dapat berapa? Di bawah Rp 100 ribu: 73%. Rp 150 ribu ke atas: 7%. Di kaki gambar: Survei IDEAS terhadap 531 driver, 2026.",
+    "sources": [
+      "https://katadata.co.id/digital/startup/6ae97daa05622/riset-mayoritas-driver-ojol-berpendapatan-bersih-di-bawah-rp-100-ribu-per-hari",
+      "https://katadata.co.id/digital/startup/69a023f631f0d/grab-ungkap-ciri-ciri-driver-taksi-online-dan-ojol-yang-raup-rp-10-jutabulan"
+    ],
+    "bg": "blue"
+  },
+  {
     "date": "2027-01-18",
     "small": "Sejarah ojek",
     "big": "Ojek pertama bukan motor, tapi sepeda.",
-    "rows": [["1969", "Desa di Jawa Tengah"], ["1970", "Pelabuhan Tanjung Priok"], ["1974", "Ojek motor di Ancol"]],
+    "rows": [
+      [
+        "1969",
+        "Desa di Jawa Tengah"
+      ],
+      [
+        "1970",
+        "Pelabuhan Tanjung Priok"
+      ],
+      [
+        "1974",
+        "Ojek motor di Ancol"
+      ]
+    ],
     "foot": "Menurut Good News From Indonesia",
     "caption": "Ojek pertama bukan motor, tapi sepeda.\n\nMenurut Good News From Indonesia, yang mengutip Historia, ojek sepeda sudah ada di desa-desa Jawa Tengah sejak 1969, karena jalannya tidak bisa dilewati mobil. Tahun 1970 ojek sepeda muncul di Pelabuhan Tanjung Priok, setelah bemo dan becak dilarang masuk. Lalu pada 1974 seorang pengusaha membeli 20 sepeda motor dan membuka usaha ojek motor di Ancol.\n\nDi daerah Anda, sejak kapan ada ojek pangkalan? Dan siapa di keluarga Anda yang pertama kali narik?\n\nSumber: Good News From Indonesia, 2017",
     "sources": [
       "https://www.goodnewsfromindonesia.id/2017/09/18/sekelumit-cerita-tentang-sejarah-ojek-di-indonesia-yuk-cari-tahu",
       "https://www.liputan6.com/citizen6/read/2260655/menelusuri-riwayat-kehadiran-ojek-motor"
     ]
+  },
+  {
+    "date": "2027-01-19",
+    "time": "19:00",
+    "small": "Ban motor Anda",
+    "big": "Cari segitiga kecil di dinding ban.",
+    "foot": "Penunjuk batas aus (TWI)",
+    "caption": "Di dinding ban motor ada segitiga kecil. Ikuti arahnya ke alur ban, nanti ketemu tonjolan kecil di dasarnya. Itu TWI, penanda batas aus.\n\nKalau tapak ban sudah rata dengan tonjolan itu, waktunya ganti. Begitu juga kalau dindingnya retak atau benjol.\n\nUmurnya juga tertulis di dinding ban. Empat angka terakhir pada kode DOT itu minggu dan tahun pembuatannya: 4721 berarti minggu ke-47 tahun 2021.\n\nBan belakang Anda buatan tahun berapa?\n\nSumber: Moladin, November 2026",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: ban besar dari samping di atas jalan, segitiga kecil di dindingnya. Ban motor Anda: Cari segitiga kecil di dinding ban. Di kaki gambar: Penunjuk batas aus (TWI).",
+    "sources": [
+      "https://moladin.com/news/kapan-ban-motor-harus-diganti/"
+    ],
+    "art": "tyre",
+    "bg": "tint"
   },
   {
     "date": "2027-01-20",
@@ -121,11 +440,153 @@
     ]
   },
   {
+    "date": "2027-01-21",
+    "time": "19:00",
+    "rain": true,
+    "check": "day",
+    "small": "Motor matic lewat banjir",
+    "big": "Mesin mati di air? Jangan distarter dulu.",
+    "rows": [
+      [
+        "Filter udara",
+        "bisa basah"
+      ],
+      [
+        "Knalpot",
+        "bisa kemasukan air"
+      ],
+      [
+        "CVT",
+        "tarikan bisa berkurang"
+      ],
+      [
+        "Oli mesin",
+        "bisa tercampur air"
+      ]
+    ],
+    "foot": "Sumber: Liputan6, GridOto",
+    "caption": "Mesin mati di tengah banjir? Dorong dulu ke tempat kering, jangan distarter. Kalau ada air di ruang bakar, setang piston bisa bengkok.\n\nLihat olinya dulu. Kata mekanik yang diwawancarai GridOto, warna putih atau cokelat seperti susu berarti sudah tercampur air. Lalu lepas businya, pastikan nggak ada air di ruang bakar, dan keringkan.\n\nOlinya tercampur, atau Anda nggak yakin? Jangan dinyalakan. Bawa ke bengkel.\n\nMotornya masih jalan? Menurut Liputan6, empat bagian di gambar tetap perlu diperiksa.\n\nJalan mana yang Anda hindari kalau hujannya deras?\n\nSumber: Liputan6, Desember 2026; GridOto, Oktober 2022",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: motor matic terendam air sampai di atas roda. Motor matic lewat banjir: Mesin mati di air? Jangan distarter dulu. Filter udara: bisa basah. Knalpot: bisa kemasukan air. CVT: tarikan bisa berkurang. Oli mesin: bisa tercampur air. Di kaki gambar: Sumber: Liputan6, GridOto.",
+    "sources": [
+      "https://www.liputan6.com/otomotif/read/8357776/motor-matik-habis-terobos-banjir-segera-periksa-4-komponen-ini-sebelum-rusak",
+      "https://www.gridoto.com/read/223518450/mesin-motor-mati-saat-menerobos-banjir-jangan-dihidupkan-sebelum-lakukan-ini?page=all"
+    ],
+    "recheck": "Kirim pada malam pertama hujan deras. Jangan kirim waktu ada banjir dengan korban.",
+    "art": "flood",
+    "bg": "tint",
+    "size": 84
+  },
+  {
     "date": "2027-01-22",
     "small": "Untuk driver yang sudah lama narik",
     "big": "Satu nasihat untuk driver baru?",
     "foot": "Tulis di komentar",
     "caption": "Kalau besok pagi ada teman yang mulai narik untuk pertama kali, apa satu nasihat Anda?\n\nBoleh soal apa saja: jam ramai, tempat menunggu order, servis motor, jas hujan, atau cara menghadapi penumpang yang sulit.\n\nTulis di komentar, supaya driver baru bisa ikut membaca.\n\nMau ikut narik di Freejek? Daftar di https://freejek.org/driver",
     "sources": []
+  },
+  {
+    "date": "2027-01-23",
+    "time": "21:00",
+    "small": "Jam sembilan malam",
+    "big": "“Satu order lagi, terus pulang.”",
+    "foot": "Itu tiga order yang lalu",
+    "caption": "Jam delapan bilang, satu order lagi terus pulang. Jam sembilan bilang begitu lagi.\n\nTerus yang masuk malah ke arah sebaliknya dari rumah. Sampai di sana sudah malam, pulangnya jok belakang kosong.\n\nDi Freejek, tujuan penumpang kelihatan sebelum ordernya Anda terima, dan melewatkan order nggak ada hukumannya. Jadi yang terakhir bisa Anda pilih yang searah pulang.\n\nBiasanya berapa kali “satu lagi” sampai Anda betulan pulang? Dan yang di rumah masih percaya?",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: jalan malam berkelok, di ujungnya rumah kecil dengan lampu menyala. Jam sembilan malam: “Satu order lagi, terus pulang.” Di kaki gambar: Itu tiga order yang lalu.",
+    "sources": [
+      "https://github.com/ptrkhh/freejek/blob/main/src/lib/driver/Offer.svelte",
+      "https://freejek.org/bantuan"
+    ],
+    "art": "homeward",
+    "bg": "blue"
+  },
+  {
+    "date": "2027-01-24",
+    "time": "19:00",
+    "small": "Di titik jemput",
+    "big": "Ordernya atas nama Dewi. Yang keluar bapak-bapak.",
+    "foot": "Dewi itu anaknya",
+    "caption": "Nama di aplikasi Dewi. Yang keluar dari pagar bapak-bapak, bawa map, buru-buru.\n\nTernyata Dewi di kantor, pesan ojek buat bapaknya yang mau kontrol ke rumah sakit. Bapaknya sendiri nggak tahu nama drivernya, apalagi pelatnya.\n\nJadi Anda yang harus memastikan: ini benar penumpangnya, dan nanti turunnya di pintu yang mana.\n\nCara Anda gimana? Tanya nama yang pesan, telepon Dewi, atau kelihatan dari mukanya yang bingung?",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: gelembung chat “Dewi”, di sebelahnya sepasang sandal jepit besar. Di titik jemput: Ordernya atas nama Dewi. Yang keluar bapak-bapak. Di kaki gambar: Dewi itu anaknya.",
+    "sources": [],
+    "art": "sandals",
+    "bg": "tint",
+    "size": 84
+  },
+  {
+    "date": "2027-01-25",
+    "time": "19:00",
+    "rain": true,
+    "check": "day",
+    "small": "Jas hujan untuk narik",
+    "big": "Ponco atau setelan?",
+    "foot": "Jawab di komentar",
+    "caption": "Ponco cepat dipakai waktu hujan turun tiba-tiba. Setelan harus dipasang satu-satu, sambil berdiri di pinggir jalan.\n\nAgus Sani, orang safety riding dari Wahana, pilih setelan. Katanya ke Kumparan, ujung ponco bisa terseret angin lalu masuk ke rantai, roda, atau cakram, terutama di motor bebek dan sport. Soal warna, kata CNN Indonesia, kuning, hijau, atau merah lebih gampang terlihat daripada hitam.\n\nItu kata ahlinya. Anda yang narik tiap hari pakai yang mana? Dan penumpang Anda kebagian apa?\n\nSumber: Kumparan, Januari 2026; CNN Indonesia, September 2025",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: ponco bertudung dan setelan jas hujan berlengan dan bercelana panjang, tergantung bersebelahan di tengah hujan. Jas hujan untuk narik: Ponco atau setelan? Di kaki gambar: Jawab di komentar.",
+    "sources": [
+      "https://kumparan.com/kumparanoto/kenapa-pengendara-motor-sebaiknya-hindari-jas-hujan-ponco-26dcMmDax5V",
+      "https://www.cnnindonesia.com/otomotif/20250917144404-600-1274693/alasan-jas-hujan-ponco-bahaya-dipakai-pengendara-motor-saat-hujan"
+    ],
+    "recheck": "Kirim pada malam pertama hujan deras. Jangan kirim waktu ada banjir dengan korban.",
+    "art": "raincoats",
+    "bg": "blue"
+  },
+  {
+    "date": "2027-01-26",
+    "time": "19:00",
+    "small": "Di persimpangan",
+    "big": "Peta: lurus.<br>Penumpang:<br>belok kiri.",
+    "foot": "Anda ikut siapa?",
+    "caption": "Peta bilang lurus. Penumpang bilang, “Kiri aja, Pak, lebih cepat.”\n\nKalau ternyata benar cepat, dia yang hafal jalan. Kalau ternyata di dalam ada hajatan dan jalannya ditutup, Anda yang muter.\n\nKalau lagi begitu, Anda ikut peta atau ikut penumpang? Dan selama ini siapa yang lebih sering benar?",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: persimpangan jalan, panah lurus dan panah ke kiri. Di persimpangan: Peta: lurus. Penumpang: belok kiri. Di kaki gambar: Anda ikut siapa?",
+    "sources": [],
+    "art": "crossroads",
+    "bg": "tint"
+  },
+  {
+    "date": "2027-01-27",
+    "time": "19:00",
+    "small": "Jalan berlubang",
+    "big": "Lubang yang<br>itu lagi.",
+    "foot": "Wajib diperbaiki penyelenggara jalannya",
+    "caption": "Ada lubang yang sudah lama banget di situ, sampai Anda hafal letaknya di luar kepala.\n\nPadahal jalan rusak yang bisa bikin celaka wajib segera diperbaiki. Selama belum, penyelenggara jalannya wajib memberi tanda (UU 22/2009, pasal 24). Pohon pisangnya jangan ditiru, ya.\n\nLapornya di Jakarta lewat aplikasi JAKI atau WhatsApp Posko Bina Marga, 021-3844444. Daerah lain, coba lapor.go.id. Kirim foto sama patokannya.\n\nLubang mana yang paling awet di kota Anda? Tulis nama jalannya, siapa tahu malam ini ada yang lewat sana.\n\nSumber: Hukumonline dan detikOto, Februari 2026",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: jalan berlubang, di lubangnya ditanam pohon pisang. Jalan berlubang: Lubang yang itu lagi. Di kaki gambar: Wajib diperbaiki penyelenggara jalannya.",
+    "sources": [
+      "https://www.hukumonline.com/berita/a/mengulik-tanggung-jawab-hukum-jalan-berlubang-lt699592a17b4f9?page=all",
+      "https://oto.detik.com/berita/d-8335320/laporkan-jalanan-rusak-ke-sini",
+      "https://www.lapor.go.id"
+    ],
+    "recheck": "Nomor Posko Bina Marga 021-3844444 masih sama.",
+    "art": "pothole",
+    "bg": "blue"
+  },
+  {
+    "date": "2027-01-28",
+    "time": "19:00",
+    "rain": true,
+    "check": "day",
+    "small": "Taksi online di musim hujan",
+    "big": "Kaca berembun.<br>Di dalam atau<br>di luar?",
+    "rows": [
+      [
+        "Di dalam",
+        "kabin lebih hangat"
+      ],
+      [
+        "Di luar",
+        "kabin terlalu dingin"
+      ]
+    ],
+    "foot": "Penjelasan Auto2000",
+    "caption": "Hujan deras, kaca depan berembun, dan penumpang mulai ikut mengelap. Kalau pandangan tertutup, menepi dulu.\n\nSudah berhenti, usap sedikit dari dalam pakai lap halus. Kalau embunnya hilang, berarti di sisi dalam: kabin lebih hangat daripada udara luar. Nyalakan AC, jangan cuma blower, dan pakai defogger kaca depan kalau ada.\n\nKalau nggak hilang, embunnya di luar: kabin terlalu dingin. Atur AC-nya supaya nggak sedingin itu, lalu bersihkan pakai wiper dan air washer.\n\nTerus berembun juga? Bisa jadi AC-nya perlu diperiksa.\n\nTrik Anda apa?\n\nSumber: Auto2000, 2025 dan Maret 2026. Cara mengusapnya dari kami.",
+    "alt": "Tulisan hitam di latar putih, dengan gambar garis: kaca depan mobil, separuhnya sudah diseka wiper, separuhnya berembun dengan tanda tanya. Taksi online di musim hujan: Kaca berembun. Di dalam atau di luar? Di dalam: kabin lebih hangat. Di luar: kabin terlalu dingin. Di kaki gambar: Penjelasan Auto2000.",
+    "sources": [
+      "https://auto2000.co.id/berita-dan-tips/kaca-luar-mobil-berembun-saat-ac-nyala",
+      "https://auto2000.co.id/berita-dan-tips/penyebab-kaca-mobil-berembun",
+      "https://auto2000.co.id/dealer-toyota/surabaya/auto2000jemursari/berita-dan-tips/cara-mengatasi-kaca-mobil-berembun"
+    ],
+    "recheck": "Kirim pada malam pertama hujan deras. Jangan kirim waktu ada banjir dengan korban.",
+    "art": "windshield",
+    "bg": "white",
+    "size": 88
   }
 ]

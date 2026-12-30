@@ -47,7 +47,7 @@ Riders are *kamu*, drivers *Anda*. Say what is true today: no user numbers, no "
    >
    > Kodenya terbuka, catatan uangnya terbuka. Siapa pun boleh memeriksa. freejek.org/tentang
 
-## Instagram, the profile grid
+## Instagram, the first grid
 
 Instagram's own scheduler is in the phone app: last step of a new post, under the advanced settings, for professional accounts. Meta Business Suite can schedule for Instagram too, from a computer, once the Instagram account is connected to the Facebook page. Connecting them failed on 25 Dec 2026 (Meta: "temporarily restricted from taking this action"), so it waits for a try by hand. Until then the posts below go out through the API at their time.
 
@@ -61,6 +61,8 @@ Made on 25 Dec 2026 as one set, to be sent in this order; the times are planned,
 | `ig-6`, `ig-8` | Published again 27 Dec ([ig-6](https://www.instagram.com/p/Dhb65NIjYDF/), [ig-8](https://www.instagram.com/p/Dhb65NojVjM/)) | What reaches the driver: the union SPAI's example, 29% gone; an example fare in Jakarta. The first versions said that rides weren't open |
 | `ig-10-1` to `ig-10-5` | [Published 29 Dec](https://www.instagram.com/p/DhiCR6TIGOP/) | Carousel: how to sign up as a driver. Pin it in the app |
 | `ig-11` | 31 Dec, 12:00 | How do you get home on New Year's Eve? |
+
+From 2 January there is one a day, see [the queue](#the-queue-january-2027).
 
 To be done in the app, because the API can neither delete nor edit:
 
@@ -77,24 +79,43 @@ This renders every entry, checks that the text fits and each caption has 30 to 9
 
 ## Threads
 
-Two short questions a week, Sunday and Wednesday at 19:00 WIB, 500 bytes at most. Seven are scheduled from 30 Dec 2026 to 20 Jan 2027; texts and times are in [threads.json](threads.json).
+Short questions and small observations at 19:00 WIB, 500 bytes at most, one topic each. Texts and times are in [threads.json](threads.json).
 
-- **Where they wait:** in Threads itself, so they go out without a computer of ours. Change or delete one there: new thread, the drafts icon, Scheduled posts. The ones for 10 and 17 Jan still have their old text there, from before drivers could sign up; the new texts are in the file.
-- **How to schedule more:** the clock in the composer on threads.com, up to 75 days ahead according to press reports. Its times follow the computer's clock: 19:00 WIB is 12:00 on ours, which runs on UTC. The API can't schedule.
+- **Waiting in Threads itself** (`"waits": "in Threads"`): seven from 30 Dec 2026 to 20 Jan 2027, so they go out without a computer of ours. Change or delete one there: new thread, the drafts icon, Scheduled posts. The ones for 6, 10 and 17 Jan still have their old text there; `"replaces": true` marks the new text, which is only sent if the old one didn't go out that day.
+- **The rest is sent on the day**, see [the queue](#the-queue-january-2027). The API can't schedule; the clock in the composer on threads.com can, up to 75 days ahead according to press reports. Its times follow the computer's clock: 19:00 WIB is 12:00 on ours, which runs on UTC.
 - **Posting at once:** Composio posts as `freejek` through the Meta app "Freejek Poster" (unpublished, under the founder's Facebook account, @freejek is its only tester). It may read our profile and posts, and publish; it can't read replies, so look at those in the Threads app. Meta's access lasts 60 days unless it is renewed: if posting fails after 23 Feb 2027, connect it again in Composio.
 
 Out: [26 Dec](https://www.threads.com/@freejek/post/DhaY0MPoejl), drivers can sign up; [29 Dec](https://www.threads.com/@freejek/post/DhiECdloaFR), how much of Rp 20.000 reaches the driver. Two older posts said that rides weren't open, and are deleted. The API may not delete posts; that is done in the app.
 
-## Facebook queue, January 2027
+## The queue, January 2027
 
-One post each at 19:00 WIB on 1, 4, 6, 8, 11, 13, 15, 18, 20 and 22 January 2027. Texts, image words and sources are in [posts.json](posts.json); the image is `<date>.jpg`. Say *link pribadi*, as the app does, and never that an order goes straight to one driver. **Refill the queue before 22 January 2027**: Facebook schedules at most 30 days ahead, so it can't be filled further.
+Written on 30 Dec 2026, and read twice by three reviewers: one checked every fact at its source, one read as drivers and riders do, one looked at reach and spam.
 
-To add posts, replace the entries in `posts.json` with the new ones (old images stay) and run, from the repo root:
+| Where | When (WIB) | File | How it goes out |
+| --- | --- | --- | --- |
+| Facebook | Daily, 19:00 | [posts.json](posts.json), `<date>.jpg` | Waits in Facebook, except the ones with `"check": "day"` |
+| Instagram | Daily, 12:00 | [instagram.json](instagram.json), `ig-<date>.jpg` or the `picture` named there | Sent on the day |
+| Threads | Most days, 19:00 | [threads.json](threads.json) | Sent on the day, except the ones with `waits` |
 
 ```sh
-g="$(npm root -g)"; NODE_PATH="$g:$g/@playwright/mcp/node_modules" node docs/social/make.cjs
+node docs/social/due.cjs
 ```
 
-It renders every entry, stops if a text doesn't fit, and prints each post's time in unix seconds. Look at the images, push, then schedule through Composio: `FACEBOOK_CREATE_PHOTO_POST` with the image's raw.githubusercontent.com address, `published: false` and that time as `scheduled_publish_time`. Compare the result with `FACEBOOK_GET_SCHEDULED_POSTS`. The same images and captions work on Instagram, but have to be sent there on the day itself.
+This prints what should be sent now. After sending, put the post's address in `sent`, commit and push.
 
-Every number needs a source that was opened and is named in the caption. Claims about companies go to whoever made them, with the company's side.
+- **`recheck`:** a fact that can change, such as the new fare decree. Look it up before sending; if it is no longer true, correct the post or leave it out.
+- **`rain`:** meant for the first evening of heavy rain in Jakarta, one per account per evening; the date is the fallback. Never during a flood with victims.
+- **Refill before 28 January 2027.** Facebook schedules at most 30 days ahead.
+- **Answering others** brings more than another post: [replies.md](replies.md), ten minutes a day.
+
+To make the pictures, from the repo root:
+
+```sh
+g="$(npm root -g)"; export NODE_PATH="$g:$g/@playwright/mcp/node_modules"
+node docs/social/make.cjs    # every picture of the queue
+node docs/social/reels.cjs   # the short videos
+```
+
+`make.cjs` stops if a text doesn't fit, and prints each Facebook post's time in unix seconds. Look at the pictures, push, then schedule through Composio: `FACEBOOK_CREATE_PHOTO_POST` with the picture's raw.githubusercontent.com address, `published: false` and that time as `scheduled_publish_time`. Compare the result with `FACEBOOK_GET_SCHEDULED_POSTS`.
+
+Every number needs a source that was opened and is named in the caption. Claims about companies go to whoever made them, with the company's side. Say *link pribadi*, as the app does, and never that an order goes straight to one driver.

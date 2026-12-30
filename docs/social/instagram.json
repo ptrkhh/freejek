@@ -7,7 +7,9 @@
     "foot": "Menurut Good News From Indonesia",
     "caption": "Ojek pertama bukan motor, tapi sepeda.\n\nTahun 1969, jalan desa di Jawa Tengah tidak bisa dilewati mobil, jadi orang menawarkan boncengan sepeda. Tahun 1970, ojek sepeda muncul di Pelabuhan Tanjung Priok. Baru pada 1974 seorang pengusaha membeli 20 sepeda motor dan membuka usaha ojek motor di Ancol.\n\nDi daerahmu, ojek pangkalan biasanya mangkal di mana?\n\nSumber: Good News From Indonesia, 2017, mengutip Historia\n\n#ojek #sejarah",
     "alt": "Gambar garis sepeda berwarna biru di latar putih, dengan tulisan: Ojek pertama bukan motor, tapi sepeda. Menurut Good News From Indonesia.",
-    "sources": ["https://ceritakawan.goodnewsfromindonesia.id/humaniora/sekelumit-cerita-tentang-sejarah-ojek-di-indonesia-yuk-cari-tahu"]
+    "sources": [
+      "https://ceritakawan.goodnewsfromindonesia.id/humaniora/sekelumit-cerita-tentang-sejarah-ojek-di-indonesia-yuk-cari-tahu"
+    ]
   },
   {
     "file": "ig-4",
@@ -15,22 +17,56 @@
     "art": "list",
     "small": "Privasi di Freejek",
     "big": "Datamu tidak dijual.",
-    "items": [["ban", "Tanpa iklan"], ["ban", "Tanpa pelacak pihak ketiga"], ["trash", "Akun bisa kamu hapus sendiri"]],
+    "items": [
+      [
+        "ban",
+        "Tanpa iklan"
+      ],
+      [
+        "ban",
+        "Tanpa pelacak pihak ketiga"
+      ],
+      [
+        "trash",
+        "Akun bisa kamu hapus sendiri"
+      ]
+    ],
     "foot": "Selengkapnya: freejek.org/privasi",
     "caption": "Datamu tidak dijual.\n\nDi Freejek tidak ada iklan dan tidak ada pelacak pihak ketiga. Sebagai penumpang, lokasimu hanya dibaca saat aplikasi terbuka. Kalau punya akun, kamu bisa menghapusnya sendiri di halaman Akun.\n\nDriver hanya melihat nomor WhatsApp-mu kalau kamu mengizinkan. Begitu perjalanan selesai, nomormu dihapus dari catatan perjalanan.\n\nKebijakan privasinya masih draf, dan sudah bisa kamu baca di freejek.org/privasi.",
     "alt": "Tulisan di latar biru muda: Datamu tidak dijual. Di bawahnya tiga baris dengan ikon: Tanpa iklan. Tanpa pelacak pihak ketiga. Akun bisa kamu hapus sendiri.",
-    "sources": ["https://freejek.org/privasi"]
+    "sources": [
+      "https://freejek.org/privasi"
+    ]
   },
   {
     "file": "ig-5",
     "art": "tiles",
     "small": "Keamanan di Freejek",
     "big": "Driver diperiksa dulu, sebelum order pertama.",
-    "items": [["user", "KTP"], ["doc", "SIM"], ["bike", "STNK"], ["camera", "Swafoto"]],
+    "items": [
+      [
+        "user",
+        "KTP"
+      ],
+      [
+        "doc",
+        "SIM"
+      ],
+      [
+        "bike",
+        "STNK"
+      ],
+      [
+        "camera",
+        "Swafoto"
+      ]
+    ],
     "foot": "Daftar di freejek.org/driver",
     "caption": "Sebelum order pertamanya, setiap driver diperiksa dulu.\n\nTim Freejek memeriksa KTP, SIM, STNK, dan swafoto dengan KTP. Sebelum disetujui, driver tidak bisa menerima order. Setelah disetujui, KTP dan swafotonya dihapus. Kalau ganti kendaraan, diperiksa lagi.\n\nMau ikut narik? Daftar di freejek.org/driver. Dokumen hanya diunggah di sana. Jangan kirim lewat WhatsApp atau DM.",
     "alt": "Tulisan di latar putih: Driver diperiksa dulu, sebelum order pertama. Di bawahnya empat kotak dengan ikon: KTP, SIM, STNK, dan swafoto. Di kaki gambar: Daftar di freejek.org/driver.",
-    "sources": ["https://freejek.org/tentang"]
+    "sources": [
+      "https://freejek.org/tentang"
+    ]
   },
   {
     "file": "ig-8",
@@ -40,7 +76,10 @@
     "big": "Semua ongkosnya untuk driver.",
     "caption": "Rp 24.500 naik motor, Rp 34.000 naik mobil. Semuanya untuk driver.\n\nIni contoh ongkos di aplikasi Freejek, dari Taman Suropati ke Kota Tua Jakarta. Kami memakai tarif batas bawah resmi, tanpa biaya aplikasi. Saat ramai ongkosnya bisa naik, dan kenaikan itu juga untuk driver. Tol dan parkir dibayar penumpang.\n\nKami baru mulai dan masih mencari driver. Kenal driver yang biasa mengantarmu? Kirim freejek.org/driver ke dia.\n\nCek ongkos rutemu di freejek.org.\n\n#ojekonline #jakarta",
     "alt": "Layar aplikasi Freejek di latar biru: peta Jakarta dengan rute dari Taman Suropati ke Kota Tua Jakarta. Motor 9,6 km, Rp 24.500. Tulisan di atasnya: Contoh ongkos di Jakarta. Semua ongkosnya untuk driver. Data peta dari OpenStreetMap.",
-    "sources": ["https://freejek.org", "https://freejek.org/tentang"]
+    "sources": [
+      "https://freejek.org",
+      "https://freejek.org/tentang"
+    ]
   },
   {
     "file": "ig-6",
@@ -48,11 +87,26 @@
     "small": "Contoh dari serikat driver SPAI",
     "big": "Potongan 8%?<br>Di contoh ini 29%.",
     "text": "Penumpang bayar Rp 15.500.",
-    "items": [["Driver terima", 15500, 11040, "Rp 4.460 tidak sampai ke driver"], ["Di Freejek", 15500, 15500]],
+    "items": [
+      [
+        "Driver terima",
+        15500,
+        11040,
+        "Rp 4.460 tidak sampai ke driver"
+      ],
+      [
+        "Di Freejek",
+        15500,
+        15500
+      ]
+    ],
     "foot": "Contoh: SPAI di detikFinance, Juli 2026",
     "caption": "Penumpang bayar Rp 15.500, driver terima Rp 11.040.\n\nIni contoh dari serikat driver SPAI, sepekan setelah aturan potongan 8% berlaku. Biaya aplikasi Rp 2.500 dan asuransi Rp 1.000 diambil dulu, baru 8% dari sisanya. Total: 29%. SPAI tidak menyebut nama aplikasinya. Gojek dan Grab menyatakan potongannya 8%.\n\nDi Freejek potongannya 0%: penumpang bayar Rp 15.500, driver terima Rp 15.500.\n\nDriver, di order terakhir Anda, penumpang bayar berapa dan Anda terima berapa?\n\nSumber: detikFinance, 9 Juli 2026",
     "alt": "Tulisan di latar putih: Potongan 8%? Di contoh ini 29%. Penumpang bayar Rp 15.500. Batang pertama: driver terima Rp 11.040, Rp 4.460 tidak sampai ke driver. Batang kedua: di Freejek driver terima Rp 15.500. Contoh: SPAI di detikFinance, Juli 2026.",
-    "sources": ["https://finance.detik.com/berita-ekonomi-bisnis/d-8565704/driver-ojol-teriak-pendapatan-tak-naik-karena-potongan-aplikator-masih-20", "https://finance.detik.com/berita-ekonomi-bisnis/d-8565167/driver-ojol-sebut-potongan-aplikator-masih-20"]
+    "sources": [
+      "https://finance.detik.com/berita-ekonomi-bisnis/d-8565704/driver-ojol-teriak-pendapatan-tak-naik-karena-potongan-aplikator-masih-20",
+      "https://finance.detik.com/berita-ekonomi-bisnis/d-8565167/driver-ojol-sebut-potongan-aplikator-masih-20"
+    ]
   },
   {
     "file": "ig-9",
@@ -60,11 +114,26 @@
     "art": "steps",
     "small": "Ojek online tanpa potongan",
     "big": "Begini cara pesannya.",
-    "items": [["step-1", "Tulis tujuan"], ["step-2", "Lihat ongkos"], ["step-3", "Bayar ke driver"]],
+    "items": [
+      [
+        "step-1",
+        "Tulis tujuan"
+      ],
+      [
+        "step-2",
+        "Lihat ongkos"
+      ],
+      [
+        "step-3",
+        "Bayar ke driver"
+      ]
+    ],
     "foot": "Nirlaba, kode terbuka",
     "caption": "Begini cara pesan ojek di Freejek.\n\n1. Tulis tujuanmu.\n2. Lihat ongkosnya sebelum memesan.\n3. Bayar langsung ke driver, tunai atau lewat QRIS miliknya.\n\nSeluruh ongkosnya untuk driver. Freejek nirlaba dan tidak mengambil potongan.\n\nKami baru mulai dan masih mencari driver. Kenal driver yang biasa mengantarmu? Kirim freejek.org/driver ke dia.\n\n#ojekonline #ojol #nirlaba",
     "alt": "Tiga langkah dengan potongan layar aplikasi Freejek. Judul: Begini cara pesannya. 1, tulis tujuan: kolom Mau ke mana. 2, lihat ongkos: Motor, 4,7 km, Rp 9.500. 3, bayar ke driver: Bayar tunai ke driver, Rp 9.500. Di kaki gambar: Nirlaba, kode terbuka.",
-    "sources": ["https://freejek.org"]
+    "sources": [
+      "https://freejek.org"
+    ]
   },
   {
     "file": "ig-12",
@@ -156,5 +225,570 @@
     "caption": "Malam tahun baru, kamu pulang naik apa?\n\nMotor sendiri, nebeng teman, ojek, jalan kaki, atau sekalian menunggu pagi?\n\nKami membangun Freejek, ojek online nirlaba tanpa potongan, dan ingin tahu: apa yang biasanya paling susah waktu pulang lewat tengah malam?\n\nCeritakan di komentar. Selamat tahun baru!",
     "alt": "Gambar garis putih di latar biru: kembang api di atas jalan dan sebuah motor. Tulisan: Malam tahun baru, kamu pulang naik apa? Ceritakan di komentar.",
     "sources": []
+  },
+  {
+    "when": "2027-01-02 12:00",
+    "make": {
+      "small": "Kamus ojol untuk penumpang",
+      "big": "“Hari ini anyep, Kak.”",
+      "rows": [
+        [
+          "Anyep",
+          "sepi order"
+        ],
+        [
+          "Gacor",
+          "order masuk terus"
+        ],
+        [
+          "Ngebid",
+          "menunggu order"
+        ],
+        [
+          "Opik",
+          "order fiktif"
+        ]
+      ],
+      "foot": "Dari Mojok dan Kumparan",
+      "art": [
+        "moon",
+        "bell",
+        "clock",
+        "ban"
+      ],
+      "bg": "tint"
+    },
+    "caption": "Kalau drivermu bilang hari ini anyep, artinya sepi order. Kebalikannya gacor: baru selesai satu, sudah masuk lagi.\n\nNgebid artinya lagi nunggu order. Opik singkatan dari order fiktif, dan ini yang paling ditakuti: makanannya telanjur dibeli, pemesannya nggak bisa dihubungi.\n\nBesok coba tanya, “Hari ini gacor, Pak?” Terus ceritain reaksinya di sini.\n\nSumber: Mojok, Oktober 2024; Kumparan, April 2018\n\n#ojol",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: satu ikon kecil di depan tiap baris. Kamus ojol untuk penumpang: “Hari ini anyep, Kak.” Anyep: sepi order. Gacor: order masuk terus. Ngebid: menunggu order. Opik: order fiktif. Di kaki gambar: Dari Mojok dan Kumparan.",
+    "sources": [
+      "https://mojok.co/terminal/kamus-bahasa-driver-ojek-online-banyak-istilah-yang-kocak/amp/",
+      "https://kumparan.com/kumparannews/kosa-kata-di-dunia-ojek-online-yang-perlu-kamu-tahu"
+    ]
+  },
+  {
+    "when": "2027-01-03 12:00",
+    "make": {
+      "small": "Chat dari driver",
+      "big": "“Sesuai titik ya, Kak?”",
+      "foot": "Geser titiknya, tulis patokannya",
+      "art": "wrongpin",
+      "bg": "white"
+    },
+    "caption": "“Sesuai titik ya, Kak?” Kamu jawab “sesuai”. Lima menit kemudian drivernya nunggu di jalan belakang, kamu berdiri di depan.\n\nSebelum pesan, geser dulu titiknya ke tempat kamu benar-benar berdiri. Terus tulis patokan yang kelihatan dari jalan, misalnya “pagar hijau, sebelah warung bakso”.\n\nPatokan paling aneh apa yang pernah kamu tulis buat driver?\n\n#ojekonline",
+    "alt": "Tulisan hitam di latar putih, dengan gambar garis: peta kecil, pin berdiri di jalan yang salah, garis titik-titik menuju rumah di jalan lain. Chat dari driver: “Sesuai titik ya, Kak?” Di kaki gambar: Geser titiknya, tulis patokannya.",
+    "sources": []
+  },
+  {
+    "when": "2027-01-04 12:00",
+    "make": {
+      "small": "Simpan gambar ini",
+      "big": "Ada kecelakaan. Telepon ke mana?",
+      "rows": [
+        [
+          "Polisi",
+          "110"
+        ],
+        [
+          "Ambulans",
+          "119"
+        ],
+        [
+          "Perempuan dan anak",
+          "129"
+        ],
+        [
+          "Darurat, belum di semua daerah",
+          "112"
+        ]
+      ],
+      "foot": "Sumber: Katadata, Metrotvnews.com, 2026",
+      "art": [
+        "shield",
+        "plus",
+        "user",
+        "alert"
+      ],
+      "bg": "tint"
+    },
+    "caption": "Kalau malam ini ada kecelakaan di depanmu, kamu telepon ke mana?\n\n110 polisi, 119 ambulans. Ada juga 112 buat semua keadaan darurat, gratis, 24 jam, tapi per September 2026 baru ada di 198 dari 514 kabupaten/kota. Kalau nggak nyambung, langsung 110 atau 119.\n\nSatu lagi yang perlu disimpan: 129, buat kekerasan terhadap perempuan dan anak.\n\nNggak usah dihafal, simpan aja gambarnya. Pernah nelepon 110 atau 119? Cepat diangkat?\n\nSumber: Katadata, November 2026; Metrotvnews.com, September 2026",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: satu ikon kecil di depan tiap baris. Simpan gambar ini: Ada kecelakaan. Telepon ke mana? Polisi: 110. Ambulans: 119. Perempuan dan anak: 129. Darurat, belum di semua daerah: 112. Di kaki gambar: Sumber: Katadata, Metrotvnews.com, 2026.",
+    "sources": [
+      "https://katadata.co.id/lifestyle/varia/6aebb816dc64c/daftar-nomor-darurat-indonesia-yang-bisa-dihubungi-saat-siaga-darurat",
+      "https://www.metrotvnews.com/read/kWDCz0X8-implementasi-nomor-darurat-112-diperkuat"
+    ],
+    "recheck": "Nomor 110, 119, 129, dan 112 masih sama."
+  },
+  {
+    "when": "2027-01-05 12:00",
+    "make": {
+      "small": "Naik motor pakai rok atau gamis",
+      "big": "Lipat kainnya ke depan.",
+      "foot": "Saran instruktur safety riding",
+      "art": "skirt",
+      "bg": "white"
+    },
+    "caption": "Pakai rok panjang atau gamis waktu naik ojek? Lipat kainnya ke depan, dan cek nggak ada yang menjuntai di belakang. Kalau tertiup angin dan masuk sedikit aja ke rantai, kainnya bisa ketarik semua, kata Hendrik Ferianto, instruktur safety riding AHM.\n\nDuduk menyamping menurut dia kurang aman. Kalau tetap mau menyamping, bilang dulu ke drivernya supaya dia pelan pas belok, dan pegang behel belakang.\n\nKamu punya cara sendiri biar kainnya nggak terbang?\n\nSumber: detikOto, Maret 2017",
+    "alt": "Tulisan hitam di latar putih, dengan gambar garis: rok yang terlipat ke depan dan berakhir di jok motor, jauh dari roda belakang. Naik motor pakai rok atau gamis: Lipat kainnya ke depan. Di kaki gambar: Saran instruktur safety riding.",
+    "sources": [
+      "https://oto.detik.com/tips-and-tricks-motor/d-3446182/pakai-rok-dan-duduk-menyamping-saat-bonceng-motor-ini-tipsnya"
+    ]
+  },
+  {
+    "when": "2027-01-06 12:00",
+    "make": {
+      "small": "Freejek itu apa?",
+      "big": "Ojek online. Semua ongkosnya buat driver.",
+      "rows": [
+        [
+          "Potongan",
+          "0%"
+        ],
+        [
+          "Biaya aplikasi",
+          "nggak ada"
+        ],
+        [
+          "Bayarnya",
+          "langsung ke driver"
+        ]
+      ],
+      "foot": "Nirlaba, kode terbuka",
+      "art": [
+        "ban",
+        "ban",
+        "cash"
+      ],
+      "bg": "blue"
+    },
+    "caption": "Kamu bayar ongkosnya langsung ke driver, tunai atau ke QRIS dia sendiri. Freejek nggak motong apa-apa.\n\nTerus untungnya Freejek dari mana? Nggak ada. Ini proyek nirlaba. Pengeluarannya bisa kamu lihat lewat freejek.org/tentang, dan kode aplikasinya terbuka.\n\nPesan di freejek.org: motor, atau mobil kalau kamu di Jabodetabek. Kami baru mulai dan masih cari driver, jadi kenalin juga ke driver langgananmu.\n\nAda yang bikin kamu ragu? Tanya aja di sini.\n\n#ojekonline",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: satu ikon kecil di depan tiap baris. Freejek itu apa?: Ojek online. Semua ongkosnya buat driver. Potongan: 0%. Biaya aplikasi: nggak ada. Bayarnya: langsung ke driver. Di kaki gambar: Nirlaba, kode terbuka.",
+    "sources": [
+      "https://freejek.org/tentang",
+      "https://freejek.org/transparansi",
+      "https://github.com/ptrkhh/freejek"
+    ]
+  },
+  {
+    "when": "2027-01-07 12:00",
+    "rain": true,
+    "check": "day",
+    "make": {
+      "small": "Hujan deras, mau pesan ojek",
+      "big": "Cek banjirnya dulu.",
+      "rows": [
+        [
+          "JAKI",
+          "Peta Info Banjir RT"
+        ],
+        [
+          "BPBD Jakarta",
+          "tinggi muka air"
+        ],
+        [
+          "Google Maps",
+          "ikon segitiga"
+        ]
+      ],
+      "foot": "Untuk Jakarta (detikInet)",
+      "art": "sunkhouse",
+      "bg": "white"
+    },
+    "caption": "Hujan deras, pas jam pulang. Sebelum pesan ojek, intip dulu jalannya banjir atau nggak.\n\nDi Jakarta bisa lewat Peta Info Banjir RT di aplikasi JAKI, atau bpbd.jakarta.go.id/infobanjir buat tinggi muka airnya. Di Google Maps, banjir yang dilaporkan orang muncul jadi ikon segitiga. Yang kelihatan kering di peta belum tentu kering, ya.\n\nKalau rutemu tergenang, chat drivernya sebelum dia jalan.\n\nDi tempatmu, info banjir paling cepat dari mana? Tebakan kami: grup WA RT.\n\nSumber: detikInet, Januari 2026",
+    "alt": "Tulisan hitam di latar putih, dengan gambar garis: rumah terendam banjir, di sebelahnya rambu segitiga peringatan. Hujan deras, mau pesan ojek: Cek banjirnya dulu. JAKI: Peta Info Banjir RT. BPBD Jakarta: tinggi muka air. Google Maps: ikon segitiga. Di kaki gambar: Untuk Jakarta (detikInet).",
+    "sources": [
+      "https://inet.detik.com/mobile-apps/d-8308865/5-cara-cek-titik-banjir-di-jakarta-ada-jaki-dan-google-maps"
+    ],
+    "recheck": "Kirim pada malam pertama hujan deras. Jangan kirim waktu ada banjir dengan korban."
+  },
+  {
+    "when": "2027-01-07 19:00",
+    "reel": "reel-titik",
+    "cover_ms": 1200,
+    "caption": "Kamu sudah di depan, drivernya nunggu di jalan belakang. Biasanya titiknya yang meleset.\n\nDi freejek.org, ketuk Ubah di baris Jemput di, terus Pilih di peta. Geser petanya sampai titiknya pas di tempat kamu berdiri. Begitu ongkosnya muncul, tulis patokan yang kelihatan dari jalan, baru pesan.\n\nKamu biasanya geser titik dulu, atau langsung chat drivernya?\n\n#ojekonline",
+    "alt": "Video 12 detik, gambar bergerak tanpa suara orang. Pindahkan titik jemput sebelum pesan: Driver nunggu di jalan belakang? Di layar HP, titik jemput jatuh di jalan belakang rumah, sedangkan kamu di jalan depan. Geser petanya, titiknya diam. Setelah titiknya pas di depan rumah, tombol Jemput di sini diketuk. Terakhir, tulis patokannya: Pagar hijau, sebelah warung bakso. Penutup di latar biru, dua gelembung chat: Sesuai titik ya, Kak? Sesuai, Pak. freejek.org: Cek ongkos, nggak usah daftar.",
+    "sources": []
+  },
+  {
+    "when": "2027-01-08 12:00",
+    "make": {
+      "small": "Ojek di negara lain",
+      "big": "Di Lagos, ojek disebut okada. Dari nama maskapai.",
+      "foot": "Di Uganda: boda boda. Di Benin: zémidjan.",
+      "art": "okada",
+      "bg": "blue",
+      "size": 88
+    },
+    "caption": "Di Lagos, ojek disebut okada. Namanya dari Okada Air, maskapai yang sudah tutup, karena motor bisa “terbang” melewati macet. Sekarang okada dilarang di sebagian kota itu.\n\nDi Uganda dan Kenya namanya boda boda, dari “border to border”. Di Benin ada zémidjan, artinya kira-kira “antar saya cepat”.\n\nKamu pernah naik ojek di negara lain? Di mana, dan nawarnya pakai bahasa apa?\n\nSumber: Reuters di Taipei Times, Januari 2020; allAfrica, Februari 2026; Wikipedia\n\n#ojek",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: motor bersayap pesawat terbang di atas deretan mobil. Ojek di negara lain: Di Lagos, ojek disebut okada. Dari nama maskapai. Di kaki gambar: Di Uganda: boda boda. Di Benin: zémidjan.",
+    "sources": [
+      "https://www.taipeitimes.com/News/world/archives/2020/01/30/2003730053",
+      "https://allafrica.com/stories/202602030077.html",
+      "https://en.wikipedia.org/wiki/Boda_boda",
+      "https://en.wikipedia.org/wiki/Zemidjan"
+    ]
+  },
+  {
+    "when": "2027-01-09 12:00",
+    "picture": "2027-01-07",
+    "caption": "Orang tuamu punya motor dan WhatsApp? Tunjukin gambar ini ke mereka.\n\nSurat tilang elektronik yang asli nggak pernah berupa file .apk dan nggak minta transfer langsung. Tautannya cuma ke situs .go.id.\n\nKalau ragu, jangan buka lampirannya. Ketik sendiri konfirmasi-etle.polri.go.id di browser, atau cek di aplikasi Digital Korlantas Polri.\n\nYang begini pernah masuk ke grup keluargamu? Siapa yang ngirim?\n\nSumber: detikOto, Juli 2026; CNN Indonesia, Oktober 2026\n\n#ETLE",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: surat berlabel .apk tergantung di kail pancing. Surat tilang lewat WhatsApp: Ada file .apk? Jangan dibuka. Surat asli: tautan polri.go.id. Surat palsu: minta pasang .apk. Di kaki gambar: Sumber: detikOto, Juli 2026.",
+    "sources": [
+      "https://oto.detik.com/berita/d-8586607/awas-kena-tipu-ini-3-ciri-surat-konfirmasi-tilang-asli-yang-dikirim-ke-whatsapp",
+      "https://cnnindonesia.com/otomotif/20261016170536-579-1416269/cara-cek-kena-tilang-etle-pakai-hp"
+    ]
+  },
+  {
+    "when": "2027-01-10 12:00",
+    "make": {
+      "small": "Naik motor bareng anak",
+      "big": "Dulu kamu juga berdiri di dek depan?",
+      "rows": [
+        [
+          "Duduknya",
+          "di belakang pengendara"
+        ],
+        [
+          "Helmnya",
+          "SNI, pas di kepala"
+        ],
+        [
+          "Penumpang",
+          "satu, termasuk anak"
+        ]
+      ],
+      "foot": "Saran instruktur safety riding; UU 22/2009",
+      "art": "helmets",
+      "bg": "blue",
+      "size": 74
+    },
+    "caption": "Waktu kecil, siapa yang berdiri di dek depan motor sambil pegangan spion?\n\nSeru, tapi anak di depan bisa terlempar kalau motornya direm mendadak, kata instruktur safety riding Astra Motor Jawa Tengah. Tempatnya di belakang pengendara, pakai helm SNI yang pas, jaket, celana panjang, dan sepatu. Buat mudik, IDAI minta anak di bawah 6 tahun nggak dibawa naik motor.\n\nDi motor cuma boleh satu penumpang, anak juga dihitung (UU 22/2009, pasal 106). Kamu dulu berdiri di depan sampai umur berapa?\n\nSumber: GridOto, Agustus 2026; detikHealth, Maret 2026; detikOto, Januari 2024",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: helm besar dan helm kecil bersebelahan. Naik motor bareng anak: Dulu kamu juga berdiri di dek depan? Duduknya: di belakang pengendara. Helmnya: SNI, pas di kepala. Penumpang: satu, termasuk anak. Di kaki gambar: Saran instruktur safety riding; UU 22/2009.",
+    "sources": [
+      "https://www.gridoto.com/amp/224408288/jangan-anggap-sepele-ahli-safety-ingatkan-hal-ini-kalau-riding-bareng-anak-kecil",
+      "https://health.detik.com/berita-detikhealth/d-8402060/pesan-penting-idai-buat-ortu-yang-ajak-anak-mudik-naik-motor",
+      "https://oto.detik.com/catatan-pengendara/d-7151553/viral-pemotor-bonceng-7-sumpel-sumpelan-ini-ancaman-hukumannya"
+    ]
+  },
+  {
+    "when": "2027-01-10 19:00",
+    "reel": "reel-ongkos",
+    "cover_ms": 0,
+    "caption": "Penumpang bayar Rp 15.500, driver terima Rp 11.040. Itu contoh dari serikat driver SPAI di detikFinance, Juli 2026. SPAI nggak menyebut nama aplikasinya. Gojek dan Grab bilang potongannya 8%.\n\nDi Freejek ongkosnya utuh buat driver. Tapi di contoh tadi Rp 1.000-nya buat asuransi, dan kami belum menyediakan asuransi kecelakaan.\n\nMenurut kamu, potongan yang wajar berapa?\n\n#ojol",
+    "alt": "Video 12 detik, gambar bergerak tanpa suara orang. Contoh dari serikat driver SPAI: Penumpang bayar Rp 15.500. Driver terima berapa? Gunting memotong tiga bagian: biaya aplikasi Rp 2.500, asuransi Rp 1.000, potongan 8% Rp 960. Tersisa Rp 11.040. Rp 4.460 nggak sampai ke driver, itu 29%. SPAI di detikFinance, 9 Juli 2026, tanpa nama aplikasi. Gojek dan Grab menyatakan potongannya 8%. Penutup di latar biru: Di Freejek, penumpang bayar Rp 15.500, driver terima Rp 15.500. Potongan 0%. Freejek belum menyediakan asuransi kecelakaan.",
+    "sources": [
+      "https://finance.detik.com/berita-ekonomi-bisnis/d-8565704/driver-ojol-teriak-pendapatan-tak-naik-karena-potongan-aplikator-masih-20",
+      "https://finance.detik.com/berita-ekonomi-bisnis/d-8565167/driver-ojol-sebut-potongan-aplikator-masih-20"
+    ],
+    "recheck": "Keputusan tarif ojol baru (ditunggu paling lambat 31 Desember 2026) dan aturan pelaksana Perpres 27/2026: apakah biaya aplikasi, asuransi, dan potongan 8% di contoh Juli 2026 ini masih berlaku. Kalau tidak, jangan kirim."
+  },
+  {
+    "when": "2027-01-11 12:00",
+    "picture": "2027-01-14",
+    "caption": "Order pertama drivermu pagi ini, dan uangmu cuma selembar Rp 100 ribu.\n\nChat sebelum dia sampai: “Pak, uang saya seratus ribu, ada kembalian?” Dia masih sempat nukar di jalan, atau kamu yang nukar di warung sambil nunggu.\n\nDi Freejek, kamu bisa pilih mau bayar pakai uang berapa waktu pesan. Drivernya lihat jumlah kembaliannya sebelum terima order.\n\nPernah keliling cari tukaran bareng driver? Dapatnya di mana?\n\n#ojol",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: selembar uang 100.000 besar, di bawahnya tempat kembalian yang kosong, cuma garis putus-putus. Jam enam pagi: Order pertama. Uangnya Rp 100 ribu. Di kaki gambar: Kembaliannya ada?",
+    "sources": [
+      "https://github.com/ptrkhh/freejek/blob/main/src/lib/driver/Offer.svelte"
+    ]
+  },
+  {
+    "when": "2027-01-12 12:00",
+    "make": {
+      "small": "Lima driver, jaketnya sama semua",
+      "big": "Cocokkan pelatnya dulu.",
+      "rows": [
+        [
+          "Nama dan foto",
+          "sama dengan orangnya"
+        ],
+        [
+          "Namamu",
+          "biar driver yang sebut"
+        ]
+      ],
+      "foot": "Baru naik",
+      "art": "plate",
+      "bg": "white"
+    },
+    "caption": "Kamu keluar dari stasiun, dan ada lima driver berjaket sama yang nengok ke arahmu.\n\nCocokin dulu pelat motornya sama yang di aplikasi, terus nama dan fotonya. Habis itu tanya, “Atas nama siapa?” Biar driver yang nyebut namamu, jangan kamu duluan.\n\nKalau ada yang nggak cocok, jangan naik, dan laporin lewat aplikasi yang kamu pakai.\n\nPernah telanjur naik motor yang salah? Sadarnya di mana?",
+    "alt": "Tulisan hitam di latar putih, dengan gambar garis: bagian belakang motor, pelat nomornya kosong dengan tanda centang. Lima driver, jaketnya sama semua: Cocokkan pelatnya dulu. Nama dan foto: sama dengan orangnya. Namamu: biar driver yang sebut. Di kaki gambar: Baru naik.",
+    "sources": []
+  },
+  {
+    "when": "2027-01-13 12:00",
+    "make": {
+      "small": "Potongan aplikasi ojek motor",
+      "big": "Ongkos ojekmu dipotong berapa?",
+      "rows": [
+        [
+          "Aturan 2022",
+          "maksimal 20%"
+        ],
+        [
+          "Aturan 2026",
+          "maksimal 8%"
+        ],
+        [
+          "Di Freejek",
+          "0%"
+        ]
+      ],
+      "foot": "KP 1001/2022, Perpres 27/2026",
+      "art": "scissors",
+      "bg": "tint"
+    },
+    "caption": "Besok waktu naik ojek, coba tanya: “Pak, dari ongkos segini, yang sampai ke Bapak berapa?”\n\nAturannya sekarang, potongan aplikasi ojek motor paling banyak 8%. Gojek dan Grab mengumumkan mulai 1 Juli 2026. Seminggu setelah itu, serikat driver SPAI bilang potongan di lapangan masih di atas 20%.\n\nDi Freejek nggak ada potongan. Kamu bayar langsung ke drivernya.\n\nJawaban drivermu tulis di sini, ya. Angkanya aja, nggak usah pakai nama.\n\nSumber: detik, Mei 2025 dan Juli 2026; Suara.com, Oktober 2026\n\n#ojol",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: gunting memotong selembar uang, potongan tipis di bawahnya terlepas. Potongan aplikasi ojek motor: Ongkos ojekmu dipotong berapa? Aturan 2022: maksimal 20%. Aturan 2026: maksimal 8%. Di Freejek: 0%. Di kaki gambar: KP 1001/2022, Perpres 27/2026.",
+    "sources": [
+      "https://www.detik.com/kalimantan/bisnis/d-7926127/tentang-potongan-biaya-aplikasi-yang-diributkan-driver-ojol",
+      "https://finance.detik.com/berita-ekonomi-bisnis/d-8565704/driver-ojol-teriak-pendapatan-tak-naik-karena-potongan-aplikator-masih-20",
+      "https://www.suara.com/bisnis/2026/10/16/175047/perpres-ojol-terbit-potongan-aplikasi-maksimal-8-persen",
+      "https://justisio.com/regulation/indonesia/zidc9oqhuoq66ptaojh46v8gp"
+    ],
+    "recheck": "Aturan pelaksana Perpres 27/2026 dan keputusan tarif baru: apakah batas 8% masih berlaku seperti ini."
+  },
+  {
+    "when": "2027-01-14 12:00",
+    "picture": "2027-01-03",
+    "caption": "Buka dompetmu, lihat tanggal di SIM.\n\nLewat sehari aja, SIM itu nggak bisa diperpanjang. Harus bikin baru, ujian teori dan praktik lagi. Beda biaya resminya cuma Rp 25.000 buat SIM C. Yang bikin malas itu ujiannya.\n\nPasang pengingat di HP sekarang, sebulan sebelum tanggalnya.\n\nDulu kamu lulus ujian praktik di percobaan ke berapa?\n\nSumber: detikOto, Mei dan Agustus 2026\n\n#SIM",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: dua lembar kalender, yang pertama bertanda centang, yang kedua bertanda silang. Masa berlaku SIM: Telat sehari, ujian lagi. SIM C, perpanjang: Rp 75.000. SIM C, bikin baru: Rp 100.000. SIM A, perpanjang: Rp 80.000. SIM A, bikin baru: Rp 120.000. Di kaki gambar: Belum termasuk tes kesehatan dan psikologi.",
+    "sources": [
+      "https://oto.detik.com/berita/d-8630657/sim-mati-tak-bisa-diperpanjang-segini-beda-biaya-bikin-baru-dan-perpanjang",
+      "https://oto.detik.com/berita/d-8479609/sim-mati-telat-sehari-wajib-bikin-baru-segini-biayanya"
+    ],
+    "recheck": "Biaya SIM (PP 76/2020) belum berubah pada 2027."
+  },
+  {
+    "when": "2027-01-15 12:00",
+    "rain": true,
+    "check": "day",
+    "make": {
+      "small": "Hujan deras di tengah jalan",
+      "big": "Lanjut atau berteduh?",
+      "foot": "Kamu boleh minta berhenti",
+      "art": "warung",
+      "bg": "tint"
+    },
+    "caption": "Baru setengah jalan, hujannya makin deras. Driver nanya, “Lanjut atau berteduh, Kak?”\n\nKalau derasnya sudah kelewatan, detikOto menyarankan berteduh. Jangan di bawah jembatan atau terowongan, soalnya mengganggu pengguna jalan lain. Drivernya nggak nanya dan kamu ragu? Bilang aja mau berhenti.\n\nKamu biasanya pilih yang mana?\n\nSumber: detikOto, Januari 2026\n\n#musimhujan",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: hujan deras, motor berhenti di bawah atap warung. Hujan deras di tengah jalan: Lanjut atau berteduh? Di kaki gambar: Kamu boleh minta berhenti.",
+    "sources": [
+      "https://oto.detik.com/tips-and-tricks-motor/d-8314508/7-tips-berkendara-motor-di-musim-hujan"
+    ],
+    "recheck": "Kirim pada malam pertama hujan deras. Jangan kirim waktu ada banjir dengan korban."
+  },
+  {
+    "when": "2027-01-16 12:00",
+    "check": "day",
+    "make": {
+      "small": "Cek ongkos ojek",
+      "big": "Lihat ongkosnya dulu. Nggak usah daftar.",
+      "foot": "Coba di freejek.org",
+      "art": "farephone",
+      "bg": "blue"
+    },
+    "caption": "Mau tahu ongkos ojek ke stasiun sebelum mutusin naik apa? Buka freejek.org, tulis tujuannya, ongkosnya langsung kelihatan. Nggak usah daftar, nggak usah install.\n\nHitungannya dari tarif minimum resmi, bisa naik kalau lagi ramai, dan semuanya buat driver. Caranya kami tulis di freejek.org/tarif-ojol.\n\nKamu biasanya naik ojek sampai berapa kilo? Lebih dari itu, pindah ke apa?\n\n#ojekonline",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: layar HP dengan kolom pencarian, garis rute, dan label Rp tanpa angka. Cek ongkos ojek: Lihat ongkosnya dulu. Nggak usah daftar. Di kaki gambar: Coba di freejek.org.",
+    "sources": [
+      "https://freejek.org",
+      "https://freejek.org/tarif-ojol"
+    ],
+    "recheck": "Apakah freejek.org/tarif-ojol masih cocok setelah keputusan tarif baru."
+  },
+  {
+    "when": "2027-01-17 12:00",
+    "make": {
+      "small": "Bali, Juli 2026",
+      "big": "Penumpang menolak helm. Driver menolak jalan.",
+      "foot": "Sumber: Metrotvnews.com, detikTravel",
+      "art": "refused",
+      "bg": "white",
+      "size": 84
+    },
+    "caption": "Seorang driver ojol di Bali nggak mau jalan karena penumpangnya nggak mau pakai helm. Prinsipnya: “No Helmet, No Ride.”\n\nSetelah itu akunnya nggak bisa terima order: sehari menurut Metrotvnews.com, semalaman menurut detikTravel, karena order yang sudah dia ambil nggak dibatalkan lewat aplikasi. Jasa Raharja memuji sikapnya. Di berita yang kami baca, nggak ada tanggapan dari aplikasinya.\n\nKamu pernah nolak helm dari driver? Kenapa: bau, basah, kebesaran?\n\nSumber: Metrotvnews.com, Juli 2026; detikTravel, Agustus 2026\n\n#helm",
+    "alt": "Tulisan hitam di latar putih, dengan gambar garis: helm di atas jok motor yang berhenti. Bali, Juli 2026: Penumpang menolak helm. Driver menolak jalan. Di kaki gambar: Sumber: Metrotvnews.com, detikTravel.",
+    "sources": [
+      "https://www.metrotvnews.com/read/bzGCel8v-viral-ojol-bali-tolak-bule-tanpa-helm-jasa-raharja-keselamatan-tak-bisa-dikompromikan",
+      "https://travel.detik.com/cerita-perjalanan/d-8604923/ojol-tolak-bule-tak-mau-pakai-helm-panen-pujian-dari-warganet-dan-polisi"
+    ]
+  },
+  {
+    "when": "2027-01-18 12:00",
+    "make": {
+      "small": "Driver langganan",
+      "big": "Dia hafal jalannya. Kamu selalu telat.",
+      "foot": "Pesan lewat link pribadinya di Freejek",
+      "art": "waiting",
+      "bg": "blue"
+    },
+    "caption": "Ada driver yang sudah hafal jalan ke kantormu, dan hafal juga kamu selalu telat lima menit?\n\nDi Freejek, driver bisa kasih kamu link pribadinya. Pesan lewat situ, ordermu ditawarkan ke dia dulu. Kalau dia lagi offline, kejauhan, atau nggak ambil, baru ditawarkan ke driver lain.\n\nKami baru mulai dan masih cari driver. Kalau langgananmu mau coba, kirim freejek.org/driver ke dia.\n\n#ojekonline",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: motor menunggu di depan pagar, jam di atasnya. Driver langganan: Dia hafal jalannya. Kamu selalu telat. Di kaki gambar: Pesan lewat link pribadinya di Freejek.",
+    "sources": [
+      "https://freejek.org/driver"
+    ]
+  },
+  {
+    "when": "2027-01-19 12:00",
+    "make": {
+      "small": "Tebak dulu",
+      "big": "Driver ojol narik seharian, bersihnya berapa?",
+      "foot": "Jawabannya di caption",
+      "art": "guess",
+      "bg": "tint"
+    },
+    "caption": "Driver ojol narik seharian, bersihnya bawa pulang berapa? Tebak dulu, baru baca terus.\n\nDari 531 driver yang disurvei IDEAS pada Agustus 2026, 73% dapat kurang dari Rp 100 ribu. Itu sudah dikurangi potongan aplikasi, bensin, makan, sama kuota.\n\nAngka Grab lain: Rp 4–10 juta sebulan buat yang rata-rata 15 order sehari, menurut data internalnya. Beritanya nggak menyebut itu sudah dikurangi biaya atau belum.\n\nTebakanmu tadi berapa?\n\nSumber: Katadata, Februari dan November 2026\n\n#ojol",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: dompet dengan selembar uang bertuliskan “Rp ?”. Tebak dulu: Driver ojol narik seharian, bersihnya berapa? Di kaki gambar: Jawabannya di caption.",
+    "sources": [
+      "https://katadata.co.id/digital/startup/6ae97daa05622/riset-mayoritas-driver-ojol-berpendapatan-bersih-di-bawah-rp-100-ribu-per-hari",
+      "https://katadata.co.id/digital/startup/69a023f631f0d/grab-ungkap-ciri-ciri-driver-taksi-online-dan-ojol-yang-raup-rp-10-jutabulan"
+    ]
+  },
+  {
+    "when": "2027-01-20 12:00",
+    "make": {
+      "small": "Jalan besar, putar baliknya jauh",
+      "big": "Drivernya<br>di seberang.<br>Siapa yang<br>nyeberang?",
+      "foot": "Kamu, atau dia muter dulu?",
+      "art": "median",
+      "bg": "blue"
+    },
+    "caption": "Drivernya sudah sampai, tapi di seberang. Di tengah ada pembatas, putar baliknya masih jauh.\n\nKalau ada jembatan penyeberangan atau zebra cross, sering lebih cepat kamu yang jalan. Kalau nggak ada, jangan nekat, biar dia yang muter.\n\nLain kali sebelum pesan, taruh titiknya di sisi jalan yang searah tujuanmu.\n\nJujur, biasanya kamu nyeberang, atau berdiri aja sambil dadah-dadah?\n\n#ojekonline",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: jalan dua arah dengan pembatas, motor di seberang, pin titik jemput di sisi ini. Jalan besar, putar baliknya jauh: Drivernya di seberang. Siapa yang nyeberang? Di kaki gambar: Kamu, atau dia muter dulu?",
+    "sources": []
+  },
+  {
+    "when": "2027-01-21 12:00",
+    "make": {
+      "small": "Peta yang bisa kamu perbaiki",
+      "big": "Gang ini nggak ada di peta.",
+      "foot": "OpenStreetMap, peta terbuka",
+      "art": "dashmap",
+      "bg": "white"
+    },
+    "caption": "Katanya drivernya sudah sampai. Kamu keluar, nggak ada siapa-siapa. Dia di gang sebelah.\n\nKalau gangmu belum ada di peta, kamu bisa bantu. Freejek pakai OpenStreetMap, dan lapor di sana nggak perlu akun. Buka openstreetmap.org, perbesar petanya, ketuk tombol catatan, tulis yang kurang. Jangan nyalin dari Google Maps. Catatannya bisa dibaca semua orang, jadi jangan tulis nama atau nomor telepon.\n\nDriver biasanya nyasar ke mana dulu sebelum ketemu kamu?\n\nSumber: OpenStreetMap Wiki\n\n#OpenStreetMap",
+    "alt": "Tulisan hitam di latar putih, dengan gambar garis: peta kecil, satu gang cuma garis putus-putus. Peta yang bisa kamu perbaiki: Gang ini nggak ada di peta. Di kaki gambar: OpenStreetMap, peta terbuka.",
+    "sources": [
+      "https://wiki.openstreetmap.org/wiki/Notes",
+      "https://www.openstreetmap.org/note/new",
+      "https://www.openstreetmap.org/copyright/id"
+    ]
+  },
+  {
+    "when": "2027-01-22 21:00",
+    "make": {
+      "small": "Pulang lembur, anginnya enak",
+      "big": "Ketiduran. Kebangun pas polisi tidur.",
+      "foot": "Helmmu kejedot helm driver",
+      "art": "bump",
+      "bg": "blue"
+    },
+    "caption": "Pulang lembur, anginnya enak, lama-lama matamu merem. Terus polisi tidur. Duk. Helmmu ketemu helm drivernya.\n\nLucu kalau diceritain besoknya, tapi orang yang ketiduran di motor bisa jatuh. Kalau matanya sudah berat, bilang aja. Berhenti lima menit beli kopi lebih enak buat kalian berdua. Atau dari awal pesan mobil.\n\nPernah ketiduran dibonceng? Kebangunnya gara-gara apa?",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: motor melewati polisi tidur, di atasnya bulan sabit dan huruf Z tanda tidur. Pulang lembur, anginnya enak: Ketiduran. Kebangun pas polisi tidur. Di kaki gambar: Helmmu kejedot helm driver.",
+    "sources": []
+  },
+  {
+    "when": "2027-01-23 12:00",
+    "make": {
+      "small": "Ojek motor listrik",
+      "big": "Datangnya nggak kedengaran.",
+      "foot": "Pernah dapat?",
+      "art": "quiet",
+      "bg": "tint"
+    },
+    "caption": "Pernah dapat driver yang motornya listrik? Dari jok belakang, apa yang paling kerasa bedanya?\n\nBuat drivernya, hitungannya lain lagi. Menurut riset Danantara, motor listrik bisa menghemat Rp 10–20 ribu sehari dibanding bensin. Tapi motor listrik generasi awal kurang kuat di tanjakan, dan bunga kredit motor bisa 30–40 persen.\n\nKalau ongkosnya sama, kamu pilih yang listrik atau yang bensin?\n\nSumber: detik, Agustus 2026\n\n#motorlistrik",
+    "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: motor dengan kabel dan colokan di belakangnya, tanda petir di bodinya. Ojek motor listrik: Datangnya nggak kedengaran. Di kaki gambar: Pernah dapat?",
+    "sources": [
+      "https://oto.detik.com/berita/d-8634083/biang-kerok-ojol-ogah-hijrah-ke-motor-listrik"
+    ]
+  },
+  {
+    "when": "2027-01-24 12:00",
+    "picture": "2027-01-27",
+    "caption": "Lubang yang itu lagi. Kamu hafal, drivermu hafal, lubangnya masih di situ.\n\nPadahal jalan rusak yang bisa bikin celaka wajib segera diperbaiki. Selama belum, penyelenggara jalannya wajib memberi tanda (UU 22/2009, pasal 24). Pohon pisangnya jangan ditiru, ya.\n\nLapornya di Jakarta lewat JAKI atau WhatsApp Posko Bina Marga, 021-3844444. Daerah lain, coba lapor.go.id. Kirim foto sama patokannya.\n\nLubang paling awet di kotamu ada di jalan apa?\n\nSumber: Hukumonline dan detikOto, Februari 2026",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: jalan berlubang, di lubangnya ditanam pohon pisang. Jalan berlubang: Lubang yang itu lagi. Di kaki gambar: Wajib diperbaiki penyelenggara jalannya.",
+    "sources": [
+      "https://www.hukumonline.com/berita/a/mengulik-tanggung-jawab-hukum-jalan-berlubang-lt699592a17b4f9?page=all",
+      "https://oto.detik.com/berita/d-8335320/laporkan-jalanan-rusak-ke-sini",
+      "https://www.lapor.go.id"
+    ],
+    "recheck": "Nomor Posko Bina Marga 021-3844444 masih sama."
+  },
+  {
+    "when": "2027-01-25 12:00",
+    "make": {
+      "small": "Katanya potongannya 0%",
+      "big": "Nggak percaya? Cek sendiri.",
+      "rows": [
+        [
+          "Ongkos",
+          "langsung ke driver"
+        ],
+        [
+          "Pengeluaran",
+          "freejek.org/tentang"
+        ],
+        [
+          "Kode",
+          "terbuka di GitHub"
+        ]
+      ],
+      "foot": "Freejek, ojek online nirlaba",
+      "art": "zero",
+      "bg": "white"
+    },
+    "caption": "“Potongannya nol persen? Masa sih.” Wajar kalau kamu nanya begitu, makanya semuanya bisa dicek.\n\nDi Freejek kamu bayar langsung ke drivernya, jadi habis turun tinggal tanya dia terima berapa. Uang yang kami keluarkan dicatat terbuka. Kode aplikasinya terbuka di GitHub, tautannya ada di freejek.org/tentang.\n\nKami nirlaba, dan ongkosmu utuh buat driver. Pesan ojek di freejek.org.\n\nKalau kamu bisa tanya satu hal ke aplikasi ojekmu yang sekarang, mau tanya apa?\n\n#ojekonline",
+    "alt": "Tulisan hitam di latar putih, dengan gambar garis: kaca pembesar di atas angka 0%. Katanya potongannya 0%: Nggak percaya? Cek sendiri. Ongkos: langsung ke driver. Pengeluaran: freejek.org/tentang. Kode: terbuka di GitHub. Di kaki gambar: Freejek, ojek online nirlaba.",
+    "sources": [
+      "https://freejek.org/tentang",
+      "https://freejek.org/transparansi",
+      "https://github.com/ptrkhh/freejek"
+    ]
+  },
+  {
+    "when": "2027-01-26 07:00",
+    "make": {
+      "small": "Chat masuk jam 7 pagi",
+      "big": "“Saya sudah di depan ya, Kak.”",
+      "foot": "Kamu: masih cari kaus kaki",
+      "art": "socks",
+      "bg": "blue"
+    },
+    "caption": "“Saya sudah di depan ya, Kak.” Kamu baca sambil pakai kaus kaki. Yang sebelahnya entah di mana.\n\nTerus kamu balas “bentar ya, Pak”, dan bentarnya itu tujuh menit.\n\nDi Freejek, kalau penumpangnya nggak muncul setelah 5 menit di titik jemput, drivernya boleh batalin tanpa penalti. Adil sih, dia kan nggak dibayar buat nunggu.\n\nPaling lama kamu pernah bikin driver nunggu berapa menit? Jujur aja.\n\n#ojol",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: satu kaus kaki, pasangannya cuma garis putus-putus. Chat masuk jam 7 pagi: “Saya sudah di depan ya, Kak.” Di kaki gambar: Kamu: masih cari kaus kaki.",
+    "sources": [
+      "https://freejek.org/bantuan"
+    ]
+  },
+  {
+    "when": "2027-01-27 12:00",
+    "rain": true,
+    "check": "day",
+    "make": {
+      "small": "Naik ojek di balik ponco",
+      "big": "Tahu-tahu sampai.",
+      "foot": "Pemandangannya: punggung driver",
+      "art": "underponcho",
+      "bg": "white"
+    },
+    "caption": "Hujan, dan drivernya cuma punya satu ponco. Kamu masuk ke baliknya, habis itu nggak lihat apa-apa sampai tujuan. Belok kiri, belok kanan, berhenti, jalan lagi.\n\nSatu hal aja: dudukin ujungnya, jangan sampai menjuntai. Kata Agus Sani, orang safety riding dari Wahana, ujung ponco bisa terseret angin terus masuk ke rantai atau roda. Dia sendiri menyarankan setelan.\n\nPernah nebak sudah sampai mana, terus salah jauh?\n\nSumber: Kumparan, Januari 2026\n\n#musimhujan",
+    "alt": "Tulisan hitam di latar putih, dengan gambar garis: motor dan dua orang di balik satu ponco waktu hujan, ujung ponconya di atas jok, di belakang cuma kelihatan kaki. Naik ojek di balik ponco: Tahu-tahu sampai. Di kaki gambar: Pemandangannya: punggung driver.",
+    "sources": [
+      "https://kumparan.com/kumparanoto/kenapa-pengendara-motor-sebaiknya-hindari-jas-hujan-ponco-26dcMmDax5V"
+    ],
+    "recheck": "Kirim pada malam pertama hujan deras. Jangan kirim waktu ada banjir dengan korban."
+  },
+  {
+    "when": "2027-01-28 12:00",
+    "make": {
+      "small": "Wajib helm, Agustus 1971",
+      "big": "Kapolri mewajibkan helm, lalu dianggap over acting.",
+      "foot": "Menurut Good News From Indonesia",
+      "art": "helmet71",
+      "bg": "blue",
+      "size": 84
+    },
+    "caption": "Agustus 1971, Kapolri Hoegeng mewajibkan pengendara motor pakai helm. Banyak yang protes: sudah biasa pakai peci, helmnya harus beli, dan Kapolri dianggap over acting.\n\nPenumpangnya juga kena aturan: yang dibonceng harus duduk mengangkang.\n\nHelm zaman itu bentuknya masih kayak helm proyek. Coba tanya orang tua atau kakek-nenekmu, helm pertama mereka kayak apa.\n\nSumber: Good News From Indonesia, September 2022\n\n#sejarah",
+    "alt": "Tulisan putih di latar biru, dengan gambar garis: helm tahun 1971 yang bentuknya seperti helm proyek. Wajib helm, Agustus 1971: Kapolri mewajibkan helm, lalu dianggap over acting. Di kaki gambar: Menurut Good News From Indonesia.",
+    "sources": [
+      "https://www.goodnewsfromindonesia.id/2022/09/13/keresahan-jenderal-hoegeng-dibalik-kewajiban-pemotor-gunakan-helm"
+    ]
   }
 ]
