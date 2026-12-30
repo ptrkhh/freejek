@@ -445,6 +445,7 @@ import { toast } from "#lib/toast.svelte.ts";
     order = { service: order.service, payment: order.payment, pay_with: 0, pickup_note: "", driver: "" };
     mode = "home";
     load();
+    locate(false); // the ride ended somewhere else, or the app opened on it and never asked
   }
 
   function retry() {
@@ -453,8 +454,9 @@ import { toast } from "#lib/toast.svelte.ts";
     pickup = toPlace(trip.pickup_address, trip.pickup);
     pickupAuto = false;
     dropoff = toPlace(trip.dropoff_address, trip.dropoff);
-    // The same vehicle too, whoever happens to be near now.
-    order = { ...order, service: trip.service, picked: true, payment: trip.payment, pickup_note: trip.pickup_note };
+    // The same vehicle and regular driver too, whoever happens to be near now.
+    const regular = favorites.find((f) => f.driver === trip?.preferred_driver);
+    order = { ...order, driver: regular?.driver ?? "", service: trip.service, picked: true, payment: trip.payment, pickup_note: trip.pickup_note };
     trip = null;
     step("quote");
     getQuote();

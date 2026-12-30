@@ -58,7 +58,7 @@
       <button class="btn block" onclick={() => (qris = true)}><Icon name="qr" />{t("Tampilkan QRIS {1}", name)}</button>
     {/if}
 
-    {#if !rated}<Rating {trip} mode="rider" />{/if}
+    {#if !rated}<Rating {trip} mode="rider" regular={!!regular && trip.driver === trip.preferred_driver} />{/if}
 
     {#if ask}
       <aside class="card ask stack">
