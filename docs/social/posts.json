@@ -28,7 +28,8 @@
       "https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/cara-memastikan-pembayaran-qris-benar-benar-masuk.aspx"
     ],
     "art": "frame",
-    "bg": "tint"
+    "bg": "tint",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-03",
@@ -63,7 +64,8 @@
     ],
     "recheck": "Biaya SIM (PP 76/2020) belum berubah pada 2027. Setelah 4 Januari, buang paragraf tentang 1 Januari.",
     "art": "calendar",
-    "bg": "blue"
+    "bg": "blue",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-04",
@@ -89,7 +91,8 @@
     ],
     "recheck": "Aturan pelaksana Perpres 27/2026 (tenggatnya 31 Desember 2026): apakah pasal ini diperinci atau berubah.",
     "art": "contract",
-    "bg": "tint"
+    "bg": "tint",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-06",
@@ -140,7 +143,8 @@
       "https://cnnindonesia.com/otomotif/20261016170536-579-1416269/cara-cek-kena-tilang-etle-pakai-hp"
     ],
     "art": "bait",
-    "bg": "tint"
+    "bg": "tint",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-08",
@@ -201,7 +205,8 @@
       "https://moladin.com/news/servis-motor-berapa-bulan-sekali/",
       "https://www.gridoto.com/read/223548918/tips-servis-cvt-motor-matic-segini-biaya-ganti-v-belt-honda-beat-di-planet-ban?page=all"
     ],
-    "bg": "blue"
+    "bg": "blue",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-10",
@@ -230,7 +235,8 @@
       "https://www.suara.com/lifestyle/2026/12/26/170420/kecelakaan-saat-pulang-kerja-klaimnya-ke-bpjs-ketenagakerjaan-atau-jasa-raharja",
       "https://news.detik.com/berita/d-8808952/urus-laporan-kecelakaan-kini-lebih-mudah-jasa-raharja-tegaskan-gratis"
     ],
-    "bg": "white"
+    "bg": "white",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-11",
@@ -296,7 +302,8 @@
     "recheck": "Aturan pelaksana Perpres 27/2026 (tenggatnya 31 Desember 2026): apakah pasal ini diperinci atau berubah.",
     "art": "lockq",
     "bg": "tint",
-    "size": 80
+    "size": 80,
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-13",
@@ -324,7 +331,8 @@
       "https://github.com/ptrkhh/freejek/blob/main/src/lib/driver/Offer.svelte"
     ],
     "art": "note",
-    "bg": "tint"
+    "bg": "tint",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-15",
@@ -361,7 +369,8 @@
     ],
     "art": "first",
     "size": 80,
-    "bg": "tint"
+    "bg": "tint",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-17",
@@ -385,7 +394,8 @@
       "https://katadata.co.id/digital/startup/6ae97daa05622/riset-mayoritas-driver-ojol-berpendapatan-bersih-di-bawah-rp-100-ribu-per-hari",
       "https://katadata.co.id/digital/startup/69a023f631f0d/grab-ungkap-ciri-ciri-driver-taksi-online-dan-ojol-yang-raup-rp-10-jutabulan"
     ],
-    "bg": "blue"
+    "bg": "blue",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-18",
@@ -424,7 +434,8 @@
       "https://moladin.com/news/kapan-ban-motor-harus-diganti/"
     ],
     "art": "tyre",
-    "bg": "tint"
+    "bg": "tint",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-20",
@@ -497,7 +508,8 @@
       "https://freejek.org/bantuan"
     ],
     "art": "homeward",
-    "bg": "blue"
+    "bg": "blue",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-24",
@@ -510,7 +522,8 @@
     "sources": [],
     "art": "sandals",
     "bg": "tint",
-    "size": 84
+    "size": 84,
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-25",
@@ -540,7 +553,8 @@
     "alt": "Tulisan hitam di latar biru muda, dengan gambar garis: persimpangan jalan, panah lurus dan panah ke kiri. Di persimpangan: Peta: lurus. Penumpang: belok kiri. Di kaki gambar: Anda ikut siapa?",
     "sources": [],
     "art": "crossroads",
-    "bg": "tint"
+    "bg": "tint",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-27",
@@ -557,7 +571,8 @@
     ],
     "recheck": "Nomor Posko Bina Marga 021-3844444 masih sama.",
     "art": "pothole",
-    "bg": "blue"
+    "bg": "blue",
+    "waits": "in Facebook"
   },
   {
     "date": "2027-01-28",
