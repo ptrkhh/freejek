@@ -224,7 +224,7 @@ import { toast } from "#lib/toast.svelte.ts";
     if (trip.status === "cancelled" && job?.status !== "cancelled" && trip.cancelled_by === "rider") navigator.vibrate?.([200, 100, 200]);
     // Once, though the reply to our own tap, the live connection and a read may all bring it.
     if (trip.status === "completed") earned = [...earned.filter((x) => x.id !== trip.id), trip];
-    job = trip;
+    job = job?.id === trip.id ? { ...job, ...trip } : trip; // a live update leaves out a long route that didn't change
   }
 
   // The rider is matched with someone else.

@@ -421,8 +421,8 @@ import { toast } from "#lib/toast.svelte.ts";
   function apply(next: Trip) {
     if (trip?.id === next.id && when(next.updated) < when(trip.updated)) return; // a read that a live update overtook
     const before = trip?.id === next.id ? trip.status : null;
-    trip = next;
-    keep("rider", active(next.status) ? next : null);
+    trip = trip?.id === next.id ? { ...trip, ...next } : next; // a live update leaves out a long route that didn't change
+    keep("rider", active(next.status) ? trip : null);
     if (before && before !== next.status) {
       if (next.status === "accepted" && before === "requested") navigator.vibrate?.([120, 80, 120]);
       if (next.status === "requested") toast(t("Driver membatalkan. Kami carikan driver lain. Kalau tadi kamu membagikan perjalanan ini, bagikan lagi nanti: tautannya berganti."));
