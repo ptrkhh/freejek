@@ -345,6 +345,7 @@ import { toast } from "#lib/toast.svelte.ts";
 
   async function ping() {
     if (!me) return;
+    if (android && document.visibilityState !== "visible") return; // its service has the position; ours stopped when we were left
     lastSent = Date.now();
     lastAt = me;
     const sent = performance.now();
