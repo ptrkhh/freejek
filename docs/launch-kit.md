@@ -89,7 +89,7 @@ Never answer 4 or 6 more brightly than this. Update them when something changes.
 3. **Install** from the browser menu; allow location and notifications; turn on *Kabari saya saat offline*.
 4. **Ride once:** save their link, order, ride, pay the fare.
 5. **Share** *Link pribadi Anda* with five regulars. Stay until one has signed up and tapped *Jadikan langganan*.
-6. **Say what is missing:** no advance booking, no jastip, and riders see the driver's position freeze while Google Maps is open.
+6. **Say what is missing:** booking ahead only works with a regular driver, there is no jastip, and riders see the driver's position freeze while Google Maps is open.
 
 ## Count every Monday
 
