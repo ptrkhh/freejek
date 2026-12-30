@@ -98,11 +98,7 @@ func DB(t testing.TB) *store.DB { return DBIn(t, "") }
 // DBIn is DB with the app's tables in schema, migrated beside the live site's public one, as on the test site.
 func DBIn(t testing.TB, schema string) *store.DB {
 	t.Helper()
-	name := fmt.Sprintf("t%d", n.Add(1))
-	if err := exec("postgres", "create database "+name+" template fj_template"); err != nil {
-		t.Fatal(err)
-	}
-	db, err := store.Open(base+name, schema, slog.New(slog.DiscardHandler))
+	db, err := store.Open(URL(t), schema, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,6 +107,16 @@ func DBIn(t testing.TB, schema string) *store.DB {
 		t.Fatal(err)
 	}
 	return db
+}
+
+// URL is a new database as DB makes them, for a test that connects to it in its own way.
+func URL(t testing.TB) string {
+	t.Helper()
+	name := fmt.Sprintf("t%d", n.Add(1))
+	if err := exec("postgres", "create database "+name+" template fj_template"); err != nil {
+		t.Fatal(err)
+	}
+	return base + name
 }
 
 func freePort() (uint32, error) {
