@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
@@ -19,11 +20,11 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onWebViewCreate(webView: WebView) {
-    webView.addJavascriptInterface(Bridge(webView), "FreejekAndroid")
+    webView.addJavascriptInterface(Bridge(), "FreejekAndroid")
   }
 
   /** What src/lib/android.ts calls. */
-  inner class Bridge(private val webView: WebView) {
+  inner class Bridge {
     private var origin: String? = null // set while online
     private var key = ""
     private var watching = false
@@ -40,11 +41,15 @@ class MainActivity : TauriActivity() {
       }
     }
 
+    // On the window: the web view's own keepScreenOn didn't always reach it, so the screen stayed on after going offline.
+    private fun awake(on: Boolean) =
+      if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
     private fun may(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     @JavascriptInterface
     fun online(origin: String, key: String) = runOnUiThread {
-      webView.keepScreenOn = watching
+      awake(watching)
       if (!may(Manifest.permission.ACCESS_FINE_LOCATION) && !may(Manifest.permission.ACCESS_COARSE_LOCATION)) return@runOnUiThread
       if (Build.VERSION.SDK_INT >= 33 && !may(Manifest.permission.POST_NOTIFICATIONS))
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) {}
@@ -55,7 +60,7 @@ class MainActivity : TauriActivity() {
 
     @JavascriptInterface
     fun offline() = runOnUiThread {
-      webView.keepScreenOn = false
+      awake(false)
       stopService(service())
       origin = null
     }
@@ -77,7 +82,7 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun watching(on: Boolean) = runOnUiThread {
       watching = on
-      if (!on) webView.keepScreenOn = false
+      if (!on) awake(false)
       start()
     }
   }
