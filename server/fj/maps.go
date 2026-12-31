@@ -46,18 +46,27 @@ func (f *fj) valhalla(ctx context.Context, service string, a, b store.GeoPoint) 
 		costing, options = "auto", map[string]any{"use_tolls": 0} // tolls aren't in the fare, so the priced route avoids them
 	}
 	streets := map[string]string{"max_road_class": "trunk"} // a pin beside a toll road would otherwise start or end on it
-	body, _ := json.Marshal(map[string]any{
-		"locations":       []map[string]any{{"lat": a.Lat, "lon": a.Lon, "search_filter": streets}, {"lat": b.Lat, "lon": b.Lon, "search_filter": streets}},
-		"costing":         costing,
-		"costing_options": map[string]any{costing: options},
-		"directions_type": "none",
-	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, f.cfg.ValhallaURL+"/route", bytes.NewReader(body))
-	if err != nil {
-		return route{}, err
+	try := func(radius int) (*http.Response, error) {
+		body, _ := json.Marshal(map[string]any{
+			"locations": []map[string]any{{"lat": a.Lat, "lon": a.Lon, "search_filter": streets, "radius": radius},
+				{"lat": b.Lat, "lon": b.Lon, "search_filter": streets, "radius": radius}},
+			"costing":         costing,
+			"costing_options": map[string]any{costing: options},
+			"directions_type": "none",
+		})
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, f.cfg.ValhallaURL+"/route", bytes.NewReader(body))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		return f.web.Do(req)
 	}
-	req.Header.Set("Content-Type", "application/json")
-	res, err := f.web.Do(req)
+	res, err := try(0)
+	if err == nil && res.StatusCode == http.StatusBadRequest {
+		// The nearest road can be an island, such as the car park of Rawa Buntu station: take any road within 100 m.
+		res.Body.Close()
+		res, err = try(100)
+	}
 	if err != nil {
 		return route{}, err
 	}

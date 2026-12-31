@@ -12,7 +12,7 @@ import (
 
 // Quotes use Valhalla's road distance, and an estimate while it finds no road, answers nonsense or is down.
 func TestQuoteWithoutRouting(t *testing.T) {
-	status, body := 200, `{"trip":{"legs":[{"shape":"abc"}],"summary":{"length":10.5,"time":1500.4}}}`
+	status, body, island := 200, `{"trip":{"legs":[{"shape":"abc"}],"summary":{"length":10.5,"time":1500.4}}}`, false
 	valhalla := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/route" {
 			t.Error("asked for", r.Method, r.URL.Path)
@@ -22,10 +22,15 @@ func TestQuoteWithoutRouting(t *testing.T) {
 				Filter struct {
 					Max string `json:"max_road_class"`
 				} `json:"search_filter"`
+				Radius int
 			}
 		}
 		if json.NewDecoder(r.Body).Decode(&ask) != nil || len(ask.Locations) != 2 || ask.Locations[0].Filter.Max != "trunk" || ask.Locations[1].Filter.Max != "trunk" {
 			t.Error("a pin beside a toll road may start or end the trip on it:", ask.Locations)
+		}
+		if island && ask.Locations[0].Radius == 0 {
+			w.WriteHeader(400)
+			return
 		}
 		w.WriteHeader(status)
 		_, _ = w.Write([]byte(body))
@@ -43,6 +48,9 @@ func TestQuoteWithoutRouting(t *testing.T) {
 		}
 	}
 	check("a road route", 10500, 1500, "abc", false)
+	island = true
+	check("the nearest road leads nowhere", 10500, 1500, "abc", false)
+	island = false
 	status, body = 400, `{"error_code":442,"error":"No path could be found for input"}`
 	check("no route", 14843, 2533, "", true)
 	status, body = 200, "<html>"
