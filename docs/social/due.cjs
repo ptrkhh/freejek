@@ -7,7 +7,7 @@ const dayBefore = jakarta(Date.parse(`${now.replace(' ', 'T')}:00+07:00`) - 864e
 for (const file of ['posts', 'instagram', 'threads']) {
   for (const post of require(`./${file}.json`)) {
     const when = post.when ?? (post.time && `${post.date} ${post.time}`);
-    // "waits" says where a post is scheduled already; one without a time is older than this list.
+    // "waits" says where a post is scheduled already; one without a time is older than this list, or still an "idea".
     if (when && when <= now && when > dayBefore && !post.sent && !post.waits) console.log(file, JSON.stringify(post, null, 1));
   }
 }

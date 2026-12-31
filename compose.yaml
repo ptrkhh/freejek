@@ -71,7 +71,7 @@ services:
   # BACKUP_TO, keeping 30 days there. Off unless .env sets BACKUP_TO; for MEGA: BACKUP_TO=mega:Freejek/backups,
   # MEGA_USER, and MEGA_PASS from `rclone obscure`.
   # shortcut: the files (driver photos and documents in Supabase Storage) aren't copied, so drivers re-upload them if
-  #   they're lost. Failures only show in `docker compose logs backup`, no alert.
+  #   they're lost.
   #
   # Restore, into an empty Supabase project. DAY is the backup's date, e.g. 2026-12-25.
   #   1. docker compose down          first: the backup service would save the empty project over today's backup
@@ -88,7 +88,8 @@ services:
   #        psql -1 -v ON_ERROR_STOP=1 -f all.sql "$DATABASE_URL"'
   #   5. docker compose up -d --build         with the newest code again. Everyone signs in anew, with the same password.
   #   6. In Supabase's dashboard, set again what no backup holds: sign-in and email settings, and `staging` in the Data API.
-  # Tested 2026-12-25 with these commands on two local databases, not on a real Supabase project.
+  # Tested 2026-12-25 with these commands on two local databases, not on a real Supabase project. On 2027-01-01 the
+  # newest backup from MEGA went into an empty Postgres: every table had as many rows as the live one.
   backup:
     build:
       dockerfile_inline: |
@@ -107,6 +108,8 @@ services:
             rclone copyto public.dump "$$BACKUP_TO/$$d-public.dump" && rclone copyto auth.dump "$$BACKUP_TO/$$d-auth.dump" &&
             rclone delete --min-age 30d "$$BACKUP_TO"; then
             echo "$$(date -u +%FT%TZ) backed up, $$(cat public.dump auth.dump | wc -c) bytes"
+            # Without this line, staff hear of a failure at nine in the morning: see remindStaff in server/fj/staff.go.
+            psql "$$DATABASE_URL" -qc "insert into public.kv (key, value) values ('backup', to_jsonb(now())) on conflict (key) do update set value = excluded.value"
           else
             echo "$$(date -u +%FT%TZ) FAILED"
           fi

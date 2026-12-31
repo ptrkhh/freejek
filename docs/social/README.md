@@ -81,7 +81,7 @@ This renders every entry, checks that the text fits and each caption has 30 to 9
 
 Short questions and small observations at 19:00 WIB, 500 bytes at most, one topic each. Texts and times are in [threads.json](threads.json).
 
-- **Waiting in Threads itself** (`"waits": "in Threads"`): seven from 30 Dec 2026 to 20 Jan 2027, so they go out without a computer of ours. Change or delete one there: new thread, the drafts icon, Scheduled posts. The ones for 6, 10 and 17 Jan still have their old text there; `"replaces": true` marks the new text, which is only sent if the old one didn't go out that day.
+- **Waiting in Threads itself** (`"waits": "in Threads"`): 13 and 20 Jan 2027, so they go out without a computer of ours. Change or delete one there: the profile, Drafts. The ones for 3, 6, 10 and 17 Jan had old texts and were deleted there on 1 Jan; the new texts are sent on the day.
 - **The rest is sent on the day**, see [the queue](#the-queue-january-2027). The API can't schedule; the clock in the composer on threads.com can, up to 75 days ahead according to press reports. Its times follow the computer's clock: 19:00 WIB is 12:00 on ours, which runs on UTC.
 - **Posting at once:** Composio posts as `freejek` through the Meta app "Freejek Poster" (unpublished, under the founder's Facebook account, @freejek is its only tester). It may read our profile and posts, and publish; it can't read replies, so look at those in the Threads app. Meta's access lasts 60 days unless it is renewed: if posting fails after 23 Feb 2027, connect it again in Composio.
 
@@ -105,6 +105,7 @@ This prints what should be sent now. After sending, put the post's address in `s
 
 - **`recheck`:** a fact that can change, such as the new fare decree. Look it up before sending; if it is no longer true, correct the post or leave it out.
 - **`rain`:** meant for the first evening of heavy rain in Jakarta, one per account per evening; the date is the fallback. Never during a flood with victims.
+- **Eight short videos** (`reel`) go out at 19:00 on Instagram and Threads: 2, 4, 7, 10, 12, 14, 18 and 23 January. Accounts without followers are shown to strangers through these. On the Facebook page the same videos go out at 12:00; six are scheduled there (`facebook` is their number), `reel-ongkos` and `reel-tanya` are sent on the day after their `recheck`.
 - **Refill before 28 January 2027.** Facebook schedules at most 30 days ahead.
 - **Answering others** brings more than another post: [replies.md](replies.md), ten minutes a day.
 

@@ -276,6 +276,10 @@ var notices = map[string]map[string]notice{
 		"id": {"Masih menunggu Anda", "{1} driver perlu diperiksa, {2} laporan belum dijawab."},
 		"en": {"Still waiting for you", "Drivers to check: {1}. Reports to answer: {2}."},
 	},
+	"staff_backup": {
+		"id": {"Backup gagal", "Semalam database tidak tersimpan. Lihat docker compose logs backup di server."},
+		"en": {"The backup failed", "The database wasn't saved last night. See docker compose logs backup on the server."},
+	},
 	"staff_unserved": {
 		"id": {"Penumpang tidak dapat driver", "Order {1}, jemput di {2}. Ketuk untuk melihat di mana driver dibutuhkan."},
 		"en": {"A rider found no driver", "A {1} ride, pickup in {2}. Tap to see where drivers are needed."},
