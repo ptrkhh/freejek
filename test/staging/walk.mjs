@@ -324,6 +324,7 @@ try {
     if (!registered()) throw new Error(`no push registration after the ${time} sign-in`);
     await n.goto(time === "first" ? `${SITE}/akun` : SITE);
     if (time === "second") { // from the menu, with their home address on the screen
+      await n.getByRole("button", { name: "Tutup" }).click({ timeout: 15000 }); // the order they cancelled last
       await n.getByText("Jalan Uji 7").waitFor({ timeout: 15000 });
       await n.getByRole("button", { name: "Menu" }).click();
     }
