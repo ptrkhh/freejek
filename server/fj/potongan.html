@@ -4,14 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Hitung potongan ojol: berapa yang tidak sampai ke Anda?</title>
-    <meta name="description" content="Tulis yang dibayar penumpang dan yang Anda terima. Langsung terlihat berapa rupiah dan berapa persen yang tidak sampai ke driver. Tanpa akun." />
+    <meta name="description" content="Tulis total yang dibayar penumpang dan pendapatan bersih Anda. Langsung terlihat berapa rupiah dan berapa persen yang tidak sampai ke driver. Tanpa daftar." />
     <link rel="canonical" href="https://freejek.org/potongan" />
     <link rel="icon" href="/icons/192x192.png" />
     <meta name="theme-color" content="#ffffff" />
     <meta property="og:site_name" content="Freejek" />
     <meta property="og:title" content="Hitung potongan ojol: berapa yang tidak sampai ke Anda?" />
-    <meta property="og:description" content="Tulis yang dibayar penumpang dan yang Anda terima. Langsung terlihat berapa persen yang hilang. Tanpa akun." />
-    <meta property="og:image" content="https://freejek.org/icons/share.png" />
+    <meta property="og:description" content="Tulis total yang dibayar penumpang dan pendapatan bersih Anda. Langsung terlihat berapa persen yang tidak sampai ke driver. Tanpa daftar." />
+    <!-- made by docs/social/preview.cjs -->
+    <meta property="og:image" content="https://freejek.org/icons/potongan.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Penumpang bayar Rp 15.500. Driver terima Rp 11.040. Order Anda berapa persen? Contoh dari serikat driver SPAI, Juli 2026." />
+    <meta name="twitter:card" content="summary_large_image" />
     <style>{{template "style"}}
       [hidden] { display: none !important; }
       main { overflow-wrap: anywhere; }
@@ -23,6 +28,8 @@
       button.btn { width: 100%; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
       .btn.quiet { margin: 8px 0; border: 1px solid var(--nila); background: #fff; color: var(--nila); }
       .btn:disabled { opacity: 0.5; cursor: default; }
+      label + .small { margin: -4px 0 6px; line-height: 1.4; }
+      summary { padding: 8px 0; color: var(--nila); font-weight: 600; cursor: pointer; }
       .err { margin: 12px 0 0; color: #b42318; font-weight: 600; }
       .card { margin: 20px 0; padding: 16px; border-radius: 14px; background: var(--surface); }
       .card > :last-child { margin-bottom: 0; }
@@ -34,7 +41,7 @@
       .say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       #picture { display: block; width: 100%; max-width: 270px; margin: 16px auto; border-radius: 14px; }
       textarea { width: 100%; padding: 12px; border: 1px solid #7a8090; border-radius: 14px; font: inherit; }
-      .scroll + .small { margin-top: 8px; }
+      .scroll + p { margin-top: 12px; }
       td.n, th.n { text-align: right; white-space: nowrap; }
     </style>
     <noscript><style>#tool { display: none; }</style></noscript>
@@ -43,18 +50,23 @@
     <main>
       <a class="home" href="/">Freejek</a>
       <h1>Hitung potongan ojol</h1>
-      <p>Dari yang dibayar penumpang, berapa yang tidak sampai ke Anda? Tulis dua angka dari satu order, motor atau mobil.</p>
+      <p>Dari yang dibayar penumpang, berapa yang tidak sampai ke Anda? Tulis dua angka dari satu order tanpa promo, motor atau mobil. Tanpa daftar.</p>
       <noscript><p class="card">Alat hitung ini memerlukan JavaScript. Cara menghitungnya sendiri ada di bawah.</p></noscript>
 
       <div id="tool">
         <form id="form" autocomplete="off" novalidate>
-          <label for="paid">Dibayar penumpang (Rp)</label>
-          <input id="paid" inputmode="numeric" maxlength="20" placeholder="misalnya 15.500" aria-describedby="hint error" />
-          <label for="got">Anda terima (Rp)</label>
+          <label for="paid">Total dibayar penumpang (Rp)</label>
+          <p class="small" id="total">Dengan biaya aplikasi dan asuransi. Bukan “Biaya perjalanan” saja. Order tunai: uang yang Anda tagih.</p>
+          <input id="paid" inputmode="numeric" maxlength="20" placeholder="misalnya 15.500" aria-describedby="total hint error" />
+          <label for="got">Pendapatan bersih Anda (Rp)</label>
           <input id="got" inputmode="numeric" maxlength="20" placeholder="misalnya 11.040" aria-describedby="hint error" />
           <p class="err" id="error" hidden></p>
           <p class="small" id="hint" style="margin-top: 12px">Jangan ikutkan tip, bonus, tol, dan parkir. Angkanya dihitung di HP Anda dan tidak dikirim ke kami.</p>
           <button class="btn">Hitung</button>
+          <details>
+            <summary>Di mana melihat angkanya?</summary>
+            <p>Buka rincian order itu di aplikasi driver Anda. Kalau totalnya tidak ada di sana, pakai order tunai, atau minta penumpang membacakan total di struknya.</p>
+          </details>
         </form>
         <p class="say" role="status" id="say"></p>
 
@@ -63,23 +75,25 @@
             <p>Tidak sampai ke Anda:</p>
             <p class="big" id="lost"></p>
             <p><strong id="percent"></strong> dari yang dibayar penumpang</p>
+            <p id="eight" hidden>Pas sekitar 8%? Periksa lagi. Mungkin yang Anda tulis “Biaya perjalanan”, bukan total yang dibayar penumpang.</p>
             <div class="bar" aria-hidden="true"><span id="kept"></span></div>
             <label for="trips">Berapa order seperti ini per hari? (boleh kosong)</label>
             <input id="trips" form="form" inputmode="numeric" maxlength="5" placeholder="misalnya 10" aria-describedby="wrong" />
             <p class="err" id="wrong" hidden></p>
             <p id="month" style="margin-top: 12px" hidden></p>
           </div>
-          <button class="btn" type="button" id="share">Bagikan</button>
+          <button class="btn" type="button" id="share">Kirim ke grup driver</button>
+          <p class="small">Di gambar tidak ada nama Anda atau nama aplikasi.</p>
           <div id="other" hidden>
             <p>Browser ini tidak bisa membagikan gambar langsung. Pakai salah satu cara ini:</p>
             <img id="picture" alt="" />
             <a class="btn quiet" id="save" download="potongan-ojol.png">Simpan gambar</a>
             <a class="btn quiet" id="whatsapp" target="_blank" rel="noopener">Kirim teksnya lewat WhatsApp</a>
             <label for="text">Teksnya</label>
-            <textarea id="text" rows="5" readonly></textarea>
+            <textarea id="text" rows="7" readonly></textarea>
             <button class="btn quiet" type="button" id="copy">Salin teks</button>
           </div>
-          <p>Di Freejek, ongkos yang sama sampai utuh ke driver. Kami masih baru, dan ordernya masih sangat sedikit. <a href="/driver">Tentang narik di Freejek</a></p>
+          <p>Di Freejek tidak ada potongan: yang dibayar penumpang semuanya untuk driver. Tapi kami baru mulai, belum bisa menjanjikan order, dan belum menyediakan asuransi kecelakaan. <a href="/driver">Tentang narik di Freejek</a></p>
 
           <div class="card">
             <h2 style="margin-top: 0">Ikut dihitung?</h2>
@@ -117,17 +131,20 @@
           <tr><th>Diterima driver</th><td class="n">Rp&nbsp;11.040</td></tr>
         </tbody>
       </table></div>
+      <p>Contoh lain, dari simulasi Gojek pada Juli 2026: penumpang bayar Rp&nbsp;13.500, driver terima Rp&nbsp;10.580. Selisihnya Rp&nbsp;2.920, atau 22%.</p>
       <p class="small">Isi potongan di order Anda bisa berbeda. Freejek tidak memotong apa pun, dan belum menyediakan asuransi kecelakaan.</p>
 
       <h2>Potongan ojol berapa persen menurut aturan?</h2>
-      <p>Untuk ojek motor, Perpres 27 Tahun 2026 membatasi satu biaya: “Biaya Layanan Aplikasi Platform Digital”, paling banyak 8% (Pasal 12). Alat ini menghitung seluruh selisihnya, apa pun isinya. Jadi hasilnya tidak bisa langsung dibandingkan dengan 8% itu.</p>
-      <p>Menurut Pasal 6, driver motor berhak memperoleh informasi yang transparan tentang struktur biayanya. Kalau rinciannya belum jelas, Anda bisa menanyakannya ke aplikasi Anda.</p>
+      <p>Untuk ojek motor, Pasal 12 Perpres 27 Tahun 2026 membatasi “Biaya Layanan Aplikasi Platform Digital” paling banyak 8% dari “Biaya Jasa Layanan Transportasi”. Pasal 1 menjelaskan biaya kedua itu sebagai “keseluruhan nilai pembayaran yang dikenakan kepada konsumen”. Dalam simulasi Gojek pada Juli 2026, 8% dihitung dari tarif perjalanan, di luar biaya jasa aplikasi. Kami tidak memutuskan cara mana yang benar, jadi hasil alat ini bukan bukti pelanggaran. Untuk taksi online, batas 8% ini belum berlaku.</p>
+      <p>Menurut Pasal 11, biaya yang dikenakan kepada penumpang “harus disampaikan secara jelas kepada Pengemudi dan konsumen”. Aplikasi wajib menyesuaikan laporan penghasilan dan tanda terimanya paling lambat 31 Desember 2026 (Pasal 26). Kalau totalnya belum terlihat di aplikasi Anda, Anda bisa menanyakannya.</p>
       <p><a href="/tarif-ojol">Tarif resmi ojol per km dan tabelnya</a></p>
 
       <h2>Sumber</h2>
       <ul class="small">
         <li><a href="https://finance.detik.com/berita-ekonomi-bisnis/d-8566959/hitungan-potongan-ojol-8-tak-bikin-pendapatan-driver-naik">Contoh SPAI, detikFinance, Juli 2026</a></li>
         <li><a href="https://regulation-db.justisio.com/peraturan-presiden/pemerintah-pusat/2026/27/PERPRES-27-2026.pdf">Perpres 27 Tahun 2026 (PDF), kami baca 31 Desember 2026</a></li>
+        <li><a href="https://www.bloombergtechnoz.com/detail-news/114381/simulasi-uang-yang-mitra-ojol-dapat-saat-potongan-komisi-jadi-8/2">Simulasi Gojek, Bloomberg Technoz, Juli 2026</a></li>
+        <li><a href="https://oto.detik.com/berita/d-8553606/kenapa-potongan-8-tak-berlaku-untuk-taksi-online-ini-kata-menhub">Batas 8% dan taksi online, detikOto, Juni 2026</a></li>
       </ul>
     </main>
     <script>
@@ -141,12 +158,12 @@
         let now = null, timer;
 
         function problem() {
-          for (const [input, name] of [[paid, "Dibayar penumpang"], [got, "Anda terima"]]) {
+          for (const [input, name] of [[paid, "Total dibayar penumpang"], [got, "Pendapatan bersih Anda"]]) {
             if (!input.value.trim()) continue;
             if (read(input) < MIN) return [input, name + ": tulis lengkap dalam rupiah, misalnya 15.500."];
             if (read(input) > MAX) return [input, name + ": terlalu besar untuk satu order. Periksa lagi angkanya."];
           }
-          if (paid.value.trim() && read(got) > read(paid)) return [got, "Yang Anda terima lebih besar daripada yang dibayar penumpang. Periksa lagi. Kalau penumpang memakai promo, tulis ongkos sebelum promo."];
+          if (paid.value.trim() && read(got) > read(paid)) return [got, "Pendapatan Anda lebih besar daripada yang dibayar penumpang. Biasanya karena penumpang memakai promo. Pakai order lain yang tanpa promo."];
           if (read(paid) && read(got) && trips.value.trim() && !(read(trips) >= 1 && read(trips) <= 50)) return [trips, "Order per hari: isi 1 sampai 50, atau kosongkan."];
         }
 
@@ -161,6 +178,7 @@
             now.range = [low, low === 50 ? 100 : low + 5];
             $("lost").textContent = rp(now.lost);
             $("percent").textContent = now.percent;
+            $("eight").hidden = part < 7.5 || part > 8.5; // the apps' share of the fare alone
             $("kept").style.width = 100 - part + "%";
             $("range").textContent = now.range.join("–") + "%";
             const n = wrong ? 0 : read(trips), month = Math.round((now.lost * n * DAYS) / 1000) * 1000;
@@ -180,7 +198,7 @@
             $(id).hidden = !here;
             $(id).textContent = here ? wrong[1] : "";
           }
-          const say = wrong ? wrong[1] : now ? "Tidak sampai ke Anda: " + rp(now.lost) + ", " + now.percent + " dari yang dibayar penumpang. " + $("month").textContent : "";
+          const say = wrong ? wrong[1] : now ? "Tidak sampai ke Anda: " + rp(now.lost) + ", " + now.percent + " dari yang dibayar penumpang. " + ($("eight").hidden ? "" : $("eight").textContent + " ") + $("month").textContent : "";
           if ($("say").textContent !== say) $("say").textContent = say;
           return wrong;
         }
@@ -226,22 +244,15 @@
             write(label, 96, 830 + i * 92, 44, 400, color);
             write(rp(n), 984, 830 + i * 92, 52, 700, color, "right");
           });
-          c.save();
-          c.translate(96, 1130);
-          c.scale(96 / 1024, 96 / 1024);
-          c.fillStyle = "#fff";
-          c.fill(new Path2D("M235 0h554a235 235 0 0 1 235 235v554a235 235 0 0 1-235 235H235A235 235 0 0 1 0 789V235A235 235 0 0 1 235 0z"));
-          c.fillStyle = "#2F3BD9";
-          c.fill(new Path2D("M340 240h380v120H480v110h210v120H480v194H340z"));
-          c.restore();
-          write("Order Anda bagaimana? Hitung di", 220, 1166, 38, 400);
-          write("freejek.org/potongan", 220, 1220, 48, 700);
-          write("Angka diisi sendiri oleh driver, tidak diperiksa Freejek.", 96, 1296, 30, 400, "#d9dcff");
+          write("Punya Anda berapa persen? Hitung di", 96, 1130, 38, 400);
+          write("freejek.org/potongan", 96, 1184, 48, 700);
+          write("Selisihnya bisa termasuk biaya aplikasi dan asuransi.", 96, 1254, 30, 400, "#d9dcff");
+          write("Angka dari driver, tidak diperiksa Freejek.", 96, 1296, 30, 400, "#d9dcff");
           return canvas;
         }
 
         $("share").addEventListener("click", () => {
-          const text = "Penumpang bayar " + rp(now.paid) + ", saya terima " + rp(now.got) + ". Yang tidak sampai ke saya " + rp(now.lost) + ", " + now.percent + ".\nOrder Anda bagaimana? Hitung di sini: " + LINK;
+          const text = "Penumpang bayar " + rp(now.paid) + ", yang masuk ke saya " + rp(now.got) + ". Selisihnya " + rp(now.lost) + ", " + now.percent + ".\nPunya teman-teman berapa persen? Hitung sendiri, tanpa daftar: " + LINK;
           const words = "Dari satu order: penumpang bayar " + rp(now.paid) + ", driver terima " + rp(now.got) + ", " + now.percent + " tidak sampai ke driver.";
           draw().toBlob((blob) => {
             const other = () => {

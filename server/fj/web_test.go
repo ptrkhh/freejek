@@ -163,6 +163,9 @@ func TestPotongan(t *testing.T) {
 	if p := page(); strings.Contains(p, "Hasil dari") || !strings.Contains(p, `<link rel="canonical" href="https://freejek.org/potongan" />`) || strings.Contains(p, "<!--") {
 		t.Error("the page with 99 answers")
 	}
+	if _, err := os.Stat("../../static/icons/potongan.png"); err != nil || !strings.Contains(page(), `property="og:image" content="https://freejek.org/icons/potongan.png"`) {
+		t.Error("the picture for link previews:", err)
+	}
 	s.want(s.post("/api/fj/count", "", map[string]string{"name": "cut_bike_25_30"}), 204, "the hundredth")
 	s.f.sweep()
 	if p := page(); !strings.Contains(p, "Hasil dari 100 jawaban") || !strings.Contains(p, `<th>25–30%</th><td class="n">99</td><td class="n">0</td>`) || strings.Contains(p, "<th>5–10%") {

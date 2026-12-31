@@ -115,6 +115,7 @@ To make the pictures, from the repo root:
 g="$(npm root -g)"; export NODE_PATH="$g:$g/@playwright/mcp/node_modules"
 node docs/social/make.cjs    # every picture of the queue
 node docs/social/reels.cjs   # the short videos
+node docs/social/preview.cjs # static/icons/potongan.png, what WhatsApp shows with a link to /potongan
 ```
 
 `make.cjs` stops if a text doesn't fit, and prints each Facebook post's time in unix seconds. Look at the pictures, push, then schedule through Composio: `FACEBOOK_CREATE_PHOTO_POST` with the picture's raw.githubusercontent.com address, `published: false` and that time as `scheduled_publish_time`. Compare the result with `FACEBOOK_GET_SCHEDULED_POSTS`.
