@@ -317,7 +317,7 @@ try {
   // A slow registration, so that a quick sign-out overtakes it unless the app waits for it.
   await n.route("**/api/fj/push", async (r) => (r.request().method() === "POST" && (await new Promise((f) => setTimeout(f, 700))), r.continue()));
   const registered = () => sql(`select 1 from ${SCHEMA}.devices where user_id = '${rider.id}'`).length;
-  await rider.sb.from("places").insert({ user_id: rider.id, kind: "home", name: "", address: "Jalan Uji 7", location: { lat: monas.lat, lon: monas.lon } }).throwOnError();
+  await rider.sb.from("places").insert({ kind: "home", name: "", address: "Jalan Uji 7", location: { lat: monas.lat, lon: monas.lon } }).throwOnError();
   for (const time of ["first", "second"]) {
     await signIn(n, rider);
     await n.waitForTimeout(2000);
