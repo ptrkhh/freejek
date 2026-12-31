@@ -198,7 +198,7 @@ func (f *fj) tripAction(e *Event) error {
 			after = func() {
 				f.app.Logger().Info("driver handed a trip back", "trip", id, "driver", driver, "reason", reason)
 				f.dispatch(id)
-				f.notify(rider, "requeued", "/", 10*time.Minute)
+				f.notifyRider(t, "requeued", 10*time.Minute)
 			}
 		case action == "cancel" && role == "driver" && st == "arrived":
 			if now.Time().Sub(waitingSince(t)) < noShowWait {
@@ -282,10 +282,13 @@ func complete(tx *store.DB, t *store.Record, by string) error {
 	return tx.Save(d)
 }
 
-// clearDriver undoes an accept: the trip goes back to the search without the driver's or rider's details, nor the time it
-// was booked for, as the next driver leaves at once.
+// clearDriver undoes an accept: the trip goes back to the search without the driver's or rider's details. The time it was
+// booked for stays while it is ahead: the next driver may be there early too, and the rider isn't late before it.
 func clearDriver(t *store.Record) {
-	for _, k := range []string{"driver", "pickup_at", "accepted_at", "driver_location", "driver_location_at", "rider_name", "rider_phone",
+	if t.GetDateTime("pickup_at").Time().Before(time.Now()) {
+		t.Set("pickup_at", nil)
+	}
+	for _, k := range []string{"driver", "accepted_at", "driver_location", "driver_location_at", "rider_name", "rider_phone",
 		"rider_rating", "rider_rating_count", "driver_name", "driver_phone", "driver_photo", "driver_rating",
 		"driver_rating_count", "driver_trips", "vehicle", "plate", "driver_qris"} {
 		t.Set(k, nil)

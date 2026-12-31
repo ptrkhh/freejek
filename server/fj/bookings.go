@@ -1,6 +1,7 @@
 package fj
 
 import (
+	"cmp"
 	"crypto/rand"
 	"database/sql"
 	"errors"
@@ -46,7 +47,7 @@ func utcOffset(p store.GeoPoint) int {
 }
 
 func pickupTime(b *store.Record) time.Time {
-	offset := b.GetInt("utc_offset")
+	offset := cmp.Or(b.GetInt("utc_offset"), utcOffset(b.GetGeoPoint("pickup"))) // a trip has no column for it
 	return b.GetDateTime("pickup_at").Time().In(time.FixedZone(clockNames[offset], offset*3600))
 }
 
@@ -170,6 +171,15 @@ func (f *fj) notifyBooking(b *store.Record, to, key string, ttl time.Duration) {
 	}
 	f.notify(b.GetString(to), key, page, max(ttl, 10*time.Minute), pickupTime(b).Format("2/1, 15.04 MST"), other, rupiah(b.GetInt("fare")),
 		cut(b.GetString("pickup_address"), 60), cut(b.GetString("dropoff_address"), 60))
+}
+
+// notifyRider tells a rider about the search for a driver: with the time {1}, if they had booked one that is still ahead.
+func (f *fj) notifyRider(t *store.Record, key string, ttl time.Duration) {
+	if t.GetDateTime("pickup_at").IsZero() {
+		f.notify(t.GetString("rider"), key, "/", ttl)
+	} else {
+		f.notify(t.GetString("rider"), key+"_booked", "/", ttl, pickupTime(t).Format("15.04 MST"))
+	}
 }
 
 // endBooking closes one without a ride: nobody needs the other's number any more.

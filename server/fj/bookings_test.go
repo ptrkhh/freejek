@@ -144,26 +144,52 @@ func TestBooking(t *testing.T) {
 	s.want(s.post("/api/fj/trips/"+trip+"/cancel", dt, map[string]any{"reason": "x"}), 200, "a no-show after it")
 }
 
-// A driver who hands a booked trip back: the search goes on for the rider, without them and without the old time.
+// A driver who hands a booked trip back: the search goes on for the rider, without them, and still for the agreed time.
 func TestBookingHandedBack(t *testing.T) {
 	s := serve(t, Config{Wave: time.Second, SearchTimeout: time.Minute})
-	_, rt, driver, dt := s.regulars()
+	rider, rt, driver, dt := s.regulars()
 	id := s.post("/api/fj/bookings", rt, booking(driver, at(2*time.Hour))).body["id"].(string)
 	s.want(s.post("/api/fj/bookings/"+id+"/accept", dt, nil), 200, "accepting")
 	s.exec("update bookings set pickup_at = now() + interval '50 minutes'")
 	s.want(s.post("/api/fj/driver/online", dt, map[string]any{"online": true, "lat": -6.2, "lon": 106.821}), 200, "going online")
 	trip := s.post("/api/fj/bookings/"+id+"/depart", dt, nil).body["id"].(string)
-	agus, _ := s.driver("Agus", map[string]any{"online": true, "location_at": ago(0)})
+	agus, at := s.driver("Agus", map[string]any{"online": true, "location_at": ago(0)})
 	s.want(s.post("/api/fj/trips/"+trip+"/cancel", dt, map[string]any{"reason": "x"}), 200, "handing it back")
-	if s.pending(agus.GetString("user_id"), 3*time.Second) == "" {
+	s.told(rider, "tetap untuk pukul "+s.record("trips", trip).GetDateTime("pickup_at").Time().In(wib).Format("15.04 MST"), 1)
+	offer := s.pending(agus.GetString("user_id"), 3*time.Second)
+	if offer == "" {
 		t.Fatal("no other driver was asked")
 	}
 	if n, _ := s.app.CountRecords("offers", "driver = {:d} and status = 'pending'", store.Params{"d": driver}); n != 0 {
 		t.Fatal("offered again to the driver who gave it back")
 	}
-	if !s.record("trips", trip).GetDateTime("pickup_at").IsZero() {
-		t.Fatal("the next driver, on the way now, would have to wait for the old time")
+	if s.record("offers", offer).GetDateTime("pickup_at").IsZero() {
+		t.Fatal("the next driver doesn't read when the rider asked for them")
 	}
+	s.want(s.post("/api/fj/offers/"+offer+"/accept", at, nil), 200, "another driver accepting")
+	s.want(s.post("/api/fj/trips/"+trip+"/arrive", at, nil), 200, "arriving early")
+	s.exec("update trips set arrived_at = now() - interval '5 minutes' where id = $1", trip)
+	s.want(s.post("/api/fj/trips/"+trip+"/cancel", at, nil), 409, "a no-show before the agreed time")
+
+	// Once the agreed time is past, a trip handed back is one for now.
+	s.exec("update trips set status = 'accepted', pickup_at = now() - interval '1 minute' where id = $1", trip)
+	s.want(s.post("/api/fj/trips/"+trip+"/cancel", at, nil), 200, "handing it back late")
+	if !s.record("trips", trip).GetDateTime("pickup_at").IsZero() {
+		t.Fatal("still for a time that is past")
+	}
+}
+
+// Nobody takes over a booked trip: the rider reads that it is off, for which time, and that they can search again.
+func TestBookingNobodyElse(t *testing.T) {
+	s := serve(t, Config{Wave: 100 * time.Millisecond, SearchTimeout: 300 * time.Millisecond})
+	rider, rt, driver, dt := s.regulars()
+	id := s.post("/api/fj/bookings", rt, booking(driver, at(2*time.Hour))).body["id"].(string)
+	s.want(s.post("/api/fj/bookings/"+id+"/accept", dt, nil), 200, "accepting")
+	s.exec("update bookings set pickup_at = now() + interval '80 minutes'")
+	s.want(s.post("/api/fj/driver/online", dt, map[string]any{"online": true, "lat": -6.2, "lon": 106.821}), 200, "going online")
+	trip := s.post("/api/fj/bookings/"+id+"/depart", dt, nil).body["id"].(string)
+	s.want(s.post("/api/fj/trips/"+trip+"/cancel", dt, nil), 200, "handing it back")
+	s.told(rider, "Belum ada driver untuk pukul "+s.record("trips", trip).GetDateTime("pickup_at").Time().In(wib).Format("15.04 MST"), 1)
 }
 
 // What the minute sweep does with open bookings.

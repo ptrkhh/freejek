@@ -75,6 +75,7 @@
   <div class="stack searching" aria-live="polite">
     <div class="radar" aria-hidden="true"><span></span><span></span><Icon name={trip.service} size={28} /></div>
     <h2>{t("Mencari driver terdekat…")}</h2>
+    {#if trip.pickup_at}<p>{t("Kamu minta dijemput pukul {1}. Driver boleh datang lebih awal.", time(trip.pickup_at))}</p>{/if}
     <p class="muted">
       {trip.offered ? t("Sudah ditawarkan ke {1} driver. Driver yang terdekat ditawari lebih dulu.", trip.offered) : t("Kami sedang mencari driver yang online di sekitarmu.")}
     </p>

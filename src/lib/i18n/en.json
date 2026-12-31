@@ -844,6 +844,8 @@
   "Semua pesanan ({1})": "All bookings ({1})",
   "Pesanan untuk nanti": "Bookings for later",
   "Penumpang minta dijemput pukul {1}.": "Your rider asked to be picked up at {1}.",
+  "Penumpang minta dijemput pukul {1}. Sebelum jam itu dia belum tentu siap.": "Your rider asked to be picked up at {1}. They may not be ready before then.",
+  "Drivermu tidak jadi datang, dan belum ada penggantinya untuk pukul {1}. Cari lagi sekarang, atau mendekati jam itu.": "Your driver isn't coming, and nobody has taken over for {1} yet. Search again now, or closer to that time.",
   "Ongkosnya tetap, kecuali tarif resminya berubah sebelum hari itu. Kalau begitu kami kabari, dan kamu bisa batal.": "The fare stays the same, unless the official fares change before that day. If so we'll tell you, and you can cancel.",
   "Pesan untuk nanti": "Book for later",
   "Kapan dijemput": "Pickup time",

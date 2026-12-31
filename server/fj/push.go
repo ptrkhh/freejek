@@ -129,6 +129,18 @@ var notices = map[string]map[string]notice{
 		"id": {"Mencari driver lain", "Driver membatalkan. Kami carikan driver lain untukmu."},
 		"en": {"Finding another driver", "Your driver cancelled. We're finding you another one."},
 	},
+	"requeued_booked": {
+		"id": {"Mencari driver lain", "Driver membatalkan. Kami carikan driver lain, tetap untuk pukul {1}."},
+		"en": {"Finding another driver", "Your driver cancelled. We're finding you another one, still for {1}."},
+	},
+	"driver_lost_booked": {
+		"id": {"Mencari driver lain", "Driver tidak bisa dihubungi. Kami carikan driver lain, tetap untuk pukul {1}."},
+		"en": {"Finding another driver", "We lost contact with your driver, so we're finding you another one, still for {1}."},
+	},
+	"expired_booked": {
+		"id": {"Belum ada driver untuk pukul {1}", "Drivermu tidak jadi datang, dan belum ada penggantinya. Buka Freejek untuk mencari lagi, sekarang atau mendekati jam itu."},
+		"en": {"No driver yet for {1}", "Your driver isn't coming, and nobody has taken over yet. Open Freejek to search again, now or closer to that time."},
+	},
 	"no_show": {
 		"id": {"Order dibatalkan", "Driver sudah menunggu di titik jemput tapi tidak bertemu kamu."},
 		"en": {"Ride cancelled", "Your driver waited at the pickup but couldn't find you."},

@@ -107,6 +107,8 @@ export interface Offer extends Row {
   pay_with: number;
   rider_rating: number;
   rider_rating_count: number;
+  /** When the rider asked to be picked up, on a ride booked ahead that its driver handed back. */
+  pickup_at: string | null;
 }
 
 /** A ride asked of one driver for a later time (server/fj/bookings.go). */
