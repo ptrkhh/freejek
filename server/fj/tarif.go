@@ -2,7 +2,7 @@ package fj
 
 import (
 	"bytes"
-	_ "embed"
+	"embed"
 	"html/template"
 	"strings"
 )
@@ -11,8 +11,11 @@ import (
 // by. tarifChecked is when somebody last looked for a newer decree at the ministry; a new one changes tariffs too.
 const tarifChecked = "29 Desember 2026"
 
-//go:embed tarif.html
-var tarifHTML string
+//go:embed tarif.html potongan.html
+var pageFiles embed.FS
+
+// pages are the plain HTML pages; tarif.html holds the style they share.
+var pages = template.Must(template.New("").Funcs(template.FuncMap{"rp": price}).ParseFS(pageFiles, "*.html"))
 
 type bounds struct{ Low, High string }
 
@@ -36,10 +39,6 @@ func tarifPage() ([]byte, error) {
 		rows = append(rows, r)
 	}
 	var out bytes.Buffer
-	t, err := template.New("tarif").Funcs(template.FuncMap{"rp": price}).Parse(tarifHTML)
-	if err != nil {
-		return nil, err
-	}
-	err = t.Execute(&out, map[string]any{"Rows": rows, "Bike": tariffs["bike"], "Car": tariffs["car"]["II"], "Checked": tarifChecked})
+	err := pages.ExecuteTemplate(&out, "tarif.html", map[string]any{"Rows": rows, "Bike": tariffs["bike"], "Car": tariffs["car"]["II"], "Checked": tarifChecked})
 	return out.Bytes(), err
 }

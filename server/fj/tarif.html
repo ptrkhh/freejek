@@ -12,10 +12,10 @@
     <meta property="og:title" content="Tarif ojol 2026 per km: batas resmi dan tabel 4–30 km" />
     <meta property="og:description" content="Batas bawah dan batas atas resmi, dan berapa yang diterima driver." />
     <meta property="og:image" content="https://freejek.org/icons/share.png" />
-    <style>
+    <style>{{block "style" .}}
       :root { color-scheme: light; --nila: #2f3bd9; --ink: #16181d; --ink-2: #5b6170; --surface: #f4f5f8; --line: #e4e6eb; }
       * { box-sizing: border-box; }
-      body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; color: var(--ink); background: #fff; }
+      body { margin: 0; font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; color: var(--ink); background: #fff; }
       main { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
       h1 { margin: 16px 0 12px; font-size: 1.7rem; line-height: 1.2; }
       h2 { margin: 36px 0 8px; font-size: 1.25rem; line-height: 1.25; }
@@ -30,7 +30,7 @@
       th { font-size: 0.875rem; }
       tbody tr:nth-child(odd) { background: var(--surface); }
       .tight th, .tight td { padding: 8px 5px; font-size: 0.875rem; }
-    </style>
+    {{end}}</style>
   </head>
   <body>
     <main>
@@ -73,6 +73,7 @@
         </tbody>
       </table></div>
       <p class="small">Sejak 1 Juli 2026, Gojek dan Grab menyatakan potongannya 8% untuk ojek penumpang.</p>
+      <p>Anda driver? <a href="/potongan">Hitung potongan di order Anda sendiri</a></p>
 
       {{with .Car}}<h2>Tarif taksi online per km</h2>
       <p>Untuk mobil di Sumatra, Jawa, dan Bali, batas yang diberitakan media adalah {{rp .PerKm}} sampai {{rp .MaxPerKm}} per km, dan pemerintah daerah bisa menetapkan angka lain. Tol dan parkir di luar itu.</p>{{end}}

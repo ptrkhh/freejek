@@ -166,6 +166,14 @@ func (f *fj) serveWeb(mux *http.ServeMux) error {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(tarif)
 	})
+	f.readCuts()
+	potongan := csp(*f.potongan.Load(), f.cfg.SupabaseURL) // lets its own script run; that never changes, only the totals do
+	mux.HandleFunc("GET /potongan", func(w http.ResponseWriter, r *http.Request) {
+		headers(w.Header())
+		w.Header().Set("Content-Security-Policy", potongan)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(*f.potongan.Load())
+	})
 	mux.HandleFunc("GET /{path...}", func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		headers(h)

@@ -552,6 +552,8 @@
           <button class="btn primary block" onclick={() => openExternal(whatsapp(support.whatsapp, t("Halo Freejek, saya tertarik jadi driver.\nNama: \nArea: \nMotor: ")))}>{t("Kabari saya kalau sudah dibuka")}</button>
           <p class="small muted">{t("Lewat WhatsApp: cukup nama, area, dan motor Anda.")}</p>
         {/if}
+        <!-- Not in the Android app: that page can't share or save its picture there. -->
+        {#if !android}<p class="small muted">{t("Belum mau daftar?")} <a href="/potongan" data-sveltekit-reload>{t("Hitung dulu potongan di order Anda sekarang")}</a></p>{/if}
         <a class="btn ghost block" href="/bantuan">{t("Hubungi kami")}</a>
       </section>
     {/if}

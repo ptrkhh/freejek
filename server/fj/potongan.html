@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hitung potongan ojol: berapa yang tidak sampai ke Anda?</title>
+    <meta name="description" content="Tulis yang dibayar penumpang dan yang Anda terima. Langsung terlihat berapa rupiah dan berapa persen yang tidak sampai ke driver. Tanpa akun." />
+    <link rel="canonical" href="https://freejek.org/potongan" />
+    <link rel="icon" href="/icons/192x192.png" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:site_name" content="Freejek" />
+    <meta property="og:title" content="Hitung potongan ojol: berapa yang tidak sampai ke Anda?" />
+    <meta property="og:description" content="Tulis yang dibayar penumpang dan yang Anda terima. Langsung terlihat berapa persen yang hilang. Tanpa akun." />
+    <meta property="og:image" content="https://freejek.org/icons/share.png" />
+    <style>{{template "style"}}
+      [hidden] { display: none !important; }
+      main { overflow-wrap: anywhere; }
+      label { display: block; margin: 16px 0 6px; font-weight: 600; }
+      input { width: 100%; padding: 12px 14px; border: 1px solid #7a8090; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-size: 1.25rem; }
+      input::placeholder { color: #6b7180; opacity: 1; }
+      input[aria-invalid="true"] { border: 2px solid #b42318; }
+      :focus-visible { outline: 3px solid var(--nila); outline-offset: 2px; }
+      button.btn { width: 100%; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+      .btn.quiet { margin: 8px 0; border: 1px solid var(--nila); background: #fff; color: var(--nila); }
+      .btn:disabled { opacity: 0.5; cursor: default; }
+      .err { margin: 12px 0 0; color: #b42318; font-weight: 600; }
+      .card { margin: 20px 0; padding: 16px; border-radius: 14px; background: var(--surface); }
+      .card > :last-child { margin-bottom: 0; }
+      .big { margin: 0; font-size: 2.2rem; font-weight: 800; line-height: 1.15; }
+      .bar { display: flex; height: 28px; margin: 12px 0; border-radius: 8px; overflow: hidden; background: #ffb52e; }
+      .bar span { background: var(--nila); }
+      .pair { display: flex; flex-wrap: wrap; gap: 0 8px; }
+      .pair .btn { flex: 1 1 8rem; width: auto; }
+      .say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      #picture { display: block; width: 100%; max-width: 270px; margin: 16px auto; border-radius: 14px; }
+      textarea { width: 100%; padding: 12px; border: 1px solid #7a8090; border-radius: 14px; font: inherit; }
+      .scroll + .small { margin-top: 8px; }
+      td.n, th.n { text-align: right; white-space: nowrap; }
+    </style>
+    <noscript><style>#tool { display: none; }</style></noscript>
+  </head>
+  <body>
+    <main>
+      <a class="home" href="/">Freejek</a>
+      <h1>Hitung potongan ojol</h1>
+      <p>Dari yang dibayar penumpang, berapa yang tidak sampai ke Anda? Tulis dua angka dari satu order, motor atau mobil.</p>
+      <noscript><p class="card">Alat hitung ini memerlukan JavaScript. Cara menghitungnya sendiri ada di bawah.</p></noscript>
+
+      <div id="tool">
+        <form id="form" autocomplete="off" novalidate>
+          <label for="paid">Dibayar penumpang (Rp)</label>
+          <input id="paid" inputmode="numeric" maxlength="20" placeholder="misalnya 15.500" aria-describedby="hint error" />
+          <label for="got">Anda terima (Rp)</label>
+          <input id="got" inputmode="numeric" maxlength="20" placeholder="misalnya 11.040" aria-describedby="hint error" />
+          <p class="err" id="error" hidden></p>
+          <p class="small" id="hint" style="margin-top: 12px">Jangan ikutkan tip, bonus, tol, dan parkir. Angkanya dihitung di HP Anda dan tidak dikirim ke kami.</p>
+          <button class="btn">Hitung</button>
+        </form>
+        <p class="say" role="status" id="say"></p>
+
+        <section id="result" aria-label="Hasil" hidden>
+          <div class="card">
+            <p>Tidak sampai ke Anda:</p>
+            <p class="big" id="lost"></p>
+            <p><strong id="percent"></strong> dari yang dibayar penumpang</p>
+            <div class="bar" aria-hidden="true"><span id="kept"></span></div>
+            <label for="trips">Berapa order seperti ini per hari? (boleh kosong)</label>
+            <input id="trips" form="form" inputmode="numeric" maxlength="5" placeholder="misalnya 10" aria-describedby="wrong" />
+            <p class="err" id="wrong" hidden></p>
+            <p id="month" style="margin-top: 12px" hidden></p>
+          </div>
+          <button class="btn" type="button" id="share">Bagikan</button>
+          <div id="other" hidden>
+            <p>Browser ini tidak bisa membagikan gambar langsung. Pakai salah satu cara ini:</p>
+            <img id="picture" alt="" />
+            <a class="btn quiet" id="save" download="potongan-ojol.png">Simpan gambar</a>
+            <a class="btn quiet" id="whatsapp" target="_blank" rel="noopener">Kirim teksnya lewat WhatsApp</a>
+            <label for="text">Teksnya</label>
+            <textarea id="text" rows="5" readonly></textarea>
+            <button class="btn quiet" type="button" id="copy">Salin teks</button>
+          </div>
+          <p>Di Freejek, ongkos yang sama sampai utuh ke driver. Kami masih baru, dan ordernya masih sangat sedikit. <a href="/driver">Tentang narik di Freejek</a></p>
+
+          <div class="card">
+            <h2 style="margin-top: 0">Ikut dihitung?</h2>
+            <p>Yang kami catat hanya kisaran <strong id="range"></strong> dan jenis kendaraan Anda. Tanpa nama, jumlah uang, atau lokasi. {{if not .Rows}}Kalau sudah ada {{.Shown}} jawaban, hasilnya kami tampilkan di halaman ini.{{end}}</p>
+            <div class="pair" id="votes">
+              <button class="btn quiet" type="button" data-vehicle="bike">Ikut dihitung, motor</button>
+              <button class="btn quiet" type="button" data-vehicle="car">Ikut dihitung, mobil</button>
+            </div>
+            <p id="voted" role="status"></p>
+          </div>
+        </section>
+      </div>
+
+      {{if .Rows}}<h2>Hasil dari {{.Total}} jawaban</h2>
+      <p>Berapa persen dari yang dibayar penumpang yang tidak sampai ke driver, diisi sendiri oleh driver, tidak kami periksa.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Tidak sampai</th><th class="n">Motor</th><th class="n">Mobil</th></tr></thead>
+        <tbody>
+          {{range .Rows}}<tr><th>{{.Range}}</th><td class="n">{{.Bike}}</td><td class="n">{{.Car}}</td></tr>
+          {{end}}
+        </tbody>
+      </table></div>{{end}}
+
+      <h2>Cara menghitung potongan</h2>
+      <p>Kurangi yang dibayar penumpang dengan yang Anda terima, bagi dengan yang dibayar penumpang, lalu kali 100. Kalau penumpang membayar Rp&nbsp;15.500 dan Anda menerima Rp&nbsp;11.040, selisihnya Rp&nbsp;4.460, atau 29%.</p>
+
+      <h2>Potongan ojol terdiri dari apa saja?</h2>
+      <p>Angka tadi dari contoh Serikat Pekerja Angkutan Indonesia (SPAI) pada Juli 2026. Aplikasinya tidak disebut.</p>
+      <div class="scroll"><table>
+        <tbody>
+          <tr><th>Dibayar penumpang</th><td class="n">Rp&nbsp;15.500</td></tr>
+          <tr><th>Biaya aplikasi</th><td class="n">−&nbsp;Rp&nbsp;2.500</td></tr>
+          <tr><th>Asuransi</th><td class="n">−&nbsp;Rp&nbsp;1.000</td></tr>
+          <tr><th>Komisi, 8% dari sisanya</th><td class="n">−&nbsp;Rp&nbsp;960</td></tr>
+          <tr><th>Diterima driver</th><td class="n">Rp&nbsp;11.040</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small">Isi potongan di order Anda bisa berbeda. Freejek tidak memotong apa pun, dan belum menyediakan asuransi kecelakaan.</p>
+
+      <h2>Potongan ojol berapa persen menurut aturan?</h2>
+      <p>Untuk ojek motor, Perpres 27 Tahun 2026 membatasi satu biaya: “Biaya Layanan Aplikasi Platform Digital”, paling banyak 8% (Pasal 12). Alat ini menghitung seluruh selisihnya, apa pun isinya. Jadi hasilnya tidak bisa langsung dibandingkan dengan 8% itu.</p>
+      <p>Menurut Pasal 6, driver motor berhak memperoleh informasi yang transparan tentang struktur biayanya. Kalau rinciannya belum jelas, Anda bisa menanyakannya ke aplikasi Anda.</p>
+      <p><a href="/tarif-ojol">Tarif resmi ojol per km dan tabelnya</a></p>
+
+      <h2>Sumber</h2>
+      <ul class="small">
+        <li><a href="https://finance.detik.com/berita-ekonomi-bisnis/d-8566959/hitungan-potongan-ojol-8-tak-bikin-pendapatan-driver-naik">Contoh SPAI, detikFinance, Juli 2026</a></li>
+        <li><a href="https://regulation-db.justisio.com/peraturan-presiden/pemerintah-pusat/2026/27/PERPRES-27-2026.pdf">Perpres 27 Tahun 2026 (PDF), kami baca 31 Desember 2026</a></li>
+      </ul>
+    </main>
+    <script>
+      (function () {
+        const MIN = 1000, MAX = 10000000, DAYS = 26, LINK = "https://freejek.org/potongan";
+        const $ = (id) => document.getElementById(id);
+        const paid = $("paid"), got = $("got"), trips = $("trips");
+        const rp = (n) => "Rp\u00a0" + n.toLocaleString("id-ID");
+        // "15500", "15.500", "Rp 15.500,00" and "15.500,-" are all 15500.
+        const read = (input) => Number(input.value.replace(/\D+$/, "").replace(/[.,]\d{1,2}$/, "").replace(/\D/g, ""));
+        let now = null, timer;
+
+        function problem() {
+          for (const [input, name] of [[paid, "Dibayar penumpang"], [got, "Anda terima"]]) {
+            if (!input.value.trim()) continue;
+            if (read(input) < MIN) return [input, name + ": tulis lengkap dalam rupiah, misalnya 15.500."];
+            if (read(input) > MAX) return [input, name + ": terlalu besar untuk satu order. Periksa lagi angkanya."];
+          }
+          if (paid.value.trim() && read(got) > read(paid)) return [got, "Yang Anda terima lebih besar daripada yang dibayar penumpang. Periksa lagi. Kalau penumpang memakai promo, tulis ongkos sebelum promo."];
+          if (read(paid) && read(got) && trips.value.trim() && !(read(trips) >= 1 && read(trips) <= 50)) return [trips, "Order per hari: isi 1 sampai 50, atau kosongkan."];
+        }
+
+        function show() {
+          const wrong = problem(), a = read(paid), b = read(got);
+          now = a && b && (!wrong || wrong[0] === trips) ? { paid: a, got: b, lost: a - b } : null;
+          $("result").hidden = !now;
+          $("other").hidden = true; // its picture is of the numbers before
+          if (now) {
+            const part = (now.lost * 100) / now.paid, low = Math.min(50, Math.floor((now.lost * 20) / now.paid) * 5);
+            now.percent = part.toLocaleString("id-ID", { maximumFractionDigits: part < 10 ? 1 : 0 }) + "%";
+            now.range = [low, low === 50 ? 100 : low + 5];
+            $("lost").textContent = rp(now.lost);
+            $("percent").textContent = now.percent;
+            $("kept").style.width = 100 - part + "%";
+            $("range").textContent = now.range.join("–") + "%";
+            const n = wrong ? 0 : read(trips), month = Math.round((now.lost * n * DAYS) / 1000) * 1000;
+            $("month").hidden = !month;
+            $("month").textContent = !month ? "" : "Perkiraan sebulan: sekitar " + rp(month) + ", kalau ada " + n + " order seperti ini per hari dan Anda narik " + DAYS + " hari. Ongkos dan potongan tiap order berbeda, jadi ini bukan angka pasti.";
+          }
+          return wrong;
+        }
+
+        // While somebody is still typing, a half-finished number is no mistake, so this waits for a pause.
+        function check(asked) {
+          clearTimeout(timer);
+          const wrong = show() || (asked && !now && [read(paid) ? got : paid, "Isi dulu kedua angkanya."]);
+          for (const input of [paid, got, trips]) input.setAttribute("aria-invalid", String(!!wrong && wrong[0] === input));
+          for (const id of ["error", "wrong"]) {
+            const here = !!wrong && (wrong[0] === trips) === (id === "wrong");
+            $(id).hidden = !here;
+            $(id).textContent = here ? wrong[1] : "";
+          }
+          const say = wrong ? wrong[1] : now ? "Tidak sampai ke Anda: " + rp(now.lost) + ", " + now.percent + " dari yang dibayar penumpang. " + $("month").textContent : "";
+          if ($("say").textContent !== say) $("say").textContent = say;
+          return wrong;
+        }
+        $("tool").addEventListener("input", () => {
+          show();
+          clearTimeout(timer);
+          timer = setTimeout(check, 1000);
+        });
+        $("tool").addEventListener("change", (e) => {
+          const n = read(e.target);
+          if (n >= MIN && n <= MAX) e.target.value = n.toLocaleString("id-ID");
+          check();
+        });
+        $("form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          document.activeElement.blur(); // closes the keyboard
+          const wrong = check(true);
+          if (wrong) wrong[0].focus();
+          else $("result").scrollIntoView({ block: "nearest" });
+        });
+
+        function draw() {
+          const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
+          canvas.width = 1080;
+          canvas.height = 1350;
+          const write = (text, x, y, size, weight, color, align) => {
+            c.font = weight + " " + size + "px system-ui, Roboto, 'Noto Sans', sans-serif";
+            c.fillStyle = color || "#fff";
+            c.textAlign = align || "left";
+            c.fillText(text, x, y);
+          };
+          c.fillStyle = "#2F3BD9";
+          c.fillRect(0, 0, 1080, 1350);
+          write("Dari satu order saya", 96, 170, 48, 600);
+          write(now.percent, 84, 460, 300, 800, "#FFB52E");
+          write("tidak sampai ke saya", 96, 560, 72, 800);
+          const kept = Math.round((888 * now.got) / now.paid);
+          c.fillStyle = "#FFB52E";
+          c.fillRect(96, 640, 888, 92);
+          c.fillStyle = "#fff";
+          c.fillRect(96, 640, kept, 92);
+          [["Penumpang bayar", now.paid], ["Saya terima", now.got], ["Tidak sampai ke saya", now.lost, "#FFB52E"]].forEach(([label, n, color], i) => {
+            write(label, 96, 830 + i * 92, 44, 400, color);
+            write(rp(n), 984, 830 + i * 92, 52, 700, color, "right");
+          });
+          c.save();
+          c.translate(96, 1130);
+          c.scale(96 / 1024, 96 / 1024);
+          c.fillStyle = "#fff";
+          c.fill(new Path2D("M235 0h554a235 235 0 0 1 235 235v554a235 235 0 0 1-235 235H235A235 235 0 0 1 0 789V235A235 235 0 0 1 235 0z"));
+          c.fillStyle = "#2F3BD9";
+          c.fill(new Path2D("M340 240h380v120H480v110h210v120H480v194H340z"));
+          c.restore();
+          write("Order Anda bagaimana? Hitung di", 220, 1166, 38, 400);
+          write("freejek.org/potongan", 220, 1220, 48, 700);
+          write("Angka diisi sendiri oleh driver, tidak diperiksa Freejek.", 96, 1296, 30, 400, "#d9dcff");
+          return canvas;
+        }
+
+        $("share").addEventListener("click", () => {
+          const text = "Penumpang bayar " + rp(now.paid) + ", saya terima " + rp(now.got) + ". Yang tidak sampai ke saya " + rp(now.lost) + ", " + now.percent + ".\nOrder Anda bagaimana? Hitung di sini: " + LINK;
+          const words = "Dari satu order: penumpang bayar " + rp(now.paid) + ", driver terima " + rp(now.got) + ", " + now.percent + " tidak sampai ke driver.";
+          draw().toBlob((blob) => {
+            const other = () => {
+              $("picture").src = $("save").href = URL.createObjectURL(blob);
+              $("picture").alt = words;
+              $("whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(text);
+              $("text").value = text;
+              $("copy").textContent = "Salin teks";
+              $("other").hidden = false;
+              $("other").scrollIntoView({ block: "nearest" });
+            };
+            const data = { files: [new File([blob], "potongan-ojol.png", { type: "image/png" })], text };
+            if (!navigator.canShare || !navigator.canShare(data)) return other();
+            navigator.share(data).catch((e) => e.name === "AbortError" || other());
+          });
+        });
+        $("copy").addEventListener("click", () => {
+          $("text").select();
+          $("copy").textContent = document.execCommand("copy") ? "Tersalin" : "Tekan lama teksnya untuk menyalin";
+        });
+
+        // One answer per phone.
+        const votes = $("votes"), done = () => { votes.hidden = true; $("voted").textContent = "Terima kasih, HP ini sudah ikut dihitung."; };
+        const saved = (set) => { try { return set ? localStorage.setItem("potongan", "1") : localStorage.getItem("potongan"); } catch (e) {} };
+        if (saved()) done();
+        votes.addEventListener("click", (e) => {
+          const vehicle = e.target.dataset.vehicle, buttons = votes.querySelectorAll("button");
+          if (!vehicle) return;
+          buttons.forEach((b) => (b.disabled = true));
+          fetch("/api/fj/count", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "cut_" + vehicle + "_" + now.range.join("_") }) })
+            .then((r) => {
+              if (!r.ok) throw r;
+              saved(true);
+              done();
+            })
+            .catch(() => {
+              buttons.forEach((b) => (b.disabled = false));
+              $("voted").textContent = "Belum tercatat. Coba lagi nanti.";
+            });
+        });
+      })();
+    </script>
+  </body>
+</html>

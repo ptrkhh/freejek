@@ -945,5 +945,8 @@
   "Koneksi terputus, jadi belum pasti terkirim. Coba lagi saja: pesanannya tidak akan dobel.": "The connection dropped, so it may not have been sent. Just try again: you won't get two bookings.",
   "Pesan {1} sekarang · {2}": "Book {1} now · {2}",
   "Pesananmu belum terkirim, tapi sudah kami simpan. Setelah ini kamu tinggal mengirimnya.": "Your order hasn't been sent, but we saved it. After this you only need to send it.",
-  "Setelah perjalanan ini:": "After this ride:"
+  "Setelah perjalanan ini:": "After this ride:",
+  "Kalau kamu menekan “Ikut dihitung” di halaman Hitung potongan: hanya kisaran persennya, dan motor atau mobil. Jumlah uangnya tidak dikirim. HP-mu menyimpan tanda bahwa kamu sudah ikut.": "If you tap \"Ikut dihitung\" (\"Count me in\") on the page that works out an app's cut: only the percentage range, and motorbike or car. The amounts aren't sent. Your phone keeps a mark that you took part.",
+  "Belum mau daftar?": "Not ready to sign up?",
+  "Hitung dulu potongan di order Anda sekarang": "First work out the cut on your orders today"
 }

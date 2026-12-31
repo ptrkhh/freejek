@@ -112,6 +112,7 @@ type limiter struct {
 
 type window struct {
 	start time.Time
+	per   time.Duration
 	n     int
 }
 
@@ -121,7 +122,7 @@ func (l *limiter) allow(key string, r rule) bool {
 	now := time.Now()
 	if now.Sub(l.swept) > time.Minute {
 		for k, w := range l.hits {
-			if now.Sub(w.start) > 2*time.Minute { // longer than any window
+			if now.Sub(w.start) >= w.per {
 				delete(l.hits, k)
 			}
 		}
@@ -129,7 +130,7 @@ func (l *limiter) allow(key string, r rule) bool {
 	}
 	w := l.hits[key]
 	if w == nil || now.Sub(w.start) >= r.per {
-		w = &window{start: now}
+		w = &window{start: now, per: r.per}
 		l.hits[key] = w
 	}
 	w.n++
