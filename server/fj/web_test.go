@@ -141,6 +141,47 @@ func TestRoutes(t *testing.T) {
 	}
 }
 
+// /potongan runs its own script and counts who asks to be counted. The totals show from 100 answers on.
+func TestPotongan(t *testing.T) {
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "index.html"), []byte("<!doctype html>"), 0o644)
+	s := serve(t, Config{PublicDir: dir})
+	page := func() string {
+		r := s.do("GET", "/potongan", "", nil)
+		if h := r.raw.Header(); r.code != 200 || !strings.HasPrefix(h.Get("Content-Type"), "text/html") || !strings.Contains(h.Get("Content-Security-Policy"), "script-src 'self' 'sha256-") {
+			t.Fatalf("the page: %d %v", r.code, h)
+		}
+		return r.raw.Body.String()
+	}
+	for name, code := range map[string]int{"cut_bike_25_30": 204, "cut_car_50_100": 204, "cut_bike_25_31": 400, "cut_boat_25_30": 400, "cut_": 400} {
+		s.want(s.post("/api/fj/count", "", map[string]string{"name": name}), code, name)
+	}
+	if _, err := s.app.Exec("insert into counters (day, name, count) values ('2026-12-01', 'cut_bike_25_30', 97), ('2026-12-01', 'shown', 500)"); err != nil {
+		t.Fatal(err)
+	}
+	s.f.sweep()
+	if p := page(); strings.Contains(p, "Hasil dari") || !strings.Contains(p, `<link rel="canonical" href="https://freejek.org/potongan" />`) || strings.Contains(p, "<!--") {
+		t.Error("the page with 99 answers")
+	}
+	if _, err := os.Stat("../../static/icons/potongan.png"); err != nil || !strings.Contains(page(), `property="og:image" content="https://freejek.org/icons/potongan.png"`) {
+		t.Error("the picture for link previews:", err)
+	}
+	s.want(s.post("/api/fj/count", "", map[string]string{"name": "cut_bike_25_30"}), 204, "the hundredth")
+	s.f.sweep()
+	if p := page(); !strings.Contains(p, "Hasil dari 100 jawaban") || !strings.Contains(p, `<th>25–30%</th><td class="n">99</td><td class="n">0</td>`) || strings.Contains(p, "<th>5–10%") {
+		t.Error("the page with 100 answers")
+	}
+	s.f.cfg.NoRateLimits = false
+	for i := range cutLimit.max + 1 {
+		code := 204
+		if i == cutLimit.max {
+			code = 429
+		}
+		s.want(s.post("/api/fj/count", "", map[string]string{"name": "cut_bike_0_5"}), code, "an answer from one address")
+	}
+	s.want(s.post("/api/fj/count", "", map[string]string{"name": "shown"}), 204, "another counter from there")
+}
+
 // Cloudflare's tunnel says in X-Forwarded-Proto how a visitor came. KTP photos must not travel over plain http.
 func TestHTTPS(t *testing.T) {
 	s := serve(t, Config{})

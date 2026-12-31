@@ -160,7 +160,7 @@
   "Freejek baru melayani perjalanan di Indonesia.": "Freejek currently only serves trips in Indonesia.",
   "Freejek belum bisa menerima donasi": "Freejek can't accept donations yet",
   "Freejek belum punya layanan pelanggan lewat telepon. Kirim laporan di bawah; balasannya muncul di halaman ini.": "Freejek doesn't have phone support yet. Send a report below; the reply will show up on this page.",
-  "Freejek baru mulai, jadi order masih sangat sedikit. Tetap pakai aplikasi Anda yang sekarang. Setelah disetujui, Anda mendapat link pribadi: order dari langganan Anda bisa ditawarkan ke Anda lebih dulu.": "Freejek has just started, so there are still very few orders. Keep using the apps you use now. Once approved, you get a personal link: rides from your regulars can be offered to you first.",
+  "Freejek baru mulai, jadi kami belum bisa menjanjikan order. Tetap pakai aplikasi Anda yang sekarang. Setelah disetujui, Anda mendapat link pribadi: order dari langganan Anda bisa ditawarkan ke Anda lebih dulu.": "Freejek has just started, so we can't promise you orders yet. Keep using the apps you use now. Once approved, you get a personal link: rides from your regulars can be offered to you first.",
   "Freejek nirlaba. Saat ini biayanya ditanggung pendiri, nanti dari donasi, bukan dari ongkos Anda.": "Freejek is non-profit. Its founder pays the costs for now and donations will later, not your fares.",
   "Freejek nirlaba dan tidak memotong ongkos. Semua angka di halaman ini terbuka, supaya siapa pun bisa memeriksa.": "Freejek is non-profit and takes no commission. Every number on this page is public, so anyone can check.",
   "Freejek tidak memegang uang siapa pun. Kamu bayar tunai atau lewat QRIS milik driver, jadi tidak ada saldo yang ditahan, tidak ada pencairan, dan tidak ada biaya top up.": "Freejek holds no one's money. You pay in cash or through the driver's own QRIS, so there's no held balance, no payout, and no top-up fee.",
@@ -954,5 +954,8 @@
   "{1} jadi driver langgananmu. Kalau dia sedang tidak bisa, driver lain yang dekat ditawari.": "{1} becomes your favorite driver. If they aren't available, it's offered to other drivers nearby.",
   "Freejek itu ojek dan taksi online nirlaba. Ongkosnya tidak dipotong: seluruhnya untuk driver.": "Freejek is non-profit ride hailing, by motorbike and car. It takes no cut of the fare: all of it goes to the driver.",
   "Tidak bisa dari browser di dalam aplikasi ini. Ketuk ⋯ atau ⋮ di pojok atas, pilih buka di browser, lalu masuk lagi di sana.": "This app's built-in browser can't do it. Tap ⋯ or ⋮ in the top corner, choose to open in your browser, then sign in again there.",
-  "Buka di browser": "Open in browser"
+  "Buka di browser": "Open in browser",
+  "Kalau kamu menekan “Ikut dihitung” di halaman Hitung potongan: hanya kisaran persennya, dan motor atau mobil. Jumlah uangnya tidak dikirim. HP-mu menyimpan tanda bahwa kamu sudah ikut.": "If you tap \"Ikut dihitung\" (\"Count me in\") on the page that works out an app's cut: only the percentage range, and motorbike or car. The amounts aren't sent. Your phone keeps a mark that you took part.",
+  "Belum mau daftar?": "Not ready to sign up?",
+  "Hitung dulu potongan di order Anda sekarang": "First work out the cut on your orders today"
 }

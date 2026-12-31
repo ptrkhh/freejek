@@ -569,8 +569,11 @@ func (f *fj) count(e *Event) error {
 	var b struct {
 		Name string `json:"name"`
 	}
-	if err := e.BindBody(&b); err != nil || !counterNames[b.Name] {
+	if err := e.BindBody(&b); err != nil || !counterNames[b.Name] && !isCut(b.Name) {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
+	}
+	if isCut(b.Name) && !f.cfg.NoRateLimits && !f.limits.allow("cut "+clientIP(e.Request), cutLimit) {
+		return reply(e, fail(http.StatusTooManyRequests, "rate_limited"))
 	}
 	if err := f.tally(b.Name); err != nil {
 		return err

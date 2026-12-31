@@ -49,7 +49,7 @@ Our fares rise when riders outnumber free drivers. Check them in the app before 
 
 > Permisi, Mas/Mbak, saya [nama] dari Freejek, aplikasi ojek nirlaba. Di Freejek, ongkos dari penumpang seratus persen untuk Anda. Tidak ada potongan, tidak ada iuran.
 >
-> Setelah disetujui, Anda dapat tautan pribadi untuk pelanggan langganan. Mereka pesan lewat situ, ongkosnya langsung terhitung, dan ordernya ditawarkan ke Anda dulu. Kami baru mulai, jadi order dari penumpang lain masih sedikit. Aplikasi atau grup yang sekarang jalan terus saja.
+> Setelah disetujui, Anda dapat tautan pribadi untuk pelanggan langganan. Mereka pesan lewat situ, ongkosnya langsung terhitung, dan ordernya ditawarkan ke Anda dulu. Kami baru mulai, jadi belum bisa menjanjikan order dari penumpang lain. Aplikasi atau grup yang sekarang jalan terus saja.
 >
 > Boleh saya tunjukkan sebentar di HP saya? Daftarnya lewat HP Anda sendiri: SIM, STNK, dan KTP difoto.
 
@@ -61,7 +61,7 @@ Only to someone who agreed to be contacted, and only once.
 >
 > Freejek itu aplikasi ojek nirlaba. Penumpang bayar langsung ke Anda, tunai atau ke QRIS Anda sendiri. Ongkosnya 100% untuk Anda, tanpa potongan dan tanpa iuran.
 >
-> Kami baru mulai, jadi order masih sedikit, dan saya tidak mengajak Anda pindah dari aplikasi atau grup yang sekarang. Saya mencari driver di sekitar UNS yang sudah punya langganan: mereka bisa pesan lewat tautan pribadi Anda, dan ordernya ditawarkan ke Anda dulu.
+> Kami baru mulai dan belum bisa menjanjikan order, jadi saya tidak mengajak Anda pindah dari aplikasi atau grup yang sekarang. Saya mencari driver di sekitar UNS yang sudah punya langganan: mereka bisa pesan lewat tautan pribadi Anda, dan ordernya ditawarkan ke Anda dulu.
 >
 > Contohnya, UNS ke Stasiun Balapan sekitar Rp 9.500, dan semuanya untuk Anda.
 >
