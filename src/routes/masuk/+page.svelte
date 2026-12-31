@@ -3,11 +3,12 @@
   import { page } from "$app/state";
   import AppBar from "#lib/AppBar.svelte";
   import Dialog from "#lib/Dialog.svelte";
-  import { origin, sb, schema } from "#lib/api.ts";
+  import { inApp, origin, sb, schema } from "#lib/api.ts";
+  import { count } from "#lib/donate.ts";
   import { closed, loadProfile, session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
-  import { phone } from "#lib/fmt.ts";
+  import { phone, rupiah } from "#lib/fmt.ts";
   import { toast } from "#lib/toast.svelte.ts";
 
   // Only same-site paths, so a crafted link can't send people elsewhere after they sign in.
@@ -25,7 +26,9 @@
   let error = $state("");
   let busy = $state(false);
   let forgot = $state(false);
-  const order = !!sessionStorage.getItem("draft"); // begun signed out, see restoreDraft in ../+page.svelte
+  let field: HTMLInputElement;
+  const order = next === "/" ? JSON.parse(sessionStorage.getItem("draft") ?? "null") : null; // begun signed out, see restoreDraft in ../+page.svelte
+  if (order) count("form_open");
 
   const title = $derived(tab === "in" ? t("Masuk") : driver ? t("Daftar jadi driver") : t("Daftar"));
 
@@ -43,7 +46,7 @@
           : await sb.auth.signInWithPassword({ email: email.trim(), password });
       if (failed) throw failed;
       await loadProfile(data.user);
-      goto(next, { replaceState: true });
+      goto(order && tab === "up" ? "/?kirim" : next, { replaceState: true });
     } catch (err) {
       error = message(err);
     } finally {
@@ -74,7 +77,13 @@
   </div>
 
   <form class="stack" onsubmit={submit}>
-    {#if order && !driver}<p class="muted">{t("Pesananmu belum terkirim, tapi sudah kami simpan. Setelah ini kamu tinggal mengirimnya.")}</p>{/if}
+    {#if order}
+      <p class="muted">
+        {tab === "up"
+          ? t("Pesananmu ke {1} ({2}) dikirim begitu akunmu jadi.", order.dropoff.name || t("Titik di peta"), rupiah(order.fare))
+          : t("Pesananmu belum terkirim, tapi sudah kami simpan. Setelah ini kamu tinggal mengirimnya.")}
+      </p>
+    {/if}
     {#if tab === "up"}
       {#if driver}<p class="muted">{t("Langkah 1 dari 2: buat akun. Berikutnya data kendaraan dan foto dokumen.")}</p>{/if}
       <label class="field">
@@ -103,12 +112,16 @@
     {/if}
     <label class="field">
       <span>{t("Kata sandi")}</span>
-      <input type="password" bind:value={password} autocomplete={tab === "in" ? "current-password" : "new-password"} minlength={tab === "up" ? 8 : undefined} required />
-      {#if tab === "up"}<small>{t("Minimal 8 karakter.")}</small>{/if}
+      <input type="password" bind:this={field} bind:value={password} autocomplete={tab === "in" ? "current-password" : "new-password"} minlength={tab === "up" ? 8 : undefined} required />
+      {#if tab === "up"}<small>{t("Minimal 8 karakter.")} {#if inApp}{t("Diperlukan lagi saat membuka Freejek di Chrome atau Safari.")}{/if}</small>{/if}
+    </label>
+    <label class="check">
+      <input type="checkbox" onchange={(e) => (field.type = e.currentTarget.checked ? "text" : "password")} />
+      <span>{t("Tampilkan kata sandi")}</span>
     </label>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     <button class="btn primary block" disabled={busy}>
-      {busy ? t("Tunggu…") : tab === "in" ? t("Masuk") : t("Buat akun")}
+      {busy ? t("Tunggu…") : tab === "in" ? t("Masuk") : order ? t("Buat akun dan pesan") : t("Buat akun")}
     </button>
     {#if tab === "in"}
       <!-- Resetting needs email, which the server may not be set up to send yet. -->

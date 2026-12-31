@@ -30,6 +30,16 @@
     ]
   },
   {
+    "when": "2027-01-04 12:00",
+    "topic": "Ojek Online",
+    "text": "Driver, coba satu hal. Buka satu order yang tanpa promo: total yang dibayar penumpang berapa, pendapatan bersih Anda berapa?\n\nContoh dari serikat driver SPAI, Juli 2026: penumpang bayar Rp 15.500, driver terima Rp 11.040. Selisihnya 29%, termasuk biaya aplikasi dan asuransi. Di simulasi Gojek, 22%.\n\nPunya Anda berapa persen? Hitung di sini, tanpa daftar: freejek.org/potongan",
+    "sources": [
+      "https://finance.detik.com/berita-ekonomi-bisnis/d-8566959/hitungan-potongan-ojol-8-tak-bikin-pendapatan-driver-naik",
+      "https://www.bloombergtechnoz.com/detail-news/114381/simulasi-uang-yang-mitra-ojol-dapat-saat-potongan-komisi-jadi-8/2"
+    ],
+    "recheck": "freejek.org/potongan opens and calculates; no new rule on the cut since 1 January."
+  },
+  {
     "when": "2027-01-04 19:00",
     "topic": "Motor",
     "text": "Punya motor bekas yang STNK-nya masih atas nama orang lain?\n\nMenurut Korlantas, bayar pajak tahunan tanpa KTP pemilik lama cuma boleh sepanjang 2026 (CNN Indonesia, September 2026). Mulai tahun ini, kalau nggak ada KTP-nya, harus balik nama.\n\nBea balik namanya sudah dihapus, tapi bikin STNK, pelat, dan BPKB baru tetap bayar (detikOto, November 2026). Syarat pastinya tanya Samsat daerahmu.\n\nAda yang sudah ngurus? Habis berapa semuanya?",

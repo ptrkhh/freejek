@@ -563,7 +563,7 @@ func (f *fj) stats(e *Event) error {
 }
 
 // How riders respond to the donation ask; then whether people who don't know Freejek get as far as a fare.
-var counterNames = map[string]bool{"link_open": true, "quote_open": true, "tarif_tap": true, "shown": true, "tapped": true, "snoozed": true, "never": true, "done": true}
+var counterNames = map[string]bool{"link_open": true, "quote_open": true, "form_open": true, "tarif_tap": true, "shown": true, "tapped": true, "snoozed": true, "never": true, "done": true}
 
 var wib = time.FixedZone("WIB", 7*3600)
 
@@ -572,8 +572,11 @@ func (f *fj) count(e *Event) error {
 	var b struct {
 		Name string `json:"name"`
 	}
-	if err := e.BindBody(&b); err != nil || !counterNames[b.Name] {
+	if err := e.BindBody(&b); err != nil || !counterNames[b.Name] && !isCut(b.Name) {
 		return reply(e, fail(http.StatusBadRequest, "bad_request"))
+	}
+	if isCut(b.Name) && !f.cfg.NoRateLimits && !f.limits.allow("cut "+clientIP(e.Request), cutLimit) {
+		return reply(e, fail(http.StatusTooManyRequests, "rate_limited"))
 	}
 	if err := f.tally(b.Name); err != nil {
 		return err

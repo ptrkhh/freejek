@@ -129,20 +129,23 @@ try {
   const r = await context(monas, "rider");
   await r.goto(link); // signed out: an account is asked for with the order, not before the fare
   await r.getByRole("link", { name: "Pesan ke Dodi" }).click();
-  await r.getByText("Ditawarkan dulu ke Dodi").waitFor({ timeout: 15000 });
-  await each([r], "3a-rider-home");
-  const search = async () => {
-    await r.getByRole("button", { name: "Mau ke mana?" }).click();
-    await r.locator("input:focus").fill("Grand Indonesia");
-    await r.getByRole("button", { name: /Grand Indonesia/ }).first().click();
-    await r.getByRole("button", { name: order1 }).waitFor({ timeout: 15000 });
+  const search = async (page = r) => {
+    await page.locator("input:focus").fill("Grand Indonesia");
+    await page.getByRole("button", { name: /Grand Indonesia/ }).first().click();
+    await page.getByRole("button", { name: order1 }).waitFor({ timeout: 15000 });
   };
-  await search();
+  const fromHome = async () => {
+    await r.getByRole("button", { name: "Mau ke mana?" }).click();
+    await search();
+  };
+  await search(); // the link goes straight to "where to"
   // Back undoes one step at a time and never leaves Freejek with the order.
   await r.goBack();
   await r.getByRole("textbox", { name: "Tujuan" }).waitFor({ timeout: 5000 });
   await r.goBack();
-  await search();
+  await r.getByText("Ditawarkan dulu ke Dodi").waitFor({ timeout: 15000 });
+  await each([r], "3a-rider-home");
+  await fromHome();
   console.log("Back undoes one step");
   await r.getByRole("button", { name: order1 }).click();
   await r.waitForURL(/\/masuk\?daftar/, { timeout: 10000 });
@@ -154,7 +157,7 @@ try {
     await api(rider, "d/" + link.split("/d/")[1], {});
     // Without the link: the app starts on what the driver nearby drives, and picking your regular picks their vehicle.
     await r.goto(SITE);
-    await search();
+    await fromHome();
     const regular = r.getByLabel("Driver langganan");
     await regular.selectOption(driver.id);
     await r.getByRole("button", { name: /^Motor/ }).click();
@@ -282,6 +285,27 @@ try {
   await r.getByText("Sampai tujuan").waitFor({ timeout: 10000 });
   console.log("notifications kept and read");
   await api(rider, `trips/${again.id}/cancel`, {});
+  // Someone new signs up with the button that also sends the order, and their driver is the one asked.
+  const f = await context(monas, "friend"), friend = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, { db: { schema: SCHEMA }, auth: { persistSession: false } });
+  await f.goto(link);
+  await f.getByRole("link", { name: "Pesan ke Dodi" }).click();
+  await search(f);
+  await f.getByRole("button", { name: order1 }).click();
+  await f.waitForURL(/\/masuk\?daftar/, { timeout: 10000 });
+  const email = `walk-${tag}-friend@freejek.org`;
+  for (const [field, value] of [["[autocomplete=name]", "Tomi Uji"], ["[type=email]", email], ["[type=tel]", "081200000204"], ["[type=password]", password]]) await f.locator(`input${field}:visible`).fill(value);
+  await each([f], "16-friend-sign-up", { map: false });
+  await f.getByRole("button", { name: "Buat akun dan pesan" }).click();
+  await f.waitForURL((u) => !u.pathname.startsWith("/masuk"), { timeout: 15000 });
+  const { data: its } = await friend.auth.signInWithPassword({ email, password });
+  people.push({ role: "friend", sb: friend, email, id: its.user.id, token: its.session.access_token });
+  await f.getByText("Mencari driver terdekat").waitFor({ timeout: 30000 });
+  await each([f], "17-friend-searching");
+  const { data: sent } = await friend.from("trips").select("id,preferred_driver").eq("rider", its.user.id).single();
+  trips.push(sent.id);
+  if (sent.preferred_driver !== driver.id) throw new Error("the order sent by the sign-up button doesn't ask the driver whose link it was");
+  await api(people.at(-1), `trips/${sent.id}/cancel`, {});
+  console.log("signing up sends the order");
   // With notifications already allowed, signing in registers the browser for pushes, also after signing out.
   const n = await context(null, "notified");
   await n.addInitScript((endpoint) => {

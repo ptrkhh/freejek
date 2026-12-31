@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && node test/geo.mjs",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && node test/geo.mjs && node test/newcomer.mjs",
     "tauri": "tauri",
     "server": "cd server && go run . -publicDir=../build",
     "test": "cd server && go test ./..."

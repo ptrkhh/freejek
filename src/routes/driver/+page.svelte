@@ -532,7 +532,7 @@
       <section class="stack pitch">
         <h1>{t("Narik tanpa potongan")}</h1>
         <p class="lead">{t("Seluruh ongkos yang dibayar penumpang milik Anda. Bukan 92%, bukan 80%. Seratus persen.")}</p>
-        <p class="card">{closed() ? `${t("Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.")} ${t("Belum perlu mengirim dokumen apa pun. Tetap pakai aplikasi Anda yang sekarang. Nanti, order dari langganan Anda bisa ditawarkan ke Anda lebih dulu lewat link pribadi Anda.")}` : t("Freejek baru mulai, jadi order masih sangat sedikit. Tetap pakai aplikasi Anda yang sekarang. Setelah disetujui, Anda mendapat link pribadi: order dari langganan Anda bisa ditawarkan ke Anda lebih dulu.")}</p>
+        <p class="card">{closed() ? `${t("Perjalanan belum dibuka: badan hukum dan asuransi penumpang belum ada.")} ${t("Belum perlu mengirim dokumen apa pun. Tetap pakai aplikasi Anda yang sekarang. Nanti, order dari langganan Anda bisa ditawarkan ke Anda lebih dulu lewat link pribadi Anda.")}` : t("Freejek baru mulai, jadi kami belum bisa menjanjikan order. Tetap pakai aplikasi Anda yang sekarang. Setelah disetujui, Anda mendapat link pribadi: order dari langganan Anda bisa ditawarkan ke Anda lebih dulu.")}</p>
         <ul class="stack">
           {#if bike}
             <li><Icon name="cash" /><span>{t("Ongkos motor di Jabodetabek: {1} untuk {2} km pertama, lalu {3} per km. Kalau driver kurang, ongkosnya naik. Seluruhnya untuk Anda.", rupiah(bike.min), bike.min_km, rupiah(bike.per_km))}</span></li>
@@ -552,6 +552,8 @@
           <button class="btn primary block" onclick={() => openExternal(whatsapp(support.whatsapp, t("Halo Freejek, saya tertarik jadi driver.\nNama: \nArea: \nMotor: ")))}>{t("Kabari saya kalau sudah dibuka")}</button>
           <p class="small muted">{t("Lewat WhatsApp: cukup nama, area, dan motor Anda.")}</p>
         {/if}
+        <!-- Not in the Android app: that page can't share or save its picture there. -->
+        {#if !android}<p class="small muted">{t("Belum mau daftar?")} <a href="/potongan" data-sveltekit-reload>{t("Hitung dulu potongan di order Anda sekarang")}</a></p>{/if}
         <a class="btn ghost block" href="/bantuan">{t("Hubungi kami")}</a>
       </section>
     {/if}

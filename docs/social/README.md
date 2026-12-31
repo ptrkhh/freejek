@@ -105,7 +105,7 @@ This prints what should be sent now. After sending, put the post's address in `s
 
 - **`recheck`:** a fact that can change, such as the new fare decree. Look it up before sending; if it is no longer true, correct the post or leave it out.
 - **`rain`:** meant for the first evening of heavy rain in Jakarta, one per account per evening; the date is the fallback. Never during a flood with victims.
-- **Eight short videos** (`reel`) go out at 19:00 on Instagram and Threads: 2, 4, 7, 10, 12, 14, 18 and 23 January. Accounts without followers are shown to strangers through these. On the Facebook page the same videos go out at 12:00; six are scheduled there (`facebook` is their number), `reel-ongkos` and `reel-tanya` are sent on the day after their `recheck`.
+- **Eight short videos** (`reel`) go out at 19:00 on Instagram and Threads: 2, 4, 7, 10, 12, 14, 18 and 23 January. Accounts without followers are shown to strangers through these. On the Facebook page the same videos go out at 12:00 (`reel-bukti` on 9 January, because the page has the same subject on the 2nd); six are scheduled there (`facebook` is their number), `reel-ongkos` and `reel-tanya` are sent on the day after their `recheck`.
 - **Refill before 28 January 2027.** Facebook schedules at most 30 days ahead.
 - **Answering others** brings more than another post: [replies.md](replies.md), ten minutes a day.
 
@@ -115,6 +115,7 @@ To make the pictures, from the repo root:
 g="$(npm root -g)"; export NODE_PATH="$g:$g/@playwright/mcp/node_modules"
 node docs/social/make.cjs    # every picture of the queue
 node docs/social/reels.cjs   # the short videos
+node docs/social/preview.cjs # static/icons/potongan.png, what WhatsApp shows with a link to /potongan
 ```
 
 `make.cjs` stops if a text doesn't fit, and prints each Facebook post's time in unix seconds. Look at the pictures, push, then schedule through Composio: `FACEBOOK_CREATE_PHOTO_POST` with the picture's raw.githubusercontent.com address, `published: false` and that time as `scheduled_publish_time`. Compare the result with `FACEBOOK_GET_SCHEDULED_POSTS`.

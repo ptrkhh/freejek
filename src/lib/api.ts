@@ -1,10 +1,12 @@
 import { android } from "./android";
+import { builtIn } from "./newcomer";
 import { createClient, isAuthError, type PostgrestSingleResponse } from "@supabase/supabase-js";
 
 // The desktop app runs from tauri://localhost, so it talks to the public server. The Android app opens the site itself,
 // so a fix reaches every phone without an update.
 export const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
 export const inTauri = !!android || "__TAURI_INTERNALS__" in window;
+export const inApp = !inTauri && builtIn(navigator.userAgent);
 export const origin = inTauri && !android ? "https://freejek.org" : location.origin;
 
 /** Where this site's tables are: the test site, staging.freejek.org, keeps its own beside the live ones in the same

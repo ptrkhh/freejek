@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ptrkhh/freejek/server/store"
@@ -88,6 +89,8 @@ type fj struct {
 	reminded string            // the day staff were last reminded of what waits
 
 	unserved time.Time // when staff last heard of an order nobody took; under mu
+
+	potongan atomic.Pointer[[]byte] // the page /potongan with the latest totals, see readCuts
 
 	inboxMu sync.Mutex
 	inbox   map[string]*inbox // user id -> notices for their Android app's next ping

@@ -97,15 +97,18 @@
       {#if d.favorite}
         <p class="card">{t("{1} sudah jadi driver langgananmu. Order dari sini ditawarkan kepadanya lebih dulu.", name)}</p>
       {:else}
-        <p>{t("Pesan perjalanan ke {1}: ordermu ditawarkan kepadanya lebih dulu, dan {1} jadi driver langgananmu. Ongkosnya bisa kamu lihat dulu, tanpa akun.", name)}</p>
+        <p>{t("Pesan perjalanan langsung ke {1}, tanpa pasang aplikasi. Ongkosnya bisa kamu lihat dulu, tanpa akun, dan kamu bayar ke {1} di akhir perjalanan.", name)}</p>
       {/if}
-      <p class="small">{t("Untuk nanti juga bisa, misalnya besok pagi: isi tujuan, lalu pilih “Nanti”.")}</p>
       <a class="btn primary block" href="/?d={encodeURIComponent(code)}">{t("Pesan ke {1}", name)}</a>
+      <p class="small">
+        {#if !d.favorite}{t("{1} jadi driver langgananmu. Kalau dia sedang tidak bisa, driver lain yang dekat ditawari.", name)}{/if}
+        {t("Untuk nanti juga bisa, misalnya besok pagi: isi tujuan, lalu pilih “Nanti”.")}
+      </p>
       {#if !d.favorite}
         <button class="btn block" disabled={busy} onclick={save}><Icon name="heart" />{t("Simpan dulu sebagai langganan")}</button>
       {/if}
     {/if}
-    <p class="small muted">{t("Freejek tidak memotong ongkos. Seluruhnya untuk driver.")}</p>
+    <p class="small muted">{t("Freejek itu ojek dan taksi online nirlaba. Ongkosnya tidak dipotong: seluruhnya untuk driver.")} <a href="/tentang">{t("Tentang Freejek")}</a></p>
   {/if}
 </main>
 
