@@ -79,15 +79,20 @@ func TestSearchWithoutDoubles(t *testing.T) {
 }
 
 // Abbreviations are written out, titles and house numbers left out, the nearer of two places with the typed name comes
-// first, a station is looked for among stations, and what isn't near is searched in the whole country.
+// first, a station is looked for among stations, a typo gives what is nearly the same nearby, what isn't near is searched in
+// the whole country, and words the map doesn't know are left out last.
 func TestSearchTheWayPeopleType(t *testing.T) {
 	var asked []string
 	photon := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q, features := r.URL.Query(), []any{}
 		asked = append(asked, q.Get("q"))
 		add := func(name, kind string, lon float64) {
+			key := "highway"
+			if kind == "station" {
+				key = "railway"
+			}
 			features = append(features, map[string]any{"geometry": map[string]any{"coordinates": []float64{lon, -6.2}},
-				"properties": map[string]any{"name": name, "osm_key": "highway", "osm_value": kind, "type": "street", "city": "Jakarta"}})
+				"properties": map[string]any{"name": name, "osm_key": key, "osm_value": kind, "type": "street", "city": "Jakarta"}})
 		}
 		switch near := q.Get("bbox") == "106.30000,-6.70000,107.30000,-5.70000"; q.Get("q") {
 		case "central park mall":
@@ -102,12 +107,28 @@ func TestSearchTheWayPeopleType(t *testing.T) {
 			add("Jalan Kisamaun", "tertiary", 106.7)
 		case "pasar minggu":
 			if q.Get("osm_tag") == "railway:station" {
-				add("Pasar Minggu", "", 106.84)
+				add("Pasar Minggu", "station", 106.84)
 			}
 		case "solo balapan":
 			if !near {
 				add("Stasiun Solo Balapan", "", 110.8)
 			}
+		case "kuningan ciy", "kalibata city":
+			if near {
+				add(map[string]string{"kuningan ciy": "Kuningan City"}[q.Get("q")]+map[string]string{"kalibata city": "Kalibata City"}[q.Get("q")], "", 106.83)
+			}
+		case "kalibata city tower damar":
+			if !near {
+				add("Ruby Tower", "", 116.8)
+			}
+		case "cipto mangunkusumo":
+			if q.Get("osm_tag") == "amenity:hospital" {
+				add("Rumah Sakit Cipto Mangunkusumo", "", 106.84)
+			}
+		case "blok m":
+			add("Terminal Blok M", "", 106.8)
+		case "banjar wijaya":
+			add("Banjar Wijaya", "", 106.68)
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"features": features})
 	}))
@@ -117,7 +138,12 @@ func TestSearchTheWayPeopleType(t *testing.T) {
 		{"CP", "central park mall", "Central Park Mall, Central Park Mall Cibubur"},
 		{"jln thamrin", "jalan thamrin", "Jalan Mohammad Husni Thamrin, Thamrin City, Jalan Thamrin 2"},
 		{"Jl. Dr. Ki Samaun No. 5", "jalan ki samaun no 5, jalan dr ki samaun no 5, jalan ki samaun, ki samaun, kisamaun", "Jalan Kisamaun"},
-		{"stasiun pasar minggu", "pasar minggu", "Pasar Minggu"},
+		{"stasiun pasar minggu", "pasar minggu", "Stasiun Pasar Minggu"},
+		{"kuningan ciy", "kuningan ciy, kuninganciy", "Kuningan City"},
+		{"kalibata city tower damar", "kalibata city tower damar, kalibata city tower damar, kalibata city tower, kalibata city", "Kalibata City"},
+		{"rs cipto mangunkusumo", "cipto mangunkusumo", "Rumah Sakit Cipto Mangunkusumo"},
+		{"blok m", "blok m", "Terminal Blok M"},
+		{"banjar wijaya blok b5", "banjar wijaya blok b5, banjar wijaya", "Banjar Wijaya"},
 		{"Solo Balapan", "solo balapan, solobalapan, solo balapan", "Stasiun Solo Balapan"},
 	} {
 		asked = nil

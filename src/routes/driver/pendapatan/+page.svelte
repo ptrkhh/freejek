@@ -77,7 +77,7 @@
     </p>
 
     <section class="stack">
-      <h2>{t("Perjalanan selesai")}</h2>
+      <h2>{t("Perjalanan yang selesai")}</h2>
       {#if trips.length}
         <ul class="list">
           {#each trips as x (x.id)}

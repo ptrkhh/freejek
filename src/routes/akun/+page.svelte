@@ -6,7 +6,7 @@
   import Dialog from "#lib/Dialog.svelte";
   import Icon from "#lib/Icon.svelte";
   import { fj, q, sb } from "#lib/api.ts";
-  import { boot, enablePush, pushState, saveProfile, session, signOut } from "#lib/session.svelte.ts";
+  import { askSignOut, boot, enablePush, pushState, saveProfile, session, signOut } from "#lib/session.svelte.ts";
   import { lang, setLocale, t, type Locale } from "#lib/i18n.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { phone, showPhone } from "#lib/fmt.ts";
@@ -31,6 +31,7 @@
   let adding = $state<Kind | null>(null);
   let term = $state("");
   let found = $state<Place[]>([]);
+  let none = $state(false); // searched, and nothing has that name
   let near: { lat: number; lon: number } | null = null;
 
   let deleting = $state(false);
@@ -81,6 +82,7 @@
     adding = kind;
     term = "";
     found = [];
+    none = false;
     near ??= await position(5000);
   }
 
@@ -88,12 +90,13 @@
   function search() {
     clearTimeout(timer);
     const text = term.trim();
-    if (text.length < 3) return void (found = []);
+    none = false;
+    if (text.length < 2) return void (found = []);
     timer = setTimeout(async () => {
-      found = await fj<Place[]>(`places/search?q=${encodeURIComponent(text)}${near ? `&lat=${near.lat}&lon=${near.lon}` : ""}`).catch((e) => {
-        toast(message(e));
-        return [];
-      });
+      const got = await fj<Place[]>(`places/search?q=${encodeURIComponent(text)}${near ? `&lat=${near.lat}&lon=${near.lon}` : ""}`).catch((e) => void toast(message(e)));
+      if (text !== term.trim()) return; // they typed on
+      found = got ?? [];
+      none = got?.length === 0;
     }, 350);
   }
 
@@ -238,7 +241,7 @@
     </section>
 
     <section class="stack">
-      <button class="btn block" onclick={() => signOut()}><Icon name="logout" />{t("Keluar")}</button>
+      <button class="btn block" onclick={askSignOut}><Icon name="logout" />{t("Keluar")}</button>
       <button class="btn ghost block danger-text" onclick={() => ((confirmText = refused = ""), (deleting = true))}><Icon name="trash" />{t("Hapus akun")}</button>
     </section>
   </main>
@@ -259,6 +262,7 @@
       </li>
     {/each}
   </ul>
+  {#if none}<p class="muted" role="status">{t("Tidak ketemu. Coba nama jalan atau gedung di dekatnya.")}</p>{/if}
   {#snippet actions()}
     <button class="btn block" onclick={() => (adding = null)}>{t("Batal")}</button>
   {/snippet}
@@ -272,7 +276,7 @@
   </label>
   {#if refused}<p class="error" role="alert">{refused}</p>{/if}
   {#snippet actions()}
-    <button class="btn danger block" disabled={confirmText.trim().toUpperCase() !== "HAPUS"} onclick={destroy}>{t("Hapus permanen")}</button>
+    <button class="btn danger block" disabled={!["HAPUS", "DELETE"].includes(confirmText.trim().toUpperCase())} onclick={destroy}>{t("Hapus permanen")}</button>
     <button class="btn block" onclick={() => (deleting = false)}>{t("Batal")}</button>
   {/snippet}
 </Dialog>
@@ -307,8 +311,12 @@
     gap: 6px;
   }
   .setting {
+    flex-wrap: wrap;
     gap: 12px;
     min-height: 52px;
+  }
+  .setting .grow {
+    min-width: min-content;
   }
   .danger-text {
     color: var(--danger);

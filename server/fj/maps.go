@@ -100,7 +100,7 @@ var shorthand = map[string]string{
 	"gatsu": "gatot subroto", "pn": "pengadilan negeri", "puspem": "pusat pemerintahan",
 	"smpn": "smp negeri", "sman": "sma negeri", "smkn": "smk negeri", "umn": "universitas multimedia nusantara", "prasmul": "prasetiya mulya",
 	"unpam": "universitas pamulang", "umt": "universitas muhammadiyah tangerang",
-	"tj": "tanjung", "tlk": "teluk", "tmn": "taman", "kb": "kebon", "kp": "kampung", "psr": "pasar",
+	"tn": "tanah", "tnh": "tanah", "tanabang": "tanah abang", "tenabang": "tanah abang", "tj": "tanjung", "tlk": "teluk", "tmn": "taman", "kb": "kebon", "kp": "kampung", "psr": "pasar",
 	"rspp": "rs pusat pertamina", "cipto": "rscm", "omni": "emc", "soetta": "bandara soekarno hatta", "whoosh": "stasiun halim",
 	"gi": "grand indonesia", "pi": "plaza indonesia", "pim": "pondok indah mall", "ta": "mall taman anggrek", "cp": "central park mall",
 	"sms": "summarecon mall serpong", "mkg": "mall kelapa gading", "moi": "mall of indonesia", "bxc": "bintaro xchange",
@@ -139,18 +139,23 @@ type ask struct{ q, tag string }
 
 // asks lists what to ask Photon for a typed search, best first: the name among places of the kind typed; abbreviations
 // written out and titles left out; as typed; without house numbers (words); without the kind of place; and two words as
-// one ("ki samaun" is Jalan Kisamaun).
-func asks(q string) (list []ask, words string) {
+// one ("ki samaun" is Jalan Kisamaun). name is what is left without the kind of place.
+func asks(q string) (list []ask, words string, name []string) {
 	typed := nameWords(q)
-	var full, bare, name []string
+	var full, bare []string
 	tag := ""
+	digits := strings.ContainsAny(q, "0123456789")
 	for _, t := range typed {
 		if contains(titles, t) {
 			continue
 		}
-		for _, w := range strings.Fields(first(shorthand[t], t)) {
+		long := shorthand[t]
+		if t == "cipto" && contains(typed, "mangunkusumo") {
+			long = ""
+		}
+		for _, w := range strings.Fields(first(long, t)) {
 			full = append(full, w)
-			if contains(numbering, w) || strings.ContainsAny(w, "0123456789") {
+			if contains(numbering, w) || strings.ContainsAny(w, "0123456789") || w == "blok" && digits { // but "blok m" is a place
 				continue
 			}
 			bare = append(bare, w)
@@ -169,7 +174,7 @@ func asks(q string) (list []ask, words string) {
 	if len(name) == 2 {
 		list = append(list, ask{q: name[0] + name[1]})
 	}
-	return slices.DeleteFunc(slices.Compact(list), func(a ask) bool { return a.q == "" }), words
+	return slices.DeleteFunc(slices.Compact(list), func(a ask) bool { return a.q == "" }), words, name
 }
 
 // has tells whether a name has all words of ask, in any order. Half-typed words count.
@@ -233,14 +238,18 @@ func (f *fj) placeSearch(e *Event) error {
 		v.Set("lon", strconv.FormatFloat(p.Lon, 'f', 5, 64))
 		v.Set("bbox", fmt.Sprintf("%.5f,%.5f,%.5f,%.5f", p.Lon-0.5, p.Lat-0.5, p.Lon+0.5, p.Lat+0.5)) // rides end within 50 km
 	}
-	list, words := asks(q)
-	for _, a := range list {
+	find := func(a ask) ([]place, error) {
 		v.Set("q", a.q)
 		v.Del("osm_tag")
 		if a.tag != "" {
 			v.Set("osm_tag", a.tag)
 		}
-		found, err := f.photon(e.Request.Context(), "/api?"+v.Encode())
+		return f.photon(e.Request.Context(), "/api?"+v.Encode())
+	}
+	list, words, name := asks(q)
+	var alike []place // Photon also finds names that are nearly the same: near, that is a typo
+	for _, a := range list {
+		found, err := find(a)
 		if err != nil {
 			return reply(e, err)
 		}
@@ -248,17 +257,30 @@ func (f *fj) placeSearch(e *Event) error {
 			nearFirst(found, a.q, rider)
 			return e.JSON(http.StatusOK, found[:min(len(found), 8)])
 		}
+		if len(alike) == 0 {
+			alike = found
+		}
 	}
-	// Nothing near has it all: a typo, another name for the place, or a place far away. Photon also finds names that are
-	// nearly the same.
-	v.Del("osm_tag")
-	v.Set("q", first(words, q))
-	v.Set("bbox", indonesia)
-	found, err := f.photon(e.Request.Context(), "/api?"+v.Encode())
-	if err != nil {
-		return reply(e, err)
+	near, all := v.Get("bbox"), first(words, q)
+	var err error
+	if len(alike) == 0 { // far away, then: only what has it all, as nobody means a likeness 400 km from here
+		v.Set("bbox", indonesia)
+		if alike, err = find(ask{q: all}); err != nil {
+			return reply(e, err)
+		}
+		if rider != nil {
+			alike = slices.DeleteFunc(alike, func(p place) bool { return !has(p.Name+" "+p.Address, all) })
+		}
+		v.Set("bbox", near)
 	}
-	return e.JSON(http.StatusOK, found[:min(len(found), 8)])
+	// More than the map knows, such as a tower or a cluster: leave out the last words, but keep at least four letters.
+	for len(alike) == 0 && len(name) > 1 && len(strings.Join(name[:len(name)-1], " ")) > 3 {
+		name = name[:len(name)-1]
+		if alike, err = find(ask{q: strings.Join(name, " ")}); err != nil {
+			return reply(e, err)
+		}
+	}
+	return e.JSON(http.StatusOK, alike[:min(len(alike), 8)])
 }
 
 func (f *fj) placeReverse(e *Event) error {
@@ -320,6 +342,12 @@ func (f *fj) photon(ctx context.Context, path string) ([]place, error) {
 		name, street := s("name"), strings.TrimSpace(s("street")+" "+s("housenumber"))
 		if name == "" {
 			name, street = street, ""
+		}
+		// "Bogor" alone reads as the city, to the driver too.
+		if low, kind := strings.ToLower(name), s("osm_value"); kind == "train_station" || s("osm_key") == "railway" && contains([]string{"station", "halt", "stop"}, kind) {
+			if name != "" && !strings.Contains(low, "stasiun") && !strings.Contains(low, "station") {
+				name = "Stasiun " + name
+			}
 		}
 		var parts []string
 		for _, p := range []string{street, first(s("district"), s("locality")), first(s("city"), first(s("county"), s("state")))} {

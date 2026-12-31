@@ -5,7 +5,7 @@ export const rupiah = (n: number) => "Rp\u00a0" + Math.round(n).toLocaleString("
 
 export const km = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString(lang.locale === "id" ? "id-ID" : "en-US", { maximumFractionDigits: 1 })} km`);
 
-export const minutes = (s: number) => `${Math.max(1, Math.round(s / 60))} min`;
+export const minutes = (s: number) => `${Math.max(1, Math.round(s / 60))} ${lang.locale === "id" ? "mnt" : "min"}`;
 
 const loc = () => (lang.locale === "id" ? "id-ID" : "en-GB");
 /** Dates in text form ("2026-12-06 13:18:00.000Z", the server's store.DateTime) have a space, which older Safari can't parse. */

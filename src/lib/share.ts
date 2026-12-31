@@ -1,14 +1,22 @@
 import { origin } from "./api";
-import { firstName, rupiah } from "./fmt";
+import { firstName, rupiah, whatsapp } from "./fmt";
 import { t } from "./i18n.svelte";
 import { closed } from "./session.svelte";
 import { toast } from "./toast.svelte";
 
-/** Opens the phone's share sheet, or copies the text and link where there is none. */
+/** Opens the phone's share sheet. Some apps' built-in browsers have none: then it copies the text and link, or opens WhatsApp. */
 export async function share(text: string, url: string) {
-  if (navigator.share) return navigator.share({ title: "Freejek", text, url }).catch(() => {});
-  await navigator.clipboard?.writeText(`${text} ${url}`);
-  toast(t("Tautan disalin. Tempel di WhatsApp."));
+  try {
+    return await navigator.share({ title: "Freejek", text, url });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") return; // they closed it
+  }
+  try {
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    toast(t("Tautan disalin. Tempel di WhatsApp."));
+  } catch {
+    location.href = whatsapp("", `${text} ${url}`);
+  }
 }
 
 /** To a driver who isn't online: can they take this ride? They answer in WhatsApp, then come online. */

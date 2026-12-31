@@ -210,7 +210,8 @@
         $("tool").addEventListener("change", (e) => {
           const n = read(e.target);
           if (n >= MIN && n <= MAX) e.target.value = n.toLocaleString("id-ID");
-          check();
+          clearTimeout(timer);
+          timer = setTimeout(check, 300); // at once, the error above the button would go and the button jump away from the tap
         });
         $("form").addEventListener("submit", (e) => {
           e.preventDefault();

@@ -165,6 +165,9 @@ func TestBookingHandedBack(t *testing.T) {
 	if offer == "" {
 		t.Fatal("no other driver was asked")
 	}
+	if s.record("trips", trip).GetString("preferred_driver") != "" {
+		t.Fatal("the rider still reads that the driver who gave it back is asked first")
+	}
 	if n, _ := s.app.CountRecords("offers", "driver = {:d} and status = 'pending'", store.Params{"d": driver}); n != 0 {
 		t.Fatal("offered again to the driver who gave it back")
 	}

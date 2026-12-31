@@ -2,9 +2,10 @@
   import "../app.css";
   import { beforeNavigate } from "$app/navigation";
   import { updated } from "$app/state";
+  import Dialog from "#lib/Dialog.svelte";
   import Toasts from "#lib/Toasts.svelte";
   import "#lib/Install.svelte"; // keeps Chrome's install offer, which comes once and early, for the install card
-  import { boot } from "#lib/session.svelte.ts";
+  import { boot, leave, signOut } from "#lib/session.svelte.ts";
   import { inTauri, openExternal, schema } from "#lib/api.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
   import "#lib/theme.svelte.ts"; // so "auto" follows the phone switching to dark and back on every page
@@ -41,6 +42,13 @@
 {#if !online}<p class="offline" role="alert" bind:offsetHeight={bar}>{t("Kamu sedang offline. Kami coba sambungkan lagi…")}</p>{/if}
 {@render children()}
 <Toasts />
+<Dialog bind:open={leave.asking} title={t("Masih ada pesanan")}>
+  <p>{t("Pesanan itu tetap berlaku setelah keluar, tapi ponsel ini tidak menerima kabarnya lagi. Kalau tidak jadi, batalkan dulu.")}</p>
+  {#snippet actions()}
+    <button class="btn primary block" onclick={() => (leave.asking = false)}>{t("Kembali")}</button>
+    <button class="btn danger block" onclick={() => ((leave.asking = false), signOut())}>{t("Tetap keluar")}</button>
+  {/snippet}
+</Dialog>
 
 <style>
   /* The test site says so on every screen: its accounts and trips are throwaway ones. */

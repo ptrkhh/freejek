@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon, { type IconName } from "./Icon.svelte";
   import Avatar from "./Avatar.svelte";
-  import { saveProfile, session, signOut } from "./session.svelte";
+  import { askSignOut, saveProfile, session } from "./session.svelte";
   import { lang, setLocale, t } from "./i18n.svelte";
   import { setTheme, theme, type Theme } from "./theme.svelte";
   import { count } from "./donate";
@@ -68,7 +68,7 @@
         </span>
       </li>
       {#if session.user}
-        <li><button onclick={() => { signOut(); open = false; }}><Icon name="logout" />{t("Keluar")}</button></li>
+        <li><button onclick={() => { askSignOut(); open = false; }}><Icon name="logout" />{t("Keluar")}</button></li>
       {/if}
     </ul>
     <p class="muted small">{t("Freejek: ojek dan taksi online tanpa potongan. Seluruh ongkos untuk driver.")}</p>

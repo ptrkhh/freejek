@@ -2,7 +2,7 @@ import type { User } from "@supabase/supabase-js";
 import { android } from "./android";
 import { fj, q, sb } from "./api";
 import { setLocale } from "./i18n.svelte";
-import { keep, keepBookings } from "./kept";
+import { keep, keepBookings, kept, keptBookings } from "./kept";
 import type { Row } from "./types";
 
 export type Config = {
@@ -102,6 +102,15 @@ export function boot() {
 export async function saveProfile(fields: Record<string, unknown>) {
   await q(sb.from("users").update(fields).eq("id", session.user!.id));
   show({ ...session.user!, ...fields });
+}
+
+export const leave = $state({ asking: false }); // the question is in src/routes/+layout.svelte
+
+/** "Keluar": asks first during a ride or before a booked one, as the other person goes on waiting. */
+export function askSignOut() {
+  const id = session.user?.id;
+  if (kept("rider", id) || kept("driver", id) || keptBookings(id).length) leave.asking = true;
+  else signOut();
 }
 
 /** Signs out on this device and opens a page anew. Never returns: that page takes over. */

@@ -49,7 +49,7 @@
 
   {#if stats}
     <div class="grid">
-      <div class="card"><p class="small muted">{t("Perjalanan selesai")}</p><p class="big num">{stats.trips.toLocaleString("id-ID")}</p></div>
+      <div class="card"><p class="small muted">{t("Perjalanan yang selesai")}</p><p class="big num">{stats.trips.toLocaleString("id-ID")}</p></div>
       <div class="card"><p class="small muted">{t("Driver terverifikasi")}</p><p class="big num">{stats.drivers.toLocaleString("id-ID")}</p></div>
       <div class="card wide">
         <p class="small muted">{t("Ongkos yang sampai utuh ke driver")}</p>

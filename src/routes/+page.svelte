@@ -63,7 +63,10 @@
   const kinds: Record<string, string> = { home: "Rumah", work: "Kantor", other: "Tersimpan" };
 
   onMount(() => {
-    if (page.url.searchParams.has("dihapus")) toast(t("Akunmu sudah dihapus."));
+    if (page.url.searchParams.has("dihapus")) {
+      toast(t("Akunmu sudah dihapus."));
+      goto("/", { replaceState: true }); // or every reload says it again
+    }
     // Drivers land on their own screen when they open the app, unless they are riding as a passenger; the menu's
     // "Mode penumpang" link opts out.
     if (page.url.searchParams.has("rider")) localStorage.removeItem("mode");
@@ -81,7 +84,14 @@
     q<Zone[]>(sb.from("zones").select("id,kind,name,center,radius_m"))
       .then((z) => (zones = z))
       .catch(() => {});
-    const visible = () => document.visibilityState === "visible" && refresh();
+    // "Tanya Budi" leaves for WhatsApp from the fare, and a phone short of memory loads this page anew when they return: the
+    // order waits in the draft meanwhile. Not at a sign-out, which hides the body: the next person must not find it.
+    const visible = () => {
+      const seen = document.visibilityState === "visible";
+      if (mode === "quote" && seen) sessionStorage.removeItem("draft");
+      else if (mode === "quote" && !document.body.hidden) sessionStorage.setItem("draft", JSON.stringify({ pickup, dropoff, order }));
+      if (seen) refresh();
+    };
     document.addEventListener("visibilitychange", visible);
     return () => {
       left = true;
@@ -121,8 +131,10 @@
     });
     const latest = last[0];
     const running = latest && active(latest.status);
-    if (running) follow(latest); // at once: the rest is for the next order
-    else if (old && trip?.id === old.id) {
+    if (running) {
+      sessionStorage.removeItem("draft"); // it became this trip
+      follow(latest); // at once: the rest is for the next order
+    } else if (old && trip?.id === old.id) {
       // It ended while the app was closed: what follows says how, if that is news.
       unwatch();
       keep("rider", null);
@@ -201,8 +213,8 @@
     const draft = sessionStorage.getItem("draft");
     if (!draft) return;
     sessionStorage.removeItem("draft");
-    const d = JSON.parse(draft) as { pickup: Place; dropoff: Place; order: Order; fare: number };
-    const send = !!session.user && page.url.searchParams.has("kirim"); // they signed up with "Buat akun dan pesan"
+    const d = JSON.parse(draft) as { pickup: Place; dropoff: Place; order: Order; fare?: number };
+    const send = session.user && page.url.searchParams.has("kirim") && d.fare; // they signed up with "Buat akun dan pesan"
     pickup = d.pickup;
     pickupAuto = false;
     dropoff = d.dropoff;
@@ -211,7 +223,7 @@
     step("quote");
     await getQuote();
     if (!send || !quote || mode !== "quote") return;
-    if (asShown({ ...d.order, fare: d.fare }, order, quote.options)) placeOrder();
+    if (asShown({ ...d.order, fare: send }, order, quote.options)) placeOrder();
     else toast(t("Pesananmu belum terkirim: ongkos atau drivernya baru saja berubah. Cek lagi, lalu pesan."));
   }
 
@@ -484,6 +496,7 @@
   const meShown = $derived(me && shown.pickup && haversine(me, shown.pickup) < 25 ? null : me);
 </script>
 
+<svelte:head><title>Freejek: ojek dan taksi online tanpa potongan</title></svelte:head>
 <svelte:window bind:innerWidth={width} />
 
 <main>
@@ -559,7 +572,7 @@
           </ul>
         {/if}
         {#if first}<p class="promise small"><Icon name="heart" size={16} />{t("Ditawarkan dulu ke {1}", firstName(first.driver_name))}</p>{/if}
-        <p class="promise small"><Icon name="heart" size={16} />{t("0% potongan. Seluruh ongkos untuk driver.")} <a href="/tentang">{t("Kenapa?")}</a></p>
+        <p class="promise small"><Icon name="heart" size={16} /><span>{t("0% potongan. Seluruh ongkos untuk driver.")} <a href="/tentang">{t("Kenapa?")}</a></span></p>
       </div>
     </Sheet>
   {:else if mode === "search"}
@@ -729,10 +742,10 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: wrap;
     color: var(--ink-2);
   }
   .promise :global(svg) {
+    flex: none;
     color: var(--nila);
   }
   .pinned {

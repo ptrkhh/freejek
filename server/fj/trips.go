@@ -288,6 +288,9 @@ func clearDriver(t *store.Record) {
 	if t.GetDateTime("pickup_at").Time().Before(time.Now()) {
 		t.Set("pickup_at", nil)
 	}
+	if t.GetString("preferred_driver") == t.GetString("driver") {
+		t.Set("preferred_driver", nil) // they have had it: the rider mustn't read that this driver is asked first
+	}
 	for _, k := range []string{"driver", "accepted_at", "driver_location", "driver_location_at", "rider_name", "rider_phone",
 		"rider_rating", "rider_rating_count", "driver_name", "driver_phone", "driver_photo", "driver_rating",
 		"driver_rating_count", "driver_trips", "vehicle", "plate", "driver_qris"} {

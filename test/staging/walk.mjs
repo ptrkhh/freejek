@@ -290,7 +290,9 @@ try {
   await f.goto(link);
   await f.getByRole("link", { name: "Pesan ke Dodi" }).click();
   await search(f);
-  await f.getByRole("button", { name: order1 }).click();
+  await f.getByRole("button", { name: order1 }).waitFor({ timeout: 15000 });
+  await f.reload(); // as a phone does that dropped the page while they were in WhatsApp
+  await f.getByRole("button", { name: order1 }).click({ timeout: 15000 });
   await f.waitForURL(/\/masuk\?daftar/, { timeout: 10000 });
   const email = `walk-${tag}-friend@freejek.org`;
   for (const [field, value] of [["[autocomplete=name]", "Tomi Uji"], ["[type=email]", email], ["[type=tel]", "081200000204"], ["[type=password]", password]]) await f.locator(`input${field}:visible`).fill(value);
@@ -301,11 +303,27 @@ try {
   people.push({ role: "friend", sb: friend, email, id: its.user.id, token: its.session.access_token });
   await f.getByText("Mencari driver terdekat").waitFor({ timeout: 30000 });
   await each([f], "17-friend-searching");
+  const leave = async () => {
+    await f.getByRole("button", { name: "Menu" }).click();
+    await f.getByRole("button", { name: "Keluar" }).click();
+  };
+  await leave();
+  await f.getByText("Masih ada pesanan").waitFor({ timeout: 5000 });
+  await each([f], "17b-friend-leaving");
+  await f.getByRole("button", { name: "Kembali" }).click();
   const { data: sent } = await friend.from("trips").select("id,preferred_driver").eq("rider", its.user.id).single();
   trips.push(sent.id);
   if (sent.preferred_driver !== driver.id) throw new Error("the order sent by the sign-up button doesn't ask the driver whose link it was");
   await api(people.at(-1), `trips/${sent.id}/cancel`, {});
   console.log("signing up sends the order");
+  // Signing out from the fare, without a question now, leaves the next person no order that somebody began.
+  await f.getByRole("button", { name: "Tutup" }).click({ timeout: 30000 });
+  await f.getByRole("button", { name: "Mau ke mana?" }).click();
+  await search(f);
+  await leave();
+  await f.getByText("Mau ke mana hari ini?").waitFor({ timeout: 15000 });
+  if (await f.evaluate(() => sessionStorage.getItem("draft"))) throw new Error("signing out left the order somebody began");
+  console.log("asked before signing out during a ride; nothing left of an order begun");
   // With notifications already allowed, signing in registers the browser for pushes, also after signing out.
   const n = await context(null, "notified");
   await n.addInitScript((endpoint) => {
