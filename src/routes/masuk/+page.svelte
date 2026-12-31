@@ -4,6 +4,7 @@
   import AppBar from "#lib/AppBar.svelte";
   import Dialog from "#lib/Dialog.svelte";
   import { inApp, origin, sb, schema } from "#lib/api.ts";
+  import { count } from "#lib/donate.ts";
   import { closed, loadProfile, session } from "#lib/session.svelte.ts";
   import { message } from "#lib/errors.ts";
   import { lang, t } from "#lib/i18n.svelte.ts";
@@ -25,7 +26,9 @@
   let error = $state("");
   let busy = $state(false);
   let forgot = $state(false);
+  let field: HTMLInputElement;
   const order = next === "/" ? JSON.parse(sessionStorage.getItem("draft") ?? "null") : null; // begun signed out, see restoreDraft in ../+page.svelte
+  if (order) count("form_open");
 
   const title = $derived(tab === "in" ? t("Masuk") : driver ? t("Daftar jadi driver") : t("Daftar"));
 
@@ -109,8 +112,12 @@
     {/if}
     <label class="field">
       <span>{t("Kata sandi")}</span>
-      <input type="password" bind:value={password} autocomplete={tab === "in" ? "current-password" : "new-password"} minlength={tab === "up" ? 8 : undefined} required />
+      <input type="password" bind:this={field} bind:value={password} autocomplete={tab === "in" ? "current-password" : "new-password"} minlength={tab === "up" ? 8 : undefined} required />
       {#if tab === "up"}<small>{t("Minimal 8 karakter.")} {#if inApp}{t("Diperlukan lagi saat membuka Freejek di Chrome atau Safari.")}{/if}</small>{/if}
+    </label>
+    <label class="check">
+      <input type="checkbox" onchange={(e) => (field.type = e.currentTarget.checked ? "text" : "password")} />
+      <span>{t("Tampilkan kata sandi")}</span>
     </label>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     <button class="btn primary block" disabled={busy}>

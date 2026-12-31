@@ -560,7 +560,7 @@ func (f *fj) stats(e *Event) error {
 }
 
 // How riders respond to the donation ask; then whether people who don't know Freejek get as far as a fare.
-var counterNames = map[string]bool{"link_open": true, "quote_open": true, "tarif_tap": true, "shown": true, "tapped": true, "snoozed": true, "never": true, "done": true}
+var counterNames = map[string]bool{"link_open": true, "quote_open": true, "form_open": true, "tarif_tap": true, "shown": true, "tapped": true, "snoozed": true, "never": true, "done": true}
 
 var wib = time.FixedZone("WIB", 7*3600)
 
