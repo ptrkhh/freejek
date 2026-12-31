@@ -129,20 +129,23 @@ try {
   const r = await context(monas, "rider");
   await r.goto(link); // signed out: an account is asked for with the order, not before the fare
   await r.getByRole("link", { name: "Pesan ke Dodi" }).click();
-  await r.getByText("Ditawarkan dulu ke Dodi").waitFor({ timeout: 15000 });
-  await each([r], "3a-rider-home");
   const search = async () => {
-    await r.getByRole("button", { name: "Mau ke mana?" }).click();
     await r.locator("input:focus").fill("Grand Indonesia");
     await r.getByRole("button", { name: /Grand Indonesia/ }).first().click();
     await r.getByRole("button", { name: order1 }).waitFor({ timeout: 15000 });
   };
-  await search();
+  const fromHome = async () => {
+    await r.getByRole("button", { name: "Mau ke mana?" }).click();
+    await search();
+  };
+  await search(); // the link goes straight to "where to"
   // Back undoes one step at a time and never leaves Freejek with the order.
   await r.goBack();
   await r.getByRole("textbox", { name: "Tujuan" }).waitFor({ timeout: 5000 });
   await r.goBack();
-  await search();
+  await r.getByText("Ditawarkan dulu ke Dodi").waitFor({ timeout: 15000 });
+  await each([r], "3a-rider-home");
+  await fromHome();
   console.log("Back undoes one step");
   await r.getByRole("button", { name: order1 }).click();
   await r.waitForURL(/\/masuk\?daftar/, { timeout: 10000 });
@@ -154,7 +157,7 @@ try {
     await api(rider, "d/" + link.split("/d/")[1], {});
     // Without the link: the app starts on what the driver nearby drives, and picking your regular picks their vehicle.
     await r.goto(SITE);
-    await search();
+    await fromHome();
     const regular = r.getByLabel("Driver langganan");
     await regular.selectOption(driver.id);
     await r.getByRole("button", { name: /^Motor/ }).click();

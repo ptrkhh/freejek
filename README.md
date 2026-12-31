@@ -90,7 +90,7 @@ DATABASE_URL=$SUPABASE_DB_URL FJ_VALHALLA_URL=https://valhalla1.openstreetmap.de
                                     # app and API on http://127.0.0.1:8090
 npm run dev                         # or: a live-reloading app on http://localhost:1420, API proxied to :8090
 npm test                            # server tests; they download and start their own Postgres
-npm run check                       # type check, and test/geo.mjs
+npm run check                       # type check, and test/*.mjs
 ```
 
 - **Make a driver:** sign up, open *Daftar jadi driver*, fill in the form, then approve it at `/tim` with a staff account (Supabase's dashboard: Table Editor → `users` → `staff`).
