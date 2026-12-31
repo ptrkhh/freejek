@@ -55,7 +55,7 @@
       const mine = ++seq;
       busy = true;
       try {
-        const near = me ?? pickup;
+        const near = me ?? pickup ?? dropoff;
         const found = await fj<Place[]>(`places/search?q=${encodeURIComponent(text)}${near ? `&lat=${near.lat}&lon=${near.lon}` : ""}`);
         if (mine === seq) results = found;
       } catch (e) {
