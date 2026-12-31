@@ -74,6 +74,7 @@
   });
   const days = $derived(Array.from({ length: 8 }, (_, i) => new Date(now + offset * HOUR + i * 24 * HOUR)));
   const later = $derived(order.at !== undefined);
+  const away = $derived(!closed() && !later && !!chosen && option?.drivers_nearby === 0); // nobody near, so not them either
   const at = $derived(order.at?.length === 16 ? Date.parse(order.at + "Z") - offset * HOUR : 0);
   const early = $derived(!!at && at < now + HOUR);
   const far = $derived(at > now + 7 * 24 * HOUR);
@@ -103,7 +104,7 @@
 <div class="stack">
   <div class="row">
     <button class="icon-btn flat" aria-label={t("Kembali")} onclick={onback}><Icon name="back" /></button>
-    <h2 class="grow">{closed() ? t("Ongkos") : t("Pesan Freejek")}</h2>
+    <h2 class="grow">{closed() ? t("Ongkos") : chosen ? t("Pesan ke {1}", firstName(chosen)) : t("Pesan Freejek")}</h2>
   </div>
 
   <div class="route card">
@@ -130,6 +131,14 @@
   {:else if !quote || !option}
     <div class="card skeleton" aria-busy="true" aria-label={t("Menghitung ongkos…")}></div>
   {:else}
+    {#if away && chosen}
+      <!-- Above the fares: on a small screen the rest is behind the order button. -->
+      <p class="small">
+        {t("{1} sedang tidak online di dekatmu. Tanya dulu lewat WhatsApp, atau pesan saja: {1} kami kabari, dan driver lain yang dekat juga ditawari.", firstName(chosen))}
+        <button class="why" onclick={() => askDriver(chosen, pickup.name || t("lokasi saya"), dropoff.name || t("tujuan saya"), option.fare)}>{t("Tanya {1}", firstName(chosen))}</button> ·
+        <button class="why" onclick={plan}>{t("Pesan untuk nanti")}</button>
+      </p>
+    {/if}
     <div class="stack options" role="group" aria-label={t("Kendaraan")}>
       {#each quote.options as o (o.service)}
         <button class="fare" aria-pressed={o.service === option.service} onclick={() => choose(o)}>
@@ -145,15 +154,11 @@
     </div>
     <p class="small muted">
       <strong class="free">{t("Tanpa biaya aplikasi.")}</strong>
-      {#if closed()}<!-- nobody drives yet -->
+      {#if closed() || away}<!-- nobody drives yet, or said above -->
       {:else if later}
         {t("Ongkosnya tetap, kecuali tarif resminya berubah sebelum hari itu. Kalau begitu kami kabari, dan kamu bisa batal.")}
       {:else if option.drivers_nearby > 0}
         {t("{1} driver di sekitar · jemput ± {2}", option.drivers_nearby, minutes(option.pickup_eta_s))}
-      {:else if chosen}
-        {t("{1} sedang tidak online di dekatmu. Tanya dulu lewat WhatsApp, atau pesan saja: {1} kami kabari, dan driver lain yang dekat juga ditawari.", firstName(chosen))}
-        <button class="why" onclick={() => askDriver(chosen, pickup.name || t("lokasi saya"), dropoff.name || t("tujuan saya"), option.fare)}>{t("Tanya {1}", firstName(chosen))}</button> ·
-        <button class="why" onclick={plan}>{t("Pesan untuk nanti")}</button> ·
       {:else}
         {t("Belum ada driver online di dekatmu. Kamu tetap bisa mencoba, atau ajak driver yang biasa mengantarmu.")}
         <button class="why" onclick={inviteDriver}>{t("Ajak driver langgananmu")}</button> ·

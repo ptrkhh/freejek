@@ -16,7 +16,7 @@
   import { toast } from "../toast.svelte";
   import { located, type Trip } from "../types";
 
-  let { trip, onupdate }: { trip: Trip; onupdate: (t: Trip) => void } = $props();
+  let { trip, regular = "", onupdate }: { trip: Trip; regular?: string /* the driver they asked for */; onupdate: (t: Trip) => void } = $props();
 
   let chat = $state(false);
   let unread = $state(0);
@@ -76,7 +76,11 @@
     <div class="radar" aria-hidden="true"><span></span><span></span><Icon name={trip.service} size={28} /></div>
     <h2>{t("Mencari driver terdekat…")}</h2>
     <p class="muted">
-      {trip.offered ? t("Sudah ditawarkan ke {1} driver. Driver yang terdekat ditawari lebih dulu.", trip.offered) : t("Kami sedang mencari driver yang online di sekitarmu.")}
+      {!trip.offered
+        ? t("Kami sedang mencari driver yang online di sekitarmu.")
+        : regular
+          ? t("Sudah ditawarkan ke {1} driver. Kalau {2} sedang bisa, dia yang ditawari lebih dulu.", trip.offered, firstName(regular))
+          : t("Sudah ditawarkan ke {1} driver. Driver yang terdekat ditawari lebih dulu.", trip.offered)}
     </p>
     {#if trip.preferred_driver && !trip.offered}
       <p class="small">{t("Kalau driver langgananmu sedang offline, Freejek mengabarinya sekarang. Boleh juga kamu hubungi sendiri supaya dia online.")}</p>

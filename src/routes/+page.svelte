@@ -22,6 +22,7 @@
   import { firstName, phone as toPhone, when } from "#lib/fmt.ts";
   import { haversine, position } from "#lib/geo.ts";
   import { keep, kept, keptBookings } from "#lib/kept.ts";
+  import { asShown, price } from "#lib/newcomer.ts";
   import { toast } from "#lib/toast.svelte.ts";
   import { active, located, open as openBooking, toPlace, type Booking, type Place, type Quote, type Row, type Trip } from "#lib/types.ts";
 
@@ -73,6 +74,8 @@
     if (old) follow(old); // until load has read the trips: without signal, that takes until there is one
     slow = setTimeout(() => (unread = !!session.user), 3000);
     boot().then(load).then(fromDriverLink);
+    // From a driver's link, the next thing to say is where to. Once the page is in the browser's history, to add a step to it.
+    if (page.url.searchParams.has("d") && !session.user && !page.state.at && !sessionStorage.getItem("draft")) setTimeout(() => mode === "home" && openSearch("dropoff"));
     locate(false);
     q<Zone[]>(sb.from("zones").select("id,kind,name,center,radius_m"))
       .then((z) => (zones = z))
@@ -197,14 +200,18 @@
     const draft = sessionStorage.getItem("draft");
     if (!draft) return;
     sessionStorage.removeItem("draft");
-    const d = JSON.parse(draft) as { pickup: Place; dropoff: Place; order: Order };
+    const d = JSON.parse(draft) as { pickup: Place; dropoff: Place; order: Order; fare: number };
+    const send = !!session.user && page.url.searchParams.has("kirim"); // they signed up with "Buat akun dan pesan"
     pickup = d.pickup;
     pickupAuto = false;
     dropoff = d.dropoff;
     order = { ...order, ...d.order };
     if (order.driver.startsWith(LINK)) await fromLink(order.driver.slice(LINK.length)).catch(() => {});
     step("quote");
-    getQuote();
+    await getQuote();
+    if (!send || !quote || mode !== "quote") return;
+    if (asShown({ ...d.order, fare: d.fare }, order, quote.options)) placeOrder();
+    else toast(t("Pesananmu belum terkirim: ongkos atau drivernya baru saja berubah. Cek lagi, lalu pesan."));
   }
 
   const label = (p: Place) => [p.name, p.address].filter(Boolean).join(", ").slice(0, 200);
@@ -317,13 +324,14 @@
       await boot(); // the config says whether orders are open, before a form shows
       const next = await fj<Quote>("quote", { pickup: { lat: pickup.lat, lon: pickup.lon }, dropoff: { lat: dropoff.lat, lon: dropoff.lon } });
       if (mine !== quoteSeq) return;
-      quote = next;
       if (!counted) count("quote_open");
       counted = true;
       // Until the rider picks: what a driver nearby drives, else their regular driver. With few drivers, the other has nobody.
       if (!order.picked && !order.driver) order.service = next.options.find((o) => o.drivers_nearby)?.service ?? favorites[0]?.service ?? order.service;
       if (!next.options.some((o) => o.service === order.service)) order = { ...order, service: next.options[0].service, driver: "" };
       if (order.pay_with && order.pay_with <= next.options.find((o) => o.service === order.service)!.fare) order.pay_with = 0;
+      next.options.sort((a, b) => +(b.service === order.service) - +(a.service === order.service)); // the chosen one on top: a small screen shows only one
+      quote = next;
     } catch (e) {
       if (mine !== quoteSeq) return;
       problem = message(e);
@@ -343,7 +351,7 @@
   async function placeOrder() {
     if (!pickup || !dropoff || !quote) return;
     if (!session.user) {
-      sessionStorage.setItem("draft", JSON.stringify({ pickup, dropoff, order }));
+      sessionStorage.setItem("draft", JSON.stringify({ pickup, dropoff, order, fare: price(order, quote.options) }));
       return goto("/masuk?daftar&next=/");
     }
     if (!session.user.phone) {
@@ -574,7 +582,7 @@
       </div>
     </Sheet>
   {:else if mode === "quote" && pickup && dropoff}
-    <Sheet bind:height={sheetH} max="62dvh" label={t("Ongkos")}>
+    <Sheet bind:height={sheetH} max="max(62dvh, min(480px, 75dvh))" label={t("Ongkos")}>
       <QuoteSheet
         {pickup}
         {dropoff}
@@ -591,7 +599,7 @@
     </Sheet>
   {:else if mode === "trip" && trip}
     <Sheet bind:height={sheetH} label={t("Perjalanan")}>
-      <TripSheet {trip} onupdate={apply} />
+      <TripSheet {trip} regular={favorites.find((f) => f.driver === trip?.preferred_driver)?.driver_name} onupdate={apply} />
     </Sheet>
   {:else if mode === "done" && trip}
     <Sheet bind:height={sheetH} label={t("Ringkasan perjalanan")}>

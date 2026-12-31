@@ -9,14 +9,14 @@
 
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  import { inTauri, ios } from "./api";
+  import { inApp, inTauri, ios } from "./api";
   import { t } from "./i18n.svelte";
 
   let { why }: { why: string } = $props();
   const installed = inTauri || matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
   let hidden = $state(installed || localStorage.getItem("install") === "no");
   // iPhones have no install button for a site to press, so they get the steps straight away.
-  let steps = $state(ios);
+  let steps = $state(ios || inApp);
 
   async function install() {
     if (!offer) return void (steps = true);
@@ -36,11 +36,14 @@
     <p class="small">{why}</p>
     {#if steps}
       <p class="small">
-        {ios
-          ? t("Ketuk tombol Bagikan (kotak dengan panah ke atas; kalau tidak terlihat, ketuk ⋯ dulu), lalu pilih “Tambah ke Layar Utama”.")
-          : t("Buka menu browser (⋮), lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”.")}
+        {inApp
+          ? t("Tidak bisa dari browser di dalam aplikasi ini. Ketuk ⋯ atau ⋮ di pojok atas, pilih buka di browser, lalu masuk lagi di sana.")
+          : ios
+            ? t("Ketuk tombol Bagikan (kotak dengan panah ke atas; kalau tidak terlihat, ketuk ⋯ dulu), lalu pilih “Tambah ke Layar Utama”.")
+            : t("Buka menu browser (⋮), lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”.")}
       </p>
     {/if}
+    {#if inApp && !ios}<a class="btn primary small block" href="intent://{location.host}/#Intent;scheme=https;end">{t("Buka di browser")}</a>{/if}
     <div class="row">
       {#if !steps}<button class="btn primary small grow" onclick={install}>{t("Pasang")}</button>{/if}
       <button class="btn ghost small grow" onclick={dismiss}>{t("Jangan tampilkan lagi")}</button>
