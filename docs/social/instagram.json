@@ -850,13 +850,13 @@
     "when": "2027-01-23 19:00",
     "reel": "reel-tanya",
     "cover_ms": 1000,
-    "caption": "Tiap ada aplikasi ojol baru, janjinya bagus semua. Coba tanya lima hal ini dulu, ke aplikasi mana pun.\n\nKami jawab duluan. Ongkos Rp 10.000, Anda terima Rp 10.000, langsung dari penumpang, tunai atau ke QRIS Anda. Order dilewatkan, nggak ada sanksinya. Asuransi kecelakaan belum ada. Order juga masih sangat sedikit, jadi aplikasi Anda yang sekarang jangan ditutup.\n\nMenurut Anda, pertanyaan keenam harusnya apa?\n\nKalau cocok, daftarnya di freejek.org/driver.\n\n#ojol #driverojol",
+    "caption": "Tiap ada aplikasi ojol baru, janjinya bagus semua. Coba tanya lima hal ini dulu, ke aplikasi mana pun.\n\nKami jawab duluan. Ongkos Rp 10.000, Anda terima Rp 10.000, langsung dari penumpang, tunai atau ke QRIS Anda. Order dilewatkan, nggak ada sanksinya. Asuransi kecelakaan belum ada. Kami juga belum bisa menjanjikan order, jadi aplikasi Anda yang sekarang jangan ditutup.\n\nMenurut Anda, pertanyaan keenam harusnya apa?\n\nKalau cocok, daftarnya di freejek.org/driver.\n\n#ojol #driverojol",
     "alt": "Video 18 detik, gambar bergerak tanpa suara orang. Untuk driver: Mau daftar aplikasi ojol baru? Tanya lima hal ini dulu. Freejek jawab duluan. Ongkos Rp 10.000, saya terima berapa? Rp 10.000. Uangnya masuk kapan? Langsung dari penumpang. Order saya lewatkan, kena sanksi? Nggak. Ada asuransi kecelakaan? Belum ada. Ordernya banyak? Belum, kami baru mulai. Penutup di latar biru: Dua jawaban kami masih “belum”. Aplikasi Anda yang sekarang, jawabannya apa? Daftar: freejek.org/driver.",
     "sources": [
       "https://freejek.org/driver",
       "https://freejek.org/bantuan",
       "https://freejek.org/syarat"
     ],
-    "recheck": "Asuransi masih belum ada, order masih sedikit, dan melewatkan order masih tanpa sanksi (freejek.org/bantuan, freejek.org/syarat). Kalau ada yang berubah, ubah \"answers\" di reels.cjs dan buat ulang videonya."
+    "recheck": "Asuransi masih belum ada, order belum bisa dijanjikan, dan melewatkan order masih tanpa sanksi (freejek.org/bantuan, freejek.org/syarat). Kalau ada yang berubah, ubah \"answers\" di reels.cjs dan buat ulang videonya."
   }
 ]

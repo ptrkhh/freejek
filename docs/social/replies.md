@@ -81,7 +81,7 @@ The last one is only true if you type the replies yourself, so change the exampl
 > Anda narik motor? Kalau yang menangguhkan sistem otomatis, aplikator wajib kasih alasan yang jelas dan cara mengajukan keberatan (Perpres 27/2026, pasal 16). Ajukan lewat pusat pengaduannya, simpan buktinya. Mereka wajib menanggapi paling lama 7 hari.
 
 **8. Someone looks for an app with a smaller cut.**
-> Kami salah satunya. Di Freejek potongannya nol, penumpang bayar langsung ke Anda. Tapi kami baru mulai dan ordernya masih sangat sedikit, jadi aplikasi yang sekarang jangan ditutup. Kalau mau lihat: freejek.org/driver
+> Kami salah satunya. Di Freejek potongannya nol, penumpang bayar langsung ke Anda. Tapi kami baru mulai dan belum bisa menjanjikan order, jadi aplikasi yang sekarang jangan ditutup. Kalau mau lihat: freejek.org/driver
 
 **Where the facts come from:** number 6 from [Bank Indonesia](https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/cara-memastikan-pembayaran-qris-benar-benar-masuk.aspx), number 7 from the [text of Perpres 27/2026](https://regulation-db.justisio.com/peraturan-presiden/pemerintah-pusat/2026/27/PERPRES-27-2026.pdf), both opened in December 2026. New ministry rules are due by 31 December 2026, so check number 7 again before you use it.
 
