@@ -60,7 +60,7 @@ Made on 25 Dec 2026 as one set, to be sent in this order; the times are planned,
 | `ig-12` | [Published 26 Dec](https://www.instagram.com/p/DhaYvevoUx5/) | Drivers can sign up |
 | `ig-6`, `ig-8` | Published again 27 Dec ([ig-6](https://www.instagram.com/p/Dhb65NIjYDF/), [ig-8](https://www.instagram.com/p/Dhb65NojVjM/)) | What reaches the driver: the union SPAI's example, 29% gone; an example fare in Jakarta. The first versions said that rides weren't open |
 | `ig-10-1` to `ig-10-5` | [Published 29 Dec](https://www.instagram.com/p/DhiCR6TIGOP/) | Carousel: how to sign up as a driver. Pin it in the app |
-| `ig-11` | 31 Dec, 12:00 | How do you get home on New Year's Eve? |
+| `ig-11` | [Published 31 Dec](https://www.instagram.com/p/DhmbwPajfrQ/) | How do you get home on New Year's Eve? |
 
 From 2 January there is one a day, see [the queue](#the-queue-january-2027).
 

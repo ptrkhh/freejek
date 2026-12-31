@@ -164,7 +164,6 @@
   },
   {
     "file": "ig-10",
-    "publish": "2026-12-29 19:00 WIB",
     "pinned": true,
     "art": "route",
     "slides": [
@@ -216,7 +215,6 @@
   },
   {
     "file": "ig-11",
-    "publish": "2026-12-31 12:00 WIB",
     "bg": "blue",
     "art": "newyear",
     "small": "31 Desember",
