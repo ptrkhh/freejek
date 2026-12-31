@@ -98,14 +98,16 @@ func (f *fj) sweep() {
 
 // handBack gives an accepted trip whose driver went silent to the search again, and takes the driver offline.
 func (f *fj) handBack(id string) {
-	var rider, driver, name, plate string
+	var driver, name, plate string
+	var t *store.Record
 	err := f.app.RunInTransaction(func(tx *store.DB) error {
 		driver = ""
-		t, err := tx.FindRecordById("trips", id)
+		var err error
+		t, err = tx.FindRecordById("trips", id)
 		if err != nil || t.GetString("status") != "accepted" || time.Since(heard(t)) < patience(t) {
 			return err
 		}
-		rider, driver, name, plate = t.GetString("rider"), t.GetString("driver"), t.GetString("driver_name"), t.GetString("plate")
+		driver, name, plate = t.GetString("driver"), t.GetString("driver_name"), t.GetString("plate")
 		clearDriver(t)
 		t.Set("status", "requested")
 		if err := tx.Save(t); err != nil {
@@ -127,7 +129,7 @@ func (f *fj) handBack(id string) {
 	}
 	f.app.Logger().Warn("a silent driver lost their trip", "trip", id, "driver", driver)
 	f.dispatch(id)
-	f.notify(rider, "driver_lost", "/", 10*time.Minute)
+	f.notifyRider(t, "driver_lost", 10*time.Minute)
 	f.notify(driver, "handed_over", "/driver", time.Hour)
 	f.notifyStaff("staff_handed", name, plate)
 }

@@ -5,7 +5,7 @@
   import { message } from "../errors";
   import { session } from "../session.svelte";
   import { t } from "../i18n.svelte";
-  import { km, rupiah, when } from "../fmt";
+  import { km, rupiah, time, when } from "../fmt";
   import { toast } from "../toast.svelte";
   import { haversine } from "../geo";
   import type { Point } from "../Map.svelte";
@@ -90,6 +90,7 @@
   {#if offer.payment === "cash" && offer.pay_with > offer.fare}
     <p class="small change">{t("Penumpang bayar {1}. Siapkan kembalian {2}.", rupiah(offer.pay_with), rupiah(offer.pay_with - offer.fare))}</p>
   {/if}
+  {#if offer.pickup_at}<p class="small change">{t("Penumpang minta dijemput pukul {1}. Sebelum jam itu dia belum tentu siap.", time(offer.pickup_at))}</p>{/if}
   {#if offer.favorite}<p class="fav small"><Icon name="heart" size={16} />{t("Penumpang langganan Anda")}</p>{/if}
 
   <ol class="legs">

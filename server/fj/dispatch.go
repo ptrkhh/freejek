@@ -262,7 +262,7 @@ func (f *fj) offer(trip *store.Record, km float64, only string, standby, again b
 			o.Set("expires_at", store.NowDateTime().Add(span))
 			o.Set("pickup_m", int(haversine(d.Location, pickup)))
 			o.Set("favorite", only != "")
-			for _, k := range []string{"service", "pickup", "pickup_address", "pickup_note", "dropoff", "dropoff_address", "route", "distance_m", "fare", "surge", "payment", "pay_with"} {
+			for _, k := range []string{"service", "pickup", "pickup_address", "pickup_note", "dropoff", "dropoff_address", "route", "distance_m", "fare", "surge", "payment", "pay_with", "pickup_at"} {
 				o.Set(k, t.Get(k))
 			}
 			if rider != nil {
@@ -436,7 +436,7 @@ func (f *fj) expire(id string) {
 	if err != nil {
 		f.app.Logger().Error("dispatch: expiring failed", "trip", id, "error", err)
 	} else if rider != "" {
-		f.notify(rider, "expired", "/", time.Hour)
+		f.notifyRider(t, "expired", time.Hour)
 		f.mu.Lock()
 		tell := time.Since(f.unserved) > 30*time.Minute // /tim lists them all, and one alert each would bury an SOS
 		if tell {

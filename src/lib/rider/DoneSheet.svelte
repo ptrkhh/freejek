@@ -8,7 +8,7 @@
   import { q, sb } from "../api";
   import { session } from "../session.svelte";
   import { t } from "../i18n.svelte";
-  import { dateTime, firstName, km, rupiah } from "../fmt";
+  import { dateTime, firstName, km, rupiah, time } from "../fmt";
   import { asked, count, mayAsk, never, snooze } from "../donate";
   import { enablePush, pushState } from "../session.svelte";
   import { askDriver, inviteDriver } from "../share";
@@ -84,7 +84,7 @@
       <span class="tick off" aria-hidden="true"><Icon name="x" size={30} /></span>
       {#if trip.status === "expired"}
         <h2>{t("Belum ada driver yang menerima")}</h2>
-        <p class="muted">{trip.preferred_driver ? t("Driver langgananmu sedang offline atau belum sempat menjawab. Tanyakan kapan dia bisa, lalu pesan lagi.") : t("Freejek masih baru, jadi belum banyak driver yang online. Coba lagi sebentar lagi, atau ajak driver yang biasa mengantarmu: di sini ongkosnya utuh untuk dia, dan pesananmu bisa ditawarkan kepadanya lebih dulu.")}</p>
+        <p class="muted">{trip.pickup_at ? t("Drivermu tidak jadi datang, dan belum ada penggantinya untuk pukul {1}. Cari lagi sekarang, atau mendekati jam itu.", time(trip.pickup_at)) : trip.preferred_driver ? t("Driver langgananmu sedang offline atau belum sempat menjawab. Tanyakan kapan dia bisa, lalu pesan lagi.") : t("Freejek masih baru, jadi belum banyak driver yang online. Coba lagi sebentar lagi, atau ajak driver yang biasa mengantarmu: di sini ongkosnya utuh untuk dia, dan pesananmu bisa ditawarkan kepadanya lebih dulu.")}</p>
       {:else if trip.cancelled_by === "rider"}
         <h2>{t("Pesanan dibatalkan")}</h2>
         <p class="muted">{t("Kamu membatalkan pesanan ini. Tidak ada biaya apa pun.")}</p>

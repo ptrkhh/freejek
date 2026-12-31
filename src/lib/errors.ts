@@ -24,6 +24,7 @@ const messages: Record<string, string> = {
   too_far_ahead: "Pilih waktu paling lama 7 hari dari sekarang.",
   driver_unavailable: "Driver ini sedang tidak bisa menerima pesanan. Pilih driver lain, atau pesan untuk sekarang.",
   too_many_bookings: "Pesanan untuk nanti sudah terlalu banyak: maksimal 3 sekaligus dan 10 sehari.",
+  already_booked: "Kamu sudah memesan driver ini untuk jam itu. Lihat di menu, Pesanan untuk nanti. Kalau mau mengubahnya, batalkan dulu yang itu.",
   booking_changed: "Pesanan ini sudah berubah. Cek statusnya yang terbaru.",
   overlap: "Terlalu dekat dengan pesanan lain yang sudah Anda terima, pukul {1}, {2}.",
   not_yet: "Belum waktunya. Berangkat bisa mulai 90 menit sebelum waktu jemput.",

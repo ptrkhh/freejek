@@ -13,6 +13,8 @@ import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.NotificationManagerCompat
 
+private val SITES = listOf("https://freejek.org", "https://staging.freejek.org")
+
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -20,14 +22,19 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onWebViewCreate(webView: WebView) {
-    webView.addJavascriptInterface(Bridge(), "FreejekAndroid")
+    webView.addJavascriptInterface(Bridge(webView), "FreejekAndroid")
   }
 
-  /** What src/lib/android.ts calls. */
-  inner class Bridge {
+  /** What src/lib/android.ts calls. Android offers it to every page and frame, so it acts for Freejek's own pages only. */
+  inner class Bridge(private val webView: WebView) {
     private var origin: String? = null // set while online
     private var key = ""
     private var watching = false
+
+    /** On the main thread, the only one that may ask the web view where it is. */
+    private fun ours(act: (site: String) -> Unit) = runOnUiThread {
+      SITES.find { webView.url?.startsWith("$it/") == true }?.let(act)
+    }
 
     private fun service() = Intent(this@MainActivity, DriverService::class.java)
 
@@ -47,19 +54,20 @@ class MainActivity : TauriActivity() {
 
     private fun may(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
+    /** The site is the one the web view shows, whatever the page says. */
     @JavascriptInterface
-    fun online(origin: String, key: String) = runOnUiThread {
+    fun online(said: String, key: String) = ours { site ->
       awake(watching)
-      if (!may(Manifest.permission.ACCESS_FINE_LOCATION) && !may(Manifest.permission.ACCESS_COARSE_LOCATION)) return@runOnUiThread
+      if (!may(Manifest.permission.ACCESS_FINE_LOCATION) && !may(Manifest.permission.ACCESS_COARSE_LOCATION)) return@ours
       if (Build.VERSION.SDK_INT >= 33 && !may(Manifest.permission.POST_NOTIFICATIONS))
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) {}
-      this.origin = origin
+      origin = site
       this.key = key
       start()
     }
 
     @JavascriptInterface
-    fun offline() = runOnUiThread {
+    fun offline() = ours {
       awake(false)
       stopService(service())
       origin = null
@@ -70,9 +78,9 @@ class MainActivity : TauriActivity() {
     fun rings() = NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()
 
     @JavascriptInterface
-    fun open(url: String) = runOnUiThread {
+    fun open(url: String) = ours {
       val uri = Uri.parse(url)
-      if (uri.scheme !in setOf("https", "tel", "sms", "mailto")) return@runOnUiThread
+      if (uri.scheme !in setOf("https", "tel", "sms", "mailto")) return@ours
       try {
         startActivity(Intent(Intent.ACTION_VIEW, uri))
       } catch (e: ActivityNotFoundException) { // a tablet without a dialer
@@ -80,7 +88,7 @@ class MainActivity : TauriActivity() {
     }
 
     @JavascriptInterface
-    fun watching(on: Boolean) = runOnUiThread {
+    fun watching(on: Boolean) = ours {
       watching = on
       if (!on) awake(false)
       start()

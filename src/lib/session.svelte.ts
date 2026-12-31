@@ -32,8 +32,9 @@ export const session = $state({ user: cached(), config: null as Config | null })
 /** No rides and no driver sign-up yet: the site is a preview. */
 export const closed = () => !!session.config?.closed && session.config.closed !== "car";
 
-function show(user: Row | null) {
-  const arrived = user && user.id !== session.user?.id;
+function show(user: Row | null, to?: string): Promise<never> | void {
+  const last = session.user;
+  const arrived = user && user.id !== last?.id;
   session.user = user;
   if (user) localStorage.setItem("fj.user", JSON.stringify(user));
   else {
@@ -43,6 +44,14 @@ function show(user: Row | null) {
     keep("driver", null);
     keepBookings([]);
     android?.offline(); // or its service goes on sending where this phone is
+    if (last) {
+      // What is on the screen was theirs too: load the page anew, and let nothing that waits for this go on meanwhile.
+      // Only when somebody was signed in: an order begun signed out stays, and the new page finds nobody and rests.
+      document.body.hidden = true; // the new page can take seconds
+      if (to) location.replace(to);
+      else location.reload();
+      return new Promise(() => {});
+    }
   }
   if (arrived) renewPush();
 }
@@ -64,13 +73,13 @@ export async function loadProfile(user?: User | null) {
   }
   if (!user) return show(null);
   const row = await q(sb.from("users").select().eq("id", user.id).maybeSingle()).catch(() => undefined);
-  if (row !== undefined) show(row && { ...row, email: user.email ?? "" });
+  if (row !== undefined) return show(row && { ...row, email: user.email ?? "" });
 }
 
 // Sign-ins, sign-outs and token refreshes, also from other tabs. Deferred: supabase-js holds a lock while this runs,
 // and a query from inside it would wait on that lock.
 sb.auth.onAuthStateChange((event, s) => {
-  if (event !== "INITIAL_SESSION") setTimeout(() => (s ? loadProfile(s.user) : show(null)));
+  if (event !== "INITIAL_SESSION") setTimeout(() => (s ? loadProfile(s.user) : leaving || show(null)));
 });
 
 let booted: Promise<void> | undefined;
@@ -78,6 +87,8 @@ let booted: Promise<void> | undefined;
 export function boot() {
   booted ??= (async () => {
     await loadProfile();
+    // A sign-in that ended by itself, or a sign-out that was cut off, left this phone registered for that person's pushes.
+    if (!session.user) unsubscribePush().catch(() => {});
     const l = session.user?.locale;
     if (l === "id" || l === "en") setLocale(l);
     session.config = await fj<Config>("config").catch(() => null);
@@ -93,22 +104,20 @@ export async function saveProfile(fields: Record<string, unknown>) {
   show({ ...session.user!, ...fields });
 }
 
-export async function signOut() {
+/** Signs out on this device and opens a page anew. Never returns: that page takes over. */
+export async function signOut(to = "/") {
   leaving = true;
-  // A registration still on its way would arrive after the removal and outlive it. Not for long: it may never finish.
-  await Promise.race([renewing, new Promise((r) => setTimeout(r, 3000))]);
-  await unsubscribePush().catch(() => {});
-  await sb.auth.signOut({ scope: "local" }); // this device only, as before
-  show(null);
-  leaving = false;
+  const soon = (p?: Promise<unknown>) => Promise.race([p, new Promise((r) => setTimeout(r, 3000))]); // without signal it may never finish
+  await soon(renewing); // a registration still on its way would arrive after the removal and outlive it
+  await soon(unsubscribePush().catch(() => {}));
+  await soon(sb.auth.signOut({ scope: "local" })); // this device only; it forgets the sign-in before it tells the server
+  await show(null, to);
 }
 
 async function unsubscribePush() {
   const sub = await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription();
-  if (sub) {
-    await fj("push", { endpoint: sub.endpoint }, "DELETE");
-    await sub.unsubscribe();
-  }
+  // Either is enough, so neither waits for the other: the server drops the row of a browser that no longer takes pushes.
+  if (sub) await Promise.allSettled([sub.unsubscribe(), session.user && fj("push", { endpoint: sub.endpoint }, "DELETE")]);
 }
 
 /** Asks for notification permission and registers this browser for pushes. False when not possible here. */
