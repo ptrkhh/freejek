@@ -105,7 +105,7 @@ This prints what should be sent now. After sending, put the post's address in `s
 
 - **`recheck`:** a fact that can change, such as the new fare decree. Look it up before sending; if it is no longer true, correct the post or leave it out.
 - **`rain`:** meant for the first evening of heavy rain in Jakarta, one per account per evening; the date is the fallback. Never during a flood with victims.
-- **Eight short videos** (`reel`) go out at 19:00: 2, 4, 7, 10, 12, 14, 18 and 23 January. Accounts without followers are shown to strangers through these, so the same video also goes to the Facebook page and to Threads.
+- **Eight short videos** (`reel`) go out at 19:00 on Instagram and Threads: 2, 4, 7, 10, 12, 14, 18 and 23 January. Accounts without followers are shown to strangers through these. On the Facebook page the same videos go out at 12:00; six are scheduled there (`facebook` is their number), `reel-ongkos` and `reel-tanya` are sent on the day after their `recheck`.
 - **Refill before 28 January 2027.** Facebook schedules at most 30 days ahead.
 - **Answering others** brings more than another post: [replies.md](replies.md), ten minutes a day.
 
