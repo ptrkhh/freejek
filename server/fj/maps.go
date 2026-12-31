@@ -2,6 +2,7 @@ package fj
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/ptrkhh/freejek/server/store"
 )
@@ -44,18 +46,27 @@ func (f *fj) valhalla(ctx context.Context, service string, a, b store.GeoPoint) 
 		costing, options = "auto", map[string]any{"use_tolls": 0} // tolls aren't in the fare, so the priced route avoids them
 	}
 	streets := map[string]string{"max_road_class": "trunk"} // a pin beside a toll road would otherwise start or end on it
-	body, _ := json.Marshal(map[string]any{
-		"locations":       []map[string]any{{"lat": a.Lat, "lon": a.Lon, "search_filter": streets}, {"lat": b.Lat, "lon": b.Lon, "search_filter": streets}},
-		"costing":         costing,
-		"costing_options": map[string]any{costing: options},
-		"directions_type": "none",
-	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, f.cfg.ValhallaURL+"/route", bytes.NewReader(body))
-	if err != nil {
-		return route{}, err
+	try := func(radius int) (*http.Response, error) {
+		body, _ := json.Marshal(map[string]any{
+			"locations": []map[string]any{{"lat": a.Lat, "lon": a.Lon, "search_filter": streets, "radius": radius},
+				{"lat": b.Lat, "lon": b.Lon, "search_filter": streets, "radius": radius}},
+			"costing":         costing,
+			"costing_options": map[string]any{costing: options},
+			"directions_type": "none",
+		})
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, f.cfg.ValhallaURL+"/route", bytes.NewReader(body))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		return f.web.Do(req)
 	}
-	req.Header.Set("Content-Type", "application/json")
-	res, err := f.web.Do(req)
+	res, err := try(0)
+	if err == nil && res.StatusCode == http.StatusBadRequest {
+		// The nearest road can be an island, such as the car park of Rawa Buntu station: take any road within 100 m.
+		res.Body.Close()
+		res, err = try(100)
+	}
 	if err != nil {
 		return route{}, err
 	}
@@ -80,6 +91,132 @@ type place struct {
 	Address string  `json:"address"`
 	Lat     float64 `json:"lat"`
 	Lon     float64 `json:"lon"`
+	street  bool
+	main    bool // a main road
+}
+
+// shorthand is what riders type for names that OpenStreetMap spells out, or spells differently.
+var shorthand = map[string]string{
+	"gatsu": "gatot subroto", "pn": "pengadilan negeri", "puspem": "pusat pemerintahan",
+	"smpn": "smp negeri", "sman": "sma negeri", "smkn": "smk negeri", "umn": "universitas multimedia nusantara", "prasmul": "prasetiya mulya",
+	"unpam": "universitas pamulang", "umt": "universitas muhammadiyah tangerang",
+	"tj": "tanjung", "tlk": "teluk", "tmn": "taman", "kb": "kebon", "kp": "kampung", "psr": "pasar",
+	"rspp": "rs pusat pertamina", "cipto": "rscm", "omni": "emc", "soetta": "bandara soekarno hatta", "whoosh": "stasiun halim",
+	"gi": "grand indonesia", "pi": "plaza indonesia", "pim": "pondok indah mall", "ta": "mall taman anggrek", "cp": "central park mall",
+	"sms": "summarecon mall serpong", "mkg": "mall kelapa gading", "moi": "mall of indonesia", "bxc": "bintaro xchange",
+	"kokas": "kota kasablanka", "gancit": "gandaria city", "sency": "senayan city", "penvil": "pejaten village", "mangdu": "mangga dua",
+	"alsut": "alam sutera", "sutra": "sutera", "tangsel": "tangerang selatan", "pik": "pantai indah kapuk", "benhil": "bendungan hilir",
+}
+
+// titles in a street's name are written in ten ways, or left out ("Jl. Jend. Sudirman", "Jalan MH Thamrin").
+var titles = strings.Fields("jend jendral jenderal letjen mayjen brigjen dr prof ir kh hr mh hos")
+
+// numbering goes with a house number.
+var numbering = strings.Fields("no nomor km kav rt rw")
+
+// kinds are words for a sort of place: its name on OpenStreetMap often has another word for it, or none. With the tag
+// "stasiun pasar minggu" finds "Pasar Minggu", not "Stasiun Pasar Minggu Baru".
+var kinds = map[string]string{
+	"stasiun": "railway:station", "st": "railway:station", "krl": "railway:station", "mrt": "railway:station", "lrt": "railway:station",
+	"rs": "amenity:hospital", "rsu": "amenity:hospital", "sakit": "amenity:hospital", "rumah": "", "masjid": "amenity:place_of_worship",
+	"jalan": "", "gang": "", "raya": "", "halte": "", "busway": "", "mall": "", "hotel": "", "apartemen": "",
+	"kampus": "", "perumahan": "", "komplek": "", "cluster": "", "gedung": "", "kantor": "",
+}
+
+// spelling is what riders and OpenStreetMap both write in more than one way.
+var spelling = map[string]string{"jl": "jalan", "jln": "jalan", "mal": "mall", "apartment": "apartemen"}
+
+func nameWords(s string) []string {
+	s = strings.NewReplacer("'", "", "’", "", "`", "").Replace(strings.ToLower(s)) // Al-A'zhom
+	words := strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	for i, w := range words {
+		words[i] = first(spelling[w], w)
+	}
+	return words
+}
+
+type ask struct{ q, tag string }
+
+// asks lists what to ask Photon for a typed search, best first: the name among places of the kind typed; abbreviations
+// written out and titles left out; as typed; without house numbers (words); without the kind of place; and two words as
+// one ("ki samaun" is Jalan Kisamaun).
+func asks(q string) (list []ask, words string) {
+	typed := nameWords(q)
+	var full, bare, name []string
+	tag := ""
+	for _, t := range typed {
+		if contains(titles, t) {
+			continue
+		}
+		for _, w := range strings.Fields(first(shorthand[t], t)) {
+			full = append(full, w)
+			if contains(numbering, w) || strings.ContainsAny(w, "0123456789") {
+				continue
+			}
+			bare = append(bare, w)
+			if k, ok := kinds[w]; ok {
+				tag = first(k, tag)
+			} else {
+				name = append(name, w)
+			}
+		}
+	}
+	words = strings.Join(bare, " ")
+	if tag != "" {
+		list = append(list, ask{strings.Join(name, " "), tag})
+	}
+	list = append(list, ask{q: strings.Join(full, " ")}, ask{q: strings.Join(typed, " ")}, ask{q: words}, ask{q: strings.Join(name, " ")})
+	if len(name) == 2 {
+		list = append(list, ask{q: name[0] + name[1]})
+	}
+	return slices.DeleteFunc(slices.Compact(list), func(a ask) bool { return a.q == "" }), words
+}
+
+// has tells whether a name has all words of ask, in any order. Half-typed words count.
+func has(name, ask string) bool {
+	words := nameWords(name)
+	return !slices.ContainsFunc(strings.Fields(ask), func(a string) bool {
+		return !slices.ContainsFunc(words, func(w string) bool { return strings.HasPrefix(w, a) })
+	})
+}
+
+// inOrder tells whether a name has all words of ask in that order.
+func inOrder(name, ask string) bool {
+	left := strings.Fields(ask)
+	for _, w := range nameWords(name) {
+		if len(left) > 0 && strings.HasPrefix(w, left[0]) {
+			left = left[1:]
+		}
+	}
+	return len(left) == 0
+}
+
+// nearFirst reorders the places whose name has ask, among themselves: 5 km weigh as much as one place in
+// Photon's order, which prefers an exact name 30 km away. Main roads go before alleys with the same name.
+func nearFirst(found []place, ask string, rider *store.GeoPoint) {
+	type hit struct {
+		place
+		weight float64
+	}
+	var at []int
+	var hits []hit
+	for i, p := range found {
+		if !inOrder(p.Name, ask) {
+			continue
+		}
+		h := hit{p, float64(i)}
+		if rider != nil {
+			h.weight += haversine(*rider, store.GeoPoint{Lat: p.Lat, Lon: p.Lon}) / 5000
+		}
+		if p.main && strings.HasPrefix(ask, "jalan ") {
+			h.weight -= 5
+		}
+		at, hits = append(at, i), append(hits, h)
+	}
+	slices.SortStableFunc(hits, func(a, b hit) int { return cmp.Compare(a.weight, b.weight) })
+	for n, i := range at {
+		found[i] = hits[n].place
+	}
 }
 
 func (f *fj) placeSearch(e *Event) error {
@@ -87,12 +224,41 @@ func (f *fj) placeSearch(e *Event) error {
 	if len([]rune(q)) < 2 || len(q) > 100 {
 		return e.JSON(http.StatusOK, []place{})
 	}
-	v := url.Values{"q": {q}, "limit": {"15"}, "bbox": {"94.5,-11.5,141.5,6.5"}}
+	const indonesia = "94.5,-11.5,141.5,6.5"
+	v := url.Values{"limit": {"50"}, "bbox": {indonesia}}
+	var rider *store.GeoPoint
 	if p, ok := queryPoint(e); ok {
+		rider = &p
 		v.Set("lat", strconv.FormatFloat(p.Lat, 'f', 5, 64))
 		v.Set("lon", strconv.FormatFloat(p.Lon, 'f', 5, 64))
+		v.Set("bbox", fmt.Sprintf("%.5f,%.5f,%.5f,%.5f", p.Lon-0.5, p.Lat-0.5, p.Lon+0.5, p.Lat+0.5)) // rides end within 50 km
 	}
-	return f.photon(e, "/api?"+v.Encode())
+	list, words := asks(q)
+	for _, a := range list {
+		v.Set("q", a.q)
+		v.Del("osm_tag")
+		if a.tag != "" {
+			v.Set("osm_tag", a.tag)
+		}
+		found, err := f.photon(e.Request.Context(), "/api?"+v.Encode())
+		if err != nil {
+			return reply(e, err)
+		}
+		if slices.ContainsFunc(found, func(p place) bool { return has(p.Name+" "+p.Address, a.q) }) {
+			nearFirst(found, a.q, rider)
+			return e.JSON(http.StatusOK, found[:min(len(found), 8)])
+		}
+	}
+	// Nothing near has it all: a typo, another name for the place, or a place far away. Photon also finds names that are
+	// nearly the same.
+	v.Del("osm_tag")
+	v.Set("q", first(words, q))
+	v.Set("bbox", indonesia)
+	found, err := f.photon(e.Request.Context(), "/api?"+v.Encode())
+	if err != nil {
+		return reply(e, err)
+	}
+	return e.JSON(http.StatusOK, found[:min(len(found), 8)])
 }
 
 func (f *fj) placeReverse(e *Event) error {
@@ -102,7 +268,11 @@ func (f *fj) placeReverse(e *Event) error {
 	}
 	// Only buildings, streets and places: else the nearest name can be a neighbourhood ("RW 05"), useless to a driver.
 	v := url.Values{"lat": {strconv.FormatFloat(p.Lat, 'f', 6, 64)}, "lon": {strconv.FormatFloat(p.Lon, 'f', 6, 64)}, "limit": {"1"}, "layer": {"house", "street", "other"}}
-	return f.photon(e, "/reverse?"+v.Encode())
+	found, err := f.photon(e.Request.Context(), "/reverse?"+v.Encode())
+	if err != nil {
+		return reply(e, err)
+	}
+	return e.JSON(http.StatusOK, found)
 }
 
 func queryPoint(e *Event) (store.GeoPoint, bool) {
@@ -113,19 +283,23 @@ func queryPoint(e *Event) (store.GeoPoint, bool) {
 	return p, err1 == nil && err2 == nil && inIndonesia(p)
 }
 
-// photon proxies a Photon (OpenStreetMap) search, so riders' devices never talk to the geocoder directly.
-func (f *fj) photon(e *Event, path string) error {
+// notToRide leaves out what has a name but no kerb: toll roads and their exits, rail lines and rivers.
+const notToRide = "&osm_tag=!highway:motorway&osm_tag=!highway:motorway_link&osm_tag=!highway:motorway_junction" +
+	"&osm_tag=!railway:rail&osm_tag=!railway:light_rail&osm_tag=!railway:subway&osm_tag=!waterway"
+
+// photon asks our Photon (OpenStreetMap) server, so riders' devices never talk to the geocoder directly.
+func (f *fj) photon(ctx context.Context, path string) ([]place, error) {
 	if f.cfg.PhotonURL == "" {
-		return reply(e, fail(http.StatusServiceUnavailable, "search_off"))
+		return nil, fail(http.StatusServiceUnavailable, "search_off")
 	}
-	req, err := http.NewRequestWithContext(e.Request.Context(), http.MethodGet, f.cfg.PhotonURL+path, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.cfg.PhotonURL+path+notToRide, nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	req.Header.Set("User-Agent", "Freejek (https://freejek.org)")
 	res, err := f.web.Do(req)
 	if err != nil {
-		return reply(e, fail(http.StatusBadGateway, "search_failed"))
+		return nil, fail(http.StatusBadGateway, "search_failed")
 	}
 	defer res.Body.Close()
 	var fc struct {
@@ -135,7 +309,7 @@ func (f *fj) photon(e *Event, path string) error {
 		}
 	}
 	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&fc) != nil {
-		return reply(e, fail(http.StatusBadGateway, "search_failed"))
+		return nil, fail(http.StatusBadGateway, "search_failed")
 	}
 	out := []place{}
 	for _, ft := range fc.Features {
@@ -156,16 +330,18 @@ func (f *fj) photon(e *Event, path string) error {
 		if name == "" && len(parts) > 0 {
 			name, parts = parts[0], parts[1:]
 		}
-		p := place{Name: name, Address: strings.Join(parts, ", "), Lat: ft.Geometry.Coordinates[1], Lon: ft.Geometry.Coordinates[0]}
+		p := place{Name: name, Address: strings.Join(parts, ", "), Lat: ft.Geometry.Coordinates[1], Lon: ft.Geometry.Coordinates[0],
+			street: s("type") == "street", main: s("osm_key") == "highway" && contains([]string{"trunk", "primary", "secondary"}, s("osm_value"))}
 		// OpenStreetMap often has a stop twice: at one point (app versions before 29 Dec 2026 crash on that), or once per
-		// platform, which nobody can tell apart in a list.
-		if len(out) < 8 && !slices.ContainsFunc(out, func(o place) bool {
-			return o.Lat == p.Lat && o.Lon == p.Lon || o.Name == p.Name && haversine(store.GeoPoint{Lat: o.Lat, Lon: o.Lon}, store.GeoPoint{Lat: p.Lat, Lon: p.Lon}) < 100
+		// platform, which nobody can tell apart in a list. Nor the pieces of a street with one name and address.
+		if !slices.ContainsFunc(out, func(o place) bool {
+			return o.Lat == p.Lat && o.Lon == p.Lon || o.Name == p.Name && (p.street && o.Address == p.Address ||
+				haversine(store.GeoPoint{Lat: o.Lat, Lon: o.Lon}, store.GeoPoint{Lat: p.Lat, Lon: p.Lon}) < 100)
 		}) {
 			out = append(out, p)
 		}
 	}
-	return e.JSON(http.StatusOK, out)
+	return out, nil
 }
 
 func first(a, b string) string {
