@@ -114,6 +114,10 @@ func (f *fj) createBooking(e *Event) error {
 		if b, err = tx.FindFirstRecordByFilter("bookings", "rider = {:r} and driver = {:d} and pickup_at = {:at} and "+openBooking,
 			store.Params{"r": me.Id, "d": r.Driver, "at": at}); err == nil {
 			isNew = false
+			if haversine(b.GetGeoPoint("pickup"), r.Pickup) > 50 || haversine(b.GetGeoPoint("dropoff"), r.Dropoff) > 50 ||
+				b.GetString("payment") != r.Payment || b.GetString("pickup_note") != cut(r.PickupNote, 140) {
+				return fail(http.StatusConflict, "already_booked") // not the same one: they would take the old one for the new
+			}
 			return nil
 		}
 		open, err := tx.CountRecords("bookings", "rider = {:r} and "+openBooking, store.Params{"r": me.Id})
@@ -236,10 +240,14 @@ func (f *fj) bookingAction(e *Event) error {
 			to, key = "rider", "booking_no"
 			endBooking(b, "declined", "")
 		case action == "block":
-			if st == "asked" {
+			switch st { // the sweep ends whatever else they have booked together
+			case "asked":
 				to, key = "rider", "booking_no"
 				endBooking(b, "declined", "")
-			} // the sweep ends whatever else they have booked together
+			case "accepted":
+				to, key = "rider", "booking_off"
+				endBooking(b, "cancelled", "driver")
+			}
 			if !no {
 				r := store.NewRecord("ratings")
 				r.Load(map[string]any{"author": me.Id, "subject": b.GetString("rider"), "tags": []string{}, "block": true})
@@ -372,9 +380,10 @@ func (f *fj) depart(tx *store.DB, b, me *store.Record) (*store.Record, error) {
 	return t, nil
 }
 
-// sameRide says whether an order for now is for the ride that was booked: to the same place, when that one is about due.
+// sameRide says whether an order for now is for the ride that was booked: the same way, when that one is about due.
 func sameRide(t, b *store.Record) bool {
-	return time.Until(b.GetDateTime("pickup_at").Time()) < departFrom && haversine(t.GetGeoPoint("dropoff"), b.GetGeoPoint("dropoff")) < 500
+	near := func(end string) bool { return haversine(t.GetGeoPoint(end), b.GetGeoPoint(end)) < 500 }
+	return time.Until(b.GetDateTime("pickup_at").Time()) < departFrom && near("pickup") && near("dropoff")
 }
 
 // replaced ends the bookings for a ride that another driver has just accepted, and returns them. Not sooner: until then
@@ -476,6 +485,17 @@ func (f *fj) tend(id string) error {
 			endBooking(b, "unanswered", "")
 			tell = []news{{"rider", "booking_unanswered"}}
 		case st == "accepted" && now.After(at.Add(missedAfter)):
+			// The driver couldn't leave for a rider who was on another ride at that time: see rider_busy.
+			away, err := tx.CountRecords("trips", "rider = {:r} and accepted_at < {:at} and ("+liveStatuses+" or status = 'completed' and completed_at > {:at})",
+				store.Params{"r": b.GetString("rider"), "at": at})
+			if err != nil {
+				return err
+			}
+			if away > 0 {
+				endBooking(b, "cancelled", "rider")
+				tell = []news{{"driver", "booking_off_driver"}}
+				break
+			}
 			endBooking(b, "missed", "")
 			missed = true
 			tell = []news{{"rider", "booking_missed"}, {"driver", "booking_missed_driver"}}
@@ -491,7 +511,7 @@ func (f *fj) tend(id string) error {
 					tell = []news{{"rider", "booking_fare"}, {"driver", "booking_fare"}}
 				}
 			}
-			// Days may pass until the ride: a number that changed, or isn't shared any more.
+			// Days may pass until the ride: a number that changed, or isn't shared any more, or another vehicle.
 			if st == "accepted" {
 				for _, who := range []string{"rider", "driver"} {
 					u, err := tx.FindRecordById("users", b.GetString(who))
@@ -500,6 +520,13 @@ func (f *fj) tend(id string) error {
 					}
 					if p := sharedPhone(u); p != b.GetString(who+"_phone") {
 						b.Set(who+"_phone", p)
+					}
+					if who == "driver" && driving == "approved" { // until staff have checked the new one, it doesn't count
+						for k, v := range f.card(u, d) {
+							if b.GetString(k) != v {
+								b.Set(k, v)
+							}
+						}
 					}
 				}
 			}

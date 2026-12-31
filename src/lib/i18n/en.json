@@ -843,6 +843,7 @@
   "{1} akan menjemputmu": "{1} will pick you up",
   "Semua pesanan ({1})": "All bookings ({1})",
   "Pesanan untuk nanti": "Bookings for later",
+  "Kamu sudah memesan driver ini untuk jam itu. Lihat di menu, Pesanan untuk nanti. Kalau mau mengubahnya, batalkan dulu yang itu.": "You already booked this driver for that time. See Bookings for later in the menu. To change it, cancel that one first.",
   "Penumpang minta dijemput pukul {1}.": "Your rider asked to be picked up at {1}.",
   "Penumpang minta dijemput pukul {1}. Sebelum jam itu dia belum tentu siap.": "Your rider asked to be picked up at {1}. They may not be ready before then.",
   "Drivermu tidak jadi datang, dan belum ada penggantinya untuk pukul {1}. Cari lagi sekarang, atau mendekati jam itu.": "Your driver isn't coming, and nobody has taken over for {1} yet. Search again now, or closer to that time.",

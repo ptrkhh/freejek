@@ -84,6 +84,11 @@ func TestBooking(t *testing.T) {
 	if again := s.post(url, rt, booking(driver, when)); again.body["id"] != id {
 		t.Fatal("asking twice, e.g. after a lost reply, makes two bookings")
 	}
+	elsewhere := booking(driver, when)
+	elsewhere["dropoff"] = map[string]float64{"lat": -6.25, "lon": 106.82}
+	if r := s.post(url, rt, elsewhere); r.code != 409 || r.body["code"] != "already_booked" {
+		t.Fatalf("the same driver and time, another destination: %d %v", r.code, r.body)
+	}
 	s.told(driver, "38.000", 1)
 
 	// Who reads it: its two people, and the driver no longer than an offer.
@@ -248,6 +253,22 @@ func TestBookingSweep(t *testing.T) {
 	s.told(driver, "tidak menekan Berangkat", 1)
 	s.want(s.post("/api/fj/bookings/"+id+"/depart", dt, nil), 409, "leaving after it was given up")
 
+	// The same, but the driver couldn't leave: the rider was on another ride.
+	id = book(true)
+	other := store.NewRecord("trips")
+	other.Load(map[string]any{"rider": rider, "service": "bike", "status": "completed", "pickup": A, "dropoff": B, "fare": 8000, "payment": "cash",
+		"accepted_at": ago(time.Hour), "completed_at": ago(5 * time.Minute)})
+	if err := s.app.Save(other); err != nil {
+		t.Fatal(err)
+	}
+	s.exec("update bookings set pickup_at = now() - interval '31 minutes'")
+	s.f.sweep()
+	if b := s.record("bookings", id); b.GetString("status") != "cancelled" || b.GetString("cancelled_by") != "rider" {
+		t.Fatalf("the driver is blamed for a rider who was away: %s by %q", b.GetString("status"), b.GetString("cancelled_by"))
+	}
+	s.told(driver, "Penumpang membatalkannya", 1)
+	s.told(rider, "Driver tidak berangkat", 0)
+
 	// The official fare rises before the day; a fare inside the new band stays.
 	id = book(true)
 	s.f.sweep()
@@ -401,9 +422,9 @@ func TestBookingReplaced(t *testing.T) {
 		s.exec("update bookings set pickup_at = now() + interval '25 minutes' where id = $1", id)
 		return id
 	}
-	order := func(to map[string]float64) string {
+	order := func(from, to map[string]float64) string {
 		t.Helper()
-		r := s.post("/api/fj/trips", rt, map[string]any{"pickup": A, "dropoff": to, "fare": 99999, "pay_with": 100000})
+		r := s.post("/api/fj/trips", rt, map[string]any{"pickup": from, "dropoff": to, "fare": 99999, "pay_with": 100000})
 		s.want(r, 200, "ordering")
 		return r.body["id"].(string)
 	}
@@ -414,13 +435,15 @@ func TestBookingReplaced(t *testing.T) {
 
 	// The booked driver leaves after all, while the rider is still searching.
 	id := book()
-	elsewhere := order(map[string]float64{"lat": -6.25, "lon": 106.8})
 	online(dt)
-	if r := s.post("/api/fj/bookings/"+id+"/depart", dt, nil); r.body["code"] != "rider_busy" {
-		t.Fatalf("leaving for a rider who is on their way elsewhere: %d %v", r.code, r.body)
+	for _, way := range [][2]map[string]float64{{A, {"lat": -6.25, "lon": 106.8}}, {{"lat": -6.23, "lon": 106.82}, B}} {
+		elsewhere := order(way[0], way[1])
+		if r := s.post("/api/fj/bookings/"+id+"/depart", dt, nil); r.body["code"] != "rider_busy" {
+			t.Fatalf("leaving for a rider who is going another way, %v: %d %v", way, r.code, r.body)
+		}
+		s.want(s.post("/api/fj/trips/"+elsewhere+"/cancel", rt, nil), 200, "cancelling")
 	}
-	s.want(s.post("/api/fj/trips/"+elsewhere+"/cancel", rt, nil), 200, "cancelling")
-	trip := order(B)
+	trip := order(A, B)
 	r := s.post("/api/fj/bookings/"+id+"/depart", dt, nil)
 	s.want(r, 200, "leaving")
 	if r.body["id"] != trip || r.body["driver"] != driver || r.body["fare"] != 38000.0 || r.body["pay_with"] != 0.0 {
@@ -431,7 +454,7 @@ func TestBookingReplaced(t *testing.T) {
 	// Another driver takes it first.
 	id = book()
 	agus, at := s.driver("Agus", map[string]any{"online": true, "location_at": ago(0)})
-	order(B)
+	order(A, B)
 	if st := s.record("bookings", id).GetString("status"); st != "accepted" {
 		t.Fatalf("the booking ended before anyone else said yes: %s", st)
 	}
@@ -502,7 +525,17 @@ func TestBookingAfterBlock(t *testing.T) {
 	s.told(rider, "tidak jadi", 1)
 	s.told(driver, "tidak perlu menjemput", 1)
 
-	// The driver's block, also of a rider who asks and cancels, over and over.
+	// The driver's block ends the one it is on at once.
+	s.exec("delete from ratings")
+	id = book(4 * time.Hour)
+	s.want(s.post(url+"/"+id+"/accept", dt, nil), 200, "accepting")
+	s.want(s.post(url+"/"+id+"/block", dt, nil), 200, "blocking after a yes")
+	if b := s.record("bookings", id); b.GetString("status") != "cancelled" || b.GetString("rider_phone")+b.GetString("driver_phone") != "" {
+		t.Fatalf("after the block they can still call each other: %s", b.GetString("status"))
+	}
+	s.told(rider, "tidak jadi", 2)
+
+	// Also of a rider who asks and cancels, over and over.
 	s.exec("delete from ratings")
 	cancelled, other := book(5*time.Hour), book(9*time.Hour)
 	s.want(s.post(url+"/"+cancelled+"/cancel", rt, nil), 200, "cancelling")
@@ -567,6 +600,11 @@ func TestBookingKeptCurrent(t *testing.T) {
 	s.f.sweep()
 	if p := s.record("bookings", id).GetString("rider_phone"); p != "" {
 		t.Errorf("the driver still reads %q, which the rider no longer shares", p)
+	}
+	s.exec("update drivers set plate = 'B 1234 UJI' where user_id = $1", driver) // another motorbike, which staff approved
+	s.f.sweep()
+	if p := s.record("bookings", id).GetString("plate"); p != "B 1234 UJI" {
+		t.Errorf("the rider would look for the old plate: %s", p)
 	}
 
 	old := tariffs["bike"]["II"]
