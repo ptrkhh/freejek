@@ -7,7 +7,7 @@
   {
     "when": "2026-12-30 19:00",
     "text": "Kapan terakhir kali kamu ngobrol dengan driver ojolmu di jalan?\n\nCeritanya tentang apa?",
-    "waits": "in Threads"
+    "sent": "https://www.threads.com/@freejek/post/DhkmnU8itGb"
   },
   {
     "when": "2027-01-01 15:00",
@@ -23,8 +23,11 @@
   },
   {
     "when": "2027-01-03 19:00",
-    "text": "Total pengeluaran Freejek sampai 25 Desember 2026: Rp 194.250.\n\nItu harga domain freejek.org untuk setahun, dibayar pendirinya. Servernya komputer milik pendiri, petanya memakai data OpenStreetMap. Donasi yang masuk: nol.\n\nSemua angkanya ada di freejek.org/transparansi.\n\nAngka apa lagi yang mau kamu lihat dari aplikasi yang mengaku nirlaba?",
-    "waits": "in Threads"
+    "text": "Total pengeluaran Freejek sampai 25 Desember 2026: Rp 194.250.\n\nItu harga domain freejek.org untuk setahun. Servernya komputer sendiri, petanya memakai data OpenStreetMap. Donasi yang masuk: nol.\n\nSemua angkanya ada di freejek.org/transparansi.\n\nAngka apa lagi yang mau kamu lihat dari aplikasi yang bilang dirinya nirlaba?",
+    "topic": "Ojek Online",
+    "sources": [
+      "https://freejek.org/transparansi"
+    ]
   },
   {
     "when": "2027-01-04 19:00",
@@ -50,7 +53,6 @@
   },
   {
     "when": "2027-01-06 19:00",
-    "replaces": true,
     "topic": "Ojek Online",
     "text": "Ada tempat yang semua orang sini tahu namanya, tapi di peta nggak ada. Atau ada, tapi namanya beda.\n\nDi kotamu apa? Tempat umum aja ya, jangan alamat rumah. Coba cari juga di aplikasi ojek kami, freejek.org. Yang nggak ketemu tulis di sini.",
     "sources": [
@@ -85,7 +87,6 @@
   },
   {
     "when": "2027-01-10 19:00",
-    "replaces": true,
     "topic": "Ojek Online",
     "text": "Turun dari ojek, bayar, bilang makasih, jalan sepuluh langkah.\n\nTerus dipanggil lagi. Helmnya masih kamu pakai.",
     "sources": []
@@ -147,7 +148,6 @@
   },
   {
     "when": "2027-01-17 19:00",
-    "replaces": true,
     "topic": "Ojek Online",
     "text": "Ongkos ojek di Freejek nggak mampir dulu ke kami. Kamu bayarnya langsung ke driver, tunai atau ke QRIS dia.\n\nJadi kalau ada yang nanya potongannya berapa: nol. Kami nirlaba, dan kodenya bisa dibaca siapa aja.\n\nCek ongkosmu di freejek.org, nggak usah daftar dulu.",
     "sources": [
