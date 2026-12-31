@@ -8,6 +8,7 @@
   import Icon from "../Icon.svelte";
   import Dialog from "../Dialog.svelte";
   import type { Place, Quote } from "../types";
+  import { inTauri } from "../api";
   import { closed, session } from "../session.svelte";
   import { lang, t } from "../i18n.svelte";
   import { firstName, km, minutes, pickupTime, rupiah } from "../fmt";
@@ -264,7 +265,7 @@
       {t("Supaya lebih banyak driver datang, ongkosnya naik {1}, dan seluruh kenaikan itu untuk driver. Batas atas resmi untuk perjalanan ini {2}. Setelah kamu memesan, ongkosnya tidak berubah lagi.", rupiah(option.surge), rupiah(option.ceiling))}
     </p>
   {/if}
-  <p>{t("Freejek tidak mengambil potongan sama sekali. Kamu bayar langsung ke driver, dan driver menerima seluruhnya.")} <a href="/tarif-ojol" data-sveltekit-reload>{t("Lihat tabel tarif resmi")}</a></p>
+  <p>{t("Freejek tidak mengambil potongan sama sekali. Kamu bayar langsung ke driver, dan driver menerima seluruhnya.")} <a href="/tarif-ojol" target={inTauri ? "_blank" : undefined} data-sveltekit-reload>{t("Lihat tabel tarif resmi")}</a></p>
   <p>{t("Biaya server Freejek saat ini ditanggung pendiri, nanti dari donasi, bukan dari ongkosmu.")} <a href="/tentang">{t("Baca selengkapnya")}</a></p>
 </Dialog>
 
