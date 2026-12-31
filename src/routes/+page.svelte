@@ -89,7 +89,7 @@
     const visible = () => {
       const seen = document.visibilityState === "visible";
       if (mode === "quote" && seen) sessionStorage.removeItem("draft");
-      else if (mode === "quote" && !document.body.hidden) sessionStorage.setItem("draft", JSON.stringify({ pickup, dropoff, order }));
+      else if (mode === "quote" && !document.body.hidden) sessionStorage.setItem("draft", JSON.stringify({ pickup, dropoff, order, url: location.href }));
       if (seen) refresh();
     };
     document.addEventListener("visibilitychange", visible);
@@ -213,7 +213,8 @@
     const draft = sessionStorage.getItem("draft");
     if (!draft) return;
     sessionStorage.removeItem("draft");
-    const d = JSON.parse(draft) as { pickup: Place; dropoff: Place; order: Order; fare?: number };
+    const d = JSON.parse(draft) as { pickup: Place; dropoff: Place; order: Order; fare?: number; url?: string };
+    if (d.url && d.url !== location.href) return; // not a reload: they opened something else, such as another driver's link
     const send = session.user && page.url.searchParams.has("kirim") && d.fare; // they signed up with "Buat akun dan pesan"
     pickup = d.pickup;
     pickupAuto = false;
