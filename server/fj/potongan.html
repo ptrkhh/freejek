@@ -2,7 +2,7 @@
 <html lang="id">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Hitung potongan ojol: berapa yang tidak sampai ke Anda?</title>
     <meta name="description" content="Tulis total yang dibayar penumpang dan pendapatan bersih Anda. Langsung terlihat berapa rupiah dan berapa persen yang tidak sampai ke driver. Tanpa daftar." />
     <link rel="canonical" href="https://freejek.org/potongan" />
@@ -260,6 +260,10 @@
               $("picture").src = $("save").href = URL.createObjectURL(blob);
               $("picture").alt = words;
               $("whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(text);
+              if (window.FreejekAndroid) { // our app saves no files and has no tabs
+                $("save").hidden = true;
+                $("whatsapp").removeAttribute("target");
+              }
               $("text").value = text;
               $("copy").textContent = "Salin teks";
               $("other").hidden = false;

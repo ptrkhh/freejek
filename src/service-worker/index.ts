@@ -6,6 +6,7 @@ import { immutable } from "$app/manifest";
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const SLOW_MS = 8000; // a phone with one bar can wait for minutes
+const plain = new Set(["/tarif-ojol", "/potongan"]); // the server's own pages: the app has none by these names
 const files = new Set(immutable.map((f) => new URL(f.path, sw.location.origin).pathname));
 
 sw.addEventListener("install", (e) => {
@@ -40,10 +41,12 @@ async function save() {
 }
 
 async function load(request: Request): Promise<Response> {
-  const saved = await caches.match("/", { ignoreVary: true });
+  const { pathname } = new URL(request.url), own = plain.has(pathname);
+  const saved = await caches.match(own ? pathname : "/", { ignoreVary: true });
   const fresh = fetch(request).catch(() => undefined);
   const res = await (saved ? Promise.race([fresh, new Promise<undefined>((r) => setTimeout(r, SLOW_MS))]) : fresh);
   if (saved && (!res || res.status >= 500)) return saved;
+  if (own && res?.ok) await caches.open(version).then((c) => c.put(pathname, res.clone())).catch(() => {}); // for a visit without signal
   return res ?? Response.error();
 }
 
