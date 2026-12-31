@@ -62,6 +62,7 @@
   const kinds: Record<string, string> = { home: "Rumah", work: "Kantor", other: "Tersimpan" };
 
   onMount(() => {
+    if (page.url.searchParams.has("dihapus")) toast(t("Akunmu sudah dihapus."));
     // Drivers land on their own screen when they open the app, unless they are riding as a passenger; the menu's
     // "Mode penumpang" link opts out.
     if (page.url.searchParams.has("rider")) localStorage.removeItem("mode");

@@ -132,18 +132,11 @@
     favorites = favorites.filter((x) => x.id !== id);
   }
 
-  async function out() {
-    await signOut();
-    goto("/", { replaceState: true });
-  }
-
   async function destroy() {
     refused = "";
     try {
       await fj("account", undefined, "DELETE");
-      await signOut();
-      goto("/", { replaceState: true });
-      toast(t("Akunmu sudah dihapus."));
+      await signOut("/?dihapus");
     } catch (e) {
       refused = message(e);
     }
@@ -245,7 +238,7 @@
     </section>
 
     <section class="stack">
-      <button class="btn block" onclick={out}><Icon name="logout" />{t("Keluar")}</button>
+      <button class="btn block" onclick={() => signOut()}><Icon name="logout" />{t("Keluar")}</button>
       <button class="btn ghost block danger-text" onclick={() => ((confirmText = refused = ""), (deleting = true))}><Icon name="trash" />{t("Hapus akun")}</button>
     </section>
   </main>
