@@ -317,13 +317,19 @@ try {
   // A slow registration, so that a quick sign-out overtakes it unless the app waits for it.
   await n.route("**/api/fj/push", async (r) => (r.request().method() === "POST" && (await new Promise((f) => setTimeout(f, 700))), r.continue()));
   const registered = () => sql(`select 1 from ${SCHEMA}.devices where user_id = '${rider.id}'`).length;
+  await rider.sb.from("places").insert({ user_id: rider.id, kind: "home", name: "", address: "Jalan Uji 7", location: { lat: monas.lat, lon: monas.lon } }).throwOnError();
   for (const time of ["first", "second"]) {
     await signIn(n, rider);
     await n.waitForTimeout(2000);
     if (!registered()) throw new Error(`no push registration after the ${time} sign-in`);
-    await n.goto(`${SITE}/akun`);
+    await n.goto(time === "first" ? `${SITE}/akun` : SITE);
+    if (time === "second") { // from the menu, with their home address on the screen
+      await n.getByText("Jalan Uji 7").waitFor({ timeout: 15000 });
+      await n.getByRole("button", { name: "Menu" }).click();
+    }
     await n.getByRole("button", { name: "Keluar" }).click();
-    await n.waitForTimeout(2000);
+    await n.waitForTimeout(3000);
+    if (await n.getByText("Jalan Uji 7").count()) throw new Error("signing out left the last person's data on the screen");
     if (registered()) throw new Error("signing out left the push registration");
   }
   console.log("pushes registered at each sign-in");
