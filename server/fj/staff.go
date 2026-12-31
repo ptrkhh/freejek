@@ -220,10 +220,16 @@ func (f *fj) remindStaff(now time.Time) {
 	}
 	drivers, err := f.app.CountRecords("drivers", toCheck)
 	reports, err2 := f.app.CountRecords("reports", toAnswer)
-	if err != nil || err2 != nil {
+	// The backup service (compose.yaml) writes down when it last succeeded: every night, so a day and two hours is late.
+	var late int
+	err3 := f.app.QueryRow("select count(*) from kv where key = 'backup' and (value #>> '{}')::timestamptz < $1", now.Add(-26*time.Hour)).Scan(&late)
+	if err != nil || err2 != nil || err3 != nil {
 		return // the next sweep tries again
 	}
 	f.reminded = day
+	if late > 0 {
+		f.notifyStaff("staff_backup")
+	}
 	if drivers+reports > 0 {
 		f.notifyStaff("staff_waiting", strconv.Itoa(drivers), strconv.Itoa(reports))
 	}

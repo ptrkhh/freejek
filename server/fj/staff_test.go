@@ -120,6 +120,15 @@ func TestStaffReminder(t *testing.T) {
 		}
 	}
 	nine := time.Date(2026, 12, 27, 9, 0, 0, 0, wib)
+	backup := func(at time.Time) {
+		t.Helper()
+		if _, err := s.app.Exec("insert into kv (key, value) values ('backup', to_jsonb($1::timestamptz)) on conflict (key) do update set value = excluded.value", at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	backup(nine.Add(-54 * time.Hour))
+	told(nine.Add(-24*time.Hour), 1, "a backup that failed last night")
+	backup(nine.Add(100 * time.Hour))
 	told(nine, 0, "nobody waiting")
 	d, _ := s.driver("Agus", map[string]any{"status": "pending"})
 	told(nine.Add(24*time.Hour-time.Minute), 0, "before nine")
