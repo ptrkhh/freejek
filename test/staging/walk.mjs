@@ -156,7 +156,8 @@ try {
   if (CAR) {
     await api(rider, "d/" + link.split("/d/")[1], {});
     // Without the link: the app starts on what the driver nearby drives, and picking your regular picks their vehicle.
-    await r.goto(SITE);
+    // Not at the same address, where the order just begun comes back.
+    await r.goto(SITE + "/?rider=1");
     await fromHome();
     const regular = r.getByLabel("Driver langganan");
     await regular.selectOption(driver.id);
